@@ -70,11 +70,11 @@ export function buildBriefing(i: BriefingInput): Briefing {
   if (overdue) p.push({ kind: 'overdue_actions', level: 'moyenne', title: `${overdue} action${overdue > 1 ? 's' : ''} en retard`, detail: 'Replanifier ou clôturer.', to: '/chief-of-staff' })
 
   const toReview = i.techniques
-    .filter((t) => t.mastery < 4)
+    .filter((t) => (t.mastery ?? 0) < 4)
     .sort((a, b) => {
       if (!a.last_reviewed_at && b.last_reviewed_at) return -1
       if (a.last_reviewed_at && !b.last_reviewed_at) return 1
-      return (a.last_reviewed_at ?? '').localeCompare(b.last_reviewed_at ?? '') || a.mastery - b.mastery
+      return (a.last_reviewed_at ?? '').localeCompare(b.last_reviewed_at ?? '') || (a.mastery ?? 0) - (b.mastery ?? 0)
     })
     .slice(0, 5)
 

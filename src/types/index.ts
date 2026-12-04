@@ -8,15 +8,29 @@ export interface Member {
   created_at?: string
 }
 
+export type TechniqueKind = 'technique' | 'variante' | 'drill' | 'enchainement'
+export type ValidationStatus = 'a_valider' | 'valide'
+
 export interface Technique {
   id: string
   owner_id: string
+  code: string | null
   name: string
+  name_en: string | null
+  name_pt: string | null
+  parent_id: string | null
+  related_ids: string[]
+  learned_on: string | null
+  teacher: string | null
+  source_context: string | null
+  variants: string | null
+  opponent_reactions: string | null
+  validation_status: ValidationStatus
   category: string | null
-  technique_type: string | null
+  technique_type: TechniqueKind | null
   position_start: string | null
   position_end: string | null
-  gi: GiMode
+  gi: GiMode | null
   description: string | null
   steps: string | null
   key_points: string | null
@@ -25,13 +39,18 @@ export interface Technique {
   uncertainty_note: string | null
   video_url: string | null
   tags: string[]
-  mastery: number
+  mastery: number | null
   last_reviewed_at: string | null
   created_at: string
   updated_at: string
 }
 
-export type TechniqueDraft = Partial<Omit<Technique, 'id' | 'owner_id' | 'created_at' | 'updated_at'>> & { name: string }
+export type TechniqueDraft = Partial<Omit<Technique, 'id' | 'owner_id' | 'code' | 'created_at' | 'updated_at'>> & { name: string }
+
+export interface NoteMerge {
+  techniqueId: string
+  note: string
+}
 
 export interface ReferenceTechnique {
   id: string

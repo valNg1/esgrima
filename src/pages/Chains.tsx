@@ -86,6 +86,7 @@ export default function Chains() {
                     <Badge tone="accent">{KINDS[l.kind]}</Badge>
                     <span className="font-medium">{name(l.to_technique_id)}</span>
                     {l.trigger_text && <span className="text-stone-500">— si {l.trigger_text}</span>}
+                    {l.note && <span className="text-stone-400">({l.note})</span>}
                     <button className="ml-auto text-xs text-stone-400 hover:text-red-700" onClick={() => void deleteRow('chains', l.id).then(links.reload)}>Supprimer</button>
                   </li>
                 ))}

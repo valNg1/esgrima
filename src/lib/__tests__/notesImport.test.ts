@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseTrainingNotes, detectUncertainty, inferCategory } from '../notesImport'
+import { parseTrainingNotes, detectUncertainty, inferCategory, detectDuplicates, FAMILIES } from '../notesImport'
+import { tech } from '../../test/fixtures'
 
 describe('parseTrainingNotes', () => {
   it('retourne une liste vide pour un texte vide', () => {
@@ -54,17 +55,44 @@ describe('detectUncertainty', () => {
 
 describe('inferCategory', () => {
   it.each([
-    ['Armbar garde fermée', 'Soumission'],
-    ['Étranglement croisé', 'Soumission'],
-    ['Passage de garde toreando', 'Passage de garde'],
-    ['Balayage ciseaux', 'Renversement'],
-    ['Sweep butterfly', 'Renversement'],
-    ['Sortie de montée', 'Sortie / défense'],
-    ['Double leg takedown', 'Projection / amenée au sol'],
+    ['Armbar garde fermée', 'Soumissions'],
+    ['Étranglement croisé', 'Soumissions'],
+    ['Passage de garde toreando', 'Passages de garde'],
+    ['Balayage ciseaux', 'Renversements'],
+    ['Sweep butterfly', 'Renversements'],
+    ['Sortie de montée', 'Évasions et défenses'],
+    ['Double leg takedown', 'Combat debout'],
+    ['Prise du dos depuis la tortue', 'Prises du dos'],
+    ['Drill depuis la garde fermée', 'Drills'],
+    ['Contrôle 100 kg', 'Contrôles et immobilisations'],
   ])('%s → %s', (input, expected) => {
     expect(inferCategory(input)).toBe(expected)
   })
   it('retourne null si rien ne correspond', () => {
     expect(inferCategory('Échauffement')).toBeNull()
+  })
+})
+
+describe('FAMILIES', () => {
+  it('reprend la taxonomie initiale du DT (10 familles)', () => {
+    expect(FAMILIES).toEqual(['Combat debout', 'Gardes', 'Passages de garde', 'Renversements', 'Contrôles et immobilisations', 'Transitions', 'Prises du dos', 'Évasions et défenses', 'Soumissions', 'Drills'])
+  })
+})
+
+describe('parseTrainingNotes — maîtrise', () => {
+  it("n'attribue jamais de niveau de maîtrise", () => {
+    expect(parseTrainingNotes('Kimura')[0].mastery).toBeNull()
+  })
+})
+
+describe('detectDuplicates', () => {
+  const existing = [tech({ id: 'k', name: 'Kimura', name_en: 'Kimura', code: 'ESG-T-0001' }), tech({ id: 'j', name: 'Clé de bras (Juji Gatame)', name_en: 'Armbar' })]
+  it('repère un doublon par nom normalisé, alias EN ou nom contenu', () => {
+    const d = detectDuplicates(parseTrainingNotes('KIMURA\n\nArmbar\n\nBerimbolo'), existing)
+    expect(d.map((x) => x.duplicateOf?.id ?? null)).toEqual(['k', 'j', null])
+  })
+  it('repère les doublons à l’intérieur d’un même import', () => {
+    const d = detectDuplicates(parseTrainingNotes('Triangle\n\ntriangle'), [])
+    expect(d[1].duplicateInBatch).toBe(0)
   })
 })

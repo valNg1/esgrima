@@ -34,3 +34,18 @@ describe('NotesImport', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('RLS')
   })
 })
+
+describe('NotesImport — doublons', () => {
+  it('signale les doublons et les transmet pour fusion sans recréer de fiche', async () => {
+    const { tech } = await import('../../test/fixtures')
+    const onImport = vi.fn().mockResolvedValue(undefined)
+    render(<NotesImport existing={[tech({ id: 'k', name: 'Kimura' })]} onImport={onImport} />)
+    await userEvent.type(screen.getByLabelText(/notes d.entraînement/i), 'Kimura{enter}depuis 100 kg{enter}{enter}Berimbolo')
+    await userEvent.click(screen.getByRole('button', { name: /analyser/i }))
+    expect(screen.getByText(/doublon de « Kimura »/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /importer 1 fiche · fusionner 1/i }))
+    const [drafts, merges] = onImport.mock.calls[0]
+    expect(drafts.map((d: { name: string }) => d.name)).toEqual(['Berimbolo'])
+    expect(merges).toEqual([{ techniqueId: 'k', note: 'Kimura\ndepuis 100 kg' }])
+  })
+})

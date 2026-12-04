@@ -34,7 +34,7 @@ export default function ChiefOfStaff() {
     await run(async () => { await insertRow('actions', { title: title.trim(), due_date: due || null }); setTitle(''); setDue(''); await actions.reload() })
   }
   async function reviewed(t: Technique) {
-    await run(async () => { await updateRow('techniques', t.id, { last_reviewed_at: new Date().toISOString(), mastery: Math.min(5, t.mastery + 1) }); await techniques.reload() })
+    await run(async () => { await updateRow('techniques', t.id, { last_reviewed_at: new Date().toISOString() }); await techniques.reload() })
   }
 
   return (
