@@ -8,6 +8,11 @@ export interface Member {
   created_at?: string
 }
 
+export interface TechniqueResource {
+  title: string
+  url: string
+}
+
 export type TechniqueKind = 'technique' | 'variante' | 'drill' | 'enchainement'
 export type ValidationStatus = 'a_valider' | 'valide'
 
@@ -26,6 +31,7 @@ export interface Technique {
   variants: string | null
   opponent_reactions: string | null
   validation_status: ValidationStatus
+  resources: TechniqueResource[]
   category: string | null
   technique_type: TechniqueKind | null
   position_start: string | null

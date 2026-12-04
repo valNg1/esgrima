@@ -2,7 +2,7 @@ import type { Technique, TrainingSession, Lesson, SeasonEvent, Season, ChainLink
 
 export function tech(p: Partial<Technique> & { id: string; name: string }): Technique {
   return {
-    owner_id: 'u1', code: null, name_en: null, name_pt: null, parent_id: null, related_ids: [], learned_on: null, teacher: null, source_context: null, variants: null, opponent_reactions: null, validation_status: 'a_valider', category: null, technique_type: null, position_start: null, position_end: null, gi: 'both',
+    owner_id: 'u1', code: null, name_en: null, name_pt: null, parent_id: null, related_ids: [], learned_on: null, teacher: null, source_context: null, variants: null, opponent_reactions: null, validation_status: 'a_valider', resources: [], category: null, technique_type: null, position_start: null, position_end: null, gi: 'both',
     description: null, steps: null, key_points: null, original_note: null, uncertain: false, uncertainty_note: null,
     video_url: null, tags: [], mastery: null, last_reviewed_at: null, created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-01T00:00:00Z', ...p,
