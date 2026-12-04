@@ -1,0 +1,92 @@
+import { useState, type FormEvent } from 'react'
+import { useRows } from '../hooks/useRows'
+import { useSession } from '../lib/session'
+import { deleteRow, insertRow } from '../lib/api'
+import { journalStats } from '../lib/journal'
+import { formatDateFr, todayIso } from '../lib/dates'
+import type { GiMode, SessionType, Technique, TrainingSession } from '../types'
+import TechniquePicker from '../components/TechniquePicker'
+import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
+
+const TYPES: Record<SessionType, string> = { cours: 'Cours', open_mat: 'Open mat', competition: 'Compétition', prive: 'Cours privé', preparation: 'Préparation physique' }
+
+export default function Journal() {
+  const { member } = useSession()
+  const today = todayIso()
+  const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
+  const techniques = useRows<Technique>('techniques', 'name')
+  const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  if (!member) return null
+  const mine = sessions.rows.filter((s) => s.owner_id === member.user_id)
+  const myTech = techniques.rows.filter((t) => t.owner_id === member.user_id)
+  const names = new Map(myTech.map((t) => [t.id, t.name]))
+  const stats = journalStats(mine, today)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    try {
+      setError(null)
+      await insertRow('sessions', {
+        session_date: form.session_date, session_type: form.session_type, gi: form.gi,
+        duration_min: form.duration_min ? Number(form.duration_min) : null, intensity: form.intensity ? Number(form.intensity) : null,
+        rounds: form.rounds ? Number(form.rounds) : null, notes: form.notes || null, technique_ids: form.technique_ids,
+      })
+      setForm({ ...form, notes: '', rounds: '', technique_ids: [] })
+      setOpen(false)
+      await sessions.reload()
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
+  }
+
+  return (
+    <>
+      <PageHeader title="Journal des entraînements" subtitle="Chaque séance, ce qui a été travaillé, ce qu'il faut retenir." action={<button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Nouvelle séance'}</button>} />
+      <div className="mb-6 grid gap-4 sm:grid-cols-4">
+        <Stat label="Séances" value={stats.total} />
+        <Stat label="30 derniers jours" value={stats.last30} />
+        <Stat label="Heures de tapis" value={Math.round(stats.minutes / 60)} />
+        <Stat label="Semaines d'affilée" value={stats.streakWeeks} />
+      </div>
+      <ErrorText error={error} />
+      {open && (
+        <Card className="mb-6">
+          <CardTitle>Nouvelle séance</CardTitle>
+          <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
+            <Field label="Date"><input className="input" type="date" required value={form.session_date} onChange={(e) => setForm({ ...form, session_date: e.target.value })} /></Field>
+            <Field label="Type"><select className="input" value={form.session_type} onChange={(e) => setForm({ ...form, session_type: e.target.value as SessionType })}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+            <Field label="Tenue"><select className="input" value={form.gi} onChange={(e) => setForm({ ...form, gi: e.target.value as GiMode })}><option value="gi">Gi</option><option value="nogi">No-gi</option><option value="both">Mixte</option></select></Field>
+            <Field label="Durée (min)"><input className="input" type="number" min={0} max={600} value={form.duration_min} onChange={(e) => setForm({ ...form, duration_min: e.target.value })} /></Field>
+            <Field label={`Intensité (${form.intensity}/5)`}><input type="range" min={1} max={5} value={form.intensity} onChange={(e) => setForm({ ...form, intensity: e.target.value })} className="w-full" /></Field>
+            <Field label="Rounds de sparring"><input className="input" type="number" min={0} value={form.rounds} onChange={(e) => setForm({ ...form, rounds: e.target.value })} /></Field>
+            <div className="sm:col-span-3"><Field label="Techniques travaillées"><TechniquePicker techniques={myTech} value={form.technique_ids} onChange={(ids) => setForm({ ...form, technique_ids: ids })} /></Field></div>
+            <div className="sm:col-span-3"><Field label="Notes (ressenti, erreurs, points à retravailler)"><textarea className="input h-24" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
+            <div className="flex justify-end sm:col-span-3"><button className="btn-primary">Enregistrer la séance</button></div>
+          </form>
+        </Card>
+      )}
+      {sessions.loading ? <Loading /> : mine.length ? (
+        <ul className="space-y-3">
+          {mine.map((s) => (
+            <li key={s.id}>
+              <Card>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">{formatDateFr(s.session_date)} · {TYPES[s.session_type]}</p>
+                  <div className="flex items-center gap-2 text-xs text-stone-500">
+                    {s.duration_min != null && <span>{s.duration_min} min</span>}
+                    {s.intensity != null && <span>intensité {s.intensity}/5</span>}
+                    {s.rounds != null && <span>{s.rounds} rounds</span>}
+                    <Badge>{s.gi === 'nogi' ? 'No-gi' : s.gi === 'gi' ? 'Gi' : 'Mixte'}</Badge>
+                    <button className="text-stone-400 hover:text-red-700" onClick={() => { if (window.confirm('Supprimer cette séance ?')) void deleteRow('sessions', s.id).then(sessions.reload) }}>Supprimer</button>
+                  </div>
+                </div>
+                {s.technique_ids.length > 0 && <p className="mt-2 flex flex-wrap gap-1">{s.technique_ids.map((id) => <Badge key={id} tone="accent">{names.get(id) ?? 'technique supprimée'}</Badge>)}</p>}
+                {s.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{s.notes}</p>}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : <Empty>Aucune séance consignée.</Empty>}
+    </>
+  )
+}

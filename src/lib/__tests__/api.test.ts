@@ -1,0 +1,82 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+const calls: { table?: string; ops: unknown[][] } = { ops: [] }
+let result: { data: unknown; error: { message: string } | null } = { data: [], error: null }
+
+function builder() {
+  const b: Record<string, unknown> = {}
+  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'order', 'single', 'maybeSingle']) {
+    b[m] = (...args: unknown[]) => {
+      calls.ops.push([m, ...args])
+      return b
+    }
+  }
+  b.then = (res: (v: unknown) => unknown) => Promise.resolve(result).then(res)
+  return b
+}
+
+vi.mock('../supabase', () => ({
+  supabase: {
+    from: (t: string) => {
+      calls.table = t
+      return builder()
+    },
+    rpc: (fn: string, args: unknown) => {
+      calls.ops.push(['rpc', fn, args])
+      return Promise.resolve(result)
+    },
+    auth: { getUser: () => Promise.resolve({ data: { user: { id: 'u1' } } }) },
+  },
+}))
+
+import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES } from '../api'
+
+beforeEach(() => {
+  calls.ops = []
+  calls.table = undefined
+  result = { data: [], error: null }
+})
+
+describe('api', () => {
+  it('utilise exclusivement des tables préfixées esg_', () => {
+    expect(Object.values(TABLES).every((t) => t.startsWith('esg_'))).toBe(true)
+  })
+  it('listRows lit la table et applique le tri', async () => {
+    result = { data: [{ id: '1' }], error: null }
+    const rows = await listRows('techniques', { order: 'name', ascending: true })
+    expect(calls.table).toBe('esg_techniques')
+    expect(calls.ops).toContainEqual(['order', 'name', { ascending: true }])
+    expect(rows).toEqual([{ id: '1' }])
+  })
+  it('propage les erreurs Supabase', async () => {
+    result = { data: null, error: { message: 'RLS denied' } }
+    await expect(listRows('sessions')).rejects.toThrow('RLS denied')
+  })
+  it('insertRow / updateRow / deleteRow ciblent la bonne ligne', async () => {
+    result = { data: { id: 'x' }, error: null }
+    await insertRow('lessons', { title: 'Cours' })
+    expect(calls.ops[0]).toEqual(['insert', { title: 'Cours' }])
+    calls.ops = []
+    await updateRow('lessons', 'x', { status: 'donne' })
+    expect(calls.ops).toContainEqual(['eq', 'id', 'x'])
+    calls.ops = []
+    result = { data: null, error: null }
+    await deleteRow('lessons', 'x')
+    expect(calls.ops).toContainEqual(['delete'])
+    expect(calls.ops).toContainEqual(['eq', 'id', 'x'])
+  })
+  it('insertRows ignore une liste vide', async () => {
+    expect(await insertRows('techniques', [])).toEqual([])
+    expect(calls.table).toBeUndefined()
+  })
+  it('fetchMyMember renvoie null si non membre', async () => {
+    result = { data: null, error: null }
+    expect(await fetchMyMember()).toBeNull()
+    expect(calls.table).toBe('esg_members')
+  })
+  it('upsertMember passe par la RPC sécurisée', async () => {
+    result = { data: 'uid', error: null }
+    await upsertMember('a@b.c', 'eleve', 'Bob')
+    expect(calls.ops).toContainEqual(['rpc', 'esg_upsert_member', { p_email: 'a@b.c', p_role: 'eleve', p_display_name: 'Bob' }])
+  })
+})

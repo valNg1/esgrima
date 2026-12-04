@@ -1,0 +1,143 @@
+export type Role = 'admin' | 'dirigeant' | 'eleve'
+export type GiMode = 'gi' | 'nogi' | 'both'
+
+export interface Member {
+  user_id: string
+  role: Role
+  display_name: string | null
+  created_at?: string
+}
+
+export interface Technique {
+  id: string
+  owner_id: string
+  name: string
+  category: string | null
+  technique_type: string | null
+  position_start: string | null
+  position_end: string | null
+  gi: GiMode
+  description: string | null
+  steps: string | null
+  key_points: string | null
+  original_note: string | null
+  uncertain: boolean
+  uncertainty_note: string | null
+  video_url: string | null
+  tags: string[]
+  mastery: number
+  last_reviewed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type TechniqueDraft = Partial<Omit<Technique, 'id' | 'owner_id' | 'created_at' | 'updated_at'>> & { name: string }
+
+export interface ReferenceTechnique {
+  id: string
+  name: string
+  aliases: string[]
+  category: string | null
+  technique_type: string | null
+  position_start: string | null
+  description: string | null
+  source_label: string | null
+  source_url: string | null
+  belt_level: string | null
+  created_at: string
+}
+
+export type CrossRefRelation = 'identique' | 'variante' | 'liee'
+
+export interface CrossRef {
+  id: string
+  owner_id: string
+  technique_id: string
+  reference_id: string
+  relation: CrossRefRelation
+  note: string | null
+  created_at: string
+}
+
+export type SessionType = 'cours' | 'open_mat' | 'competition' | 'prive' | 'preparation'
+
+export interface TrainingSession {
+  id: string
+  owner_id: string
+  session_date: string
+  duration_min: number | null
+  session_type: SessionType
+  gi: GiMode
+  intensity: number | null
+  rounds: number | null
+  notes: string | null
+  technique_ids: string[]
+  created_at: string
+}
+
+export type LessonStatus = 'preparation' | 'pret' | 'donne' | 'annule'
+
+export interface Lesson {
+  id: string
+  owner_id: string
+  title: string
+  planned_date: string | null
+  status: LessonStatus
+  audience: string | null
+  objectives: string | null
+  warmup: string | null
+  plan: string | null
+  technique_ids: string[]
+  debrief: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Season {
+  id: string
+  owner_id: string
+  label: string
+  start_date: string
+  end_date: string
+  objectives: string | null
+  created_at: string
+}
+
+export type SeasonEventKind = 'competition' | 'grade' | 'stage' | 'objectif' | 'autre'
+export type SeasonEventStatus = 'prevu' | 'fait' | 'annule'
+
+export interface SeasonEvent {
+  id: string
+  owner_id: string
+  season_id: string | null
+  event_date: string
+  kind: SeasonEventKind
+  title: string
+  status: SeasonEventStatus
+  result: string | null
+  notes: string | null
+  created_at: string
+}
+
+export type ChainKind = 'enchainement' | 'reaction' | 'contre' | 'sortie'
+
+export interface ChainLink {
+  id: string
+  owner_id: string
+  from_technique_id: string
+  to_technique_id: string
+  kind: ChainKind
+  trigger_text: string | null
+  note: string | null
+  created_at: string
+}
+
+export interface ActionItem {
+  id: string
+  owner_id: string
+  title: string
+  due_date: string | null
+  done: boolean
+  source: string
+  created_at: string
+}

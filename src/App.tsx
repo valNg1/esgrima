@@ -1,0 +1,40 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import SessionProvider from './components/SessionProvider'
+import AccessGate from './components/AccessGate'
+import Layout from './components/Layout'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import ChiefOfStaff from './pages/ChiefOfStaff'
+import Library from './pages/Library'
+import Reference from './pages/Reference'
+import CrossReferences from './pages/CrossReferences'
+import Journal from './pages/Journal'
+import Lessons from './pages/Lessons'
+import SeasonPage from './pages/SeasonPage'
+import Chains from './pages/Chains'
+import Admin from './pages/Admin'
+
+export default function App() {
+  return (
+    <SessionProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route element={<AccessGate><Layout /></AccessGate>}>
+            <Route index element={<Dashboard />} />
+            <Route path="chief-of-staff" element={<ChiefOfStaff />} />
+            <Route path="bibliotheque" element={<Library />} />
+            <Route path="referentiel" element={<Reference />} />
+            <Route path="correspondances" element={<CrossReferences />} />
+            <Route path="journal" element={<Journal />} />
+            <Route path="cours" element={<Lessons />} />
+            <Route path="saison" element={<SeasonPage />} />
+            <Route path="enchainements" element={<Chains />} />
+            <Route path="admin" element={<AccessGate staffOnly><Admin /></AccessGate>} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </SessionProvider>
+  )
+}

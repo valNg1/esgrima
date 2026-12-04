@@ -1,0 +1,80 @@
+import { supabase } from './supabase'
+import type { Member, Role } from '../types'
+import { isRole } from './roles'
+
+export const TABLES = {
+  members: 'esg_members',
+  techniques: 'esg_techniques',
+  references: 'esg_reference_techniques',
+  crossRefs: 'esg_cross_refs',
+  sessions: 'esg_sessions',
+  lessons: 'esg_lessons',
+  seasons: 'esg_seasons',
+  events: 'esg_season_events',
+  chains: 'esg_chain_links',
+  actions: 'esg_actions',
+} as const
+
+export type TableKey = keyof typeof TABLES
+
+function fail(error: { message: string } | null): void {
+  if (error) throw new Error(error.message)
+}
+
+export async function listRows<T>(key: TableKey, opts: { order?: string; ascending?: boolean } = {}): Promise<T[]> {
+  let q = supabase.from(TABLES[key]).select('*')
+  if (opts.order) q = q.order(opts.order, { ascending: opts.ascending ?? true })
+  const { data, error } = await q
+  fail(error)
+  return (data ?? []) as T[]
+}
+
+export async function insertRow<T>(key: TableKey, row: object): Promise<T> {
+  const { data, error } = await supabase.from(TABLES[key]).insert(row).select().single()
+  fail(error)
+  return data as T
+}
+
+export async function insertRows<T>(key: TableKey, rows: object[]): Promise<T[]> {
+  if (!rows.length) return []
+  const { data, error } = await supabase.from(TABLES[key]).insert(rows).select()
+  fail(error)
+  return (data ?? []) as T[]
+}
+
+export async function updateRow<T>(key: TableKey, id: string, patch: object): Promise<T> {
+  const { data, error } = await supabase.from(TABLES[key]).update(patch).eq('id', id).select().single()
+  fail(error)
+  return data as T
+}
+
+export async function deleteRow(key: TableKey, id: string): Promise<void> {
+  const { error } = await supabase.from(TABLES[key]).delete().eq('id', id)
+  fail(error)
+}
+
+export async function fetchMyMember(): Promise<Member | null> {
+  const { data: auth } = await supabase.auth.getUser()
+  const uid = auth.user?.id
+  if (!uid) return null
+  const { data, error } = await supabase.from(TABLES.members).select('*').eq('user_id', uid).maybeSingle()
+  fail(error)
+  if (!data || !isRole((data as { role?: unknown }).role)) return null
+  return data as Member
+}
+
+export interface MemberRow extends Member {
+  email: string
+}
+
+export async function listMembers(): Promise<MemberRow[]> {
+  const { data, error } = await supabase.rpc('esg_list_members')
+  fail(error)
+  return (data ?? []) as MemberRow[]
+}
+
+export async function upsertMember(email: string, role: Role, displayName?: string): Promise<string> {
+  const { data, error } = await supabase.rpc('esg_upsert_member', { p_email: email, p_role: role, p_display_name: displayName ?? null })
+  fail(error)
+  return data as string
+}
