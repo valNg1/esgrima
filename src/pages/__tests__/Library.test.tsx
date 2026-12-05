@@ -9,7 +9,7 @@ const rows: Record<string, unknown[]> = {
   techniques: [tech({ id: 'k', name: 'Kimura', code: 'ESG-T-0037', learned_on: '2026-12-03', category: 'Soumissions' })],
 }
 const insertRow = vi.fn()
-vi.mock('../../lib/api', () => ({
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1']),
   listRows: (key: string) => Promise.resolve(rows[key] ?? []),
   insertRow: (...a: unknown[]) => insertRow(...a), updateRow: vi.fn(), deleteRow: vi.fn(),
 }))

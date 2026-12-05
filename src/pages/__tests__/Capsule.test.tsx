@@ -8,7 +8,7 @@ import { tech, experience, resource } from '../../test/fixtures'
 const db: Record<string, unknown[]> = {}
 const insertRow = vi.fn()
 const updateRow = vi.fn()
-vi.mock('../../lib/api', () => ({
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1']),
   listRows: (key: string) => Promise.resolve([...(db[key] ?? [])]),
   insertRow: (...a: unknown[]) => insertRow(...a),
   updateRow: (...a: unknown[]) => updateRow(...a),

@@ -1,3 +1,5 @@
+import { useStaffIds } from '../hooks/useStaffIds'
+import { isOwner, libraryTechniques } from '../lib/sharing'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
@@ -36,12 +38,14 @@ export default function Library() {
   const selected = params.get('t')
   const view = params.get('vue') === 'liste' || selected ? 'liste' : 'calendrier'
 
-  const mine = useMemo(() => techniques.rows.filter((t) => t.owner_id === member?.user_id), [techniques.rows, member])
+  const staff = useStaffIds()
+  const mine = useMemo(() => libraryTechniques(techniques.rows, member?.user_id ?? '', staff), [techniques.rows, member, staff])
+  const own = (t: { owner_id: string }) => isOwner(t, member?.user_id)
   const list = filterTechniques(mine, { q, category: category || undefined, position: position || undefined, gi: gi || undefined, uncertainOnly, mastery: mastery === '' ? undefined : Number(mastery) })
   const facets = techniqueFacets(mine)
   const current = mine.find((t) => t.id === selected) ?? null
   const linked = current ? cross.rows.filter((c) => c.technique_id === current.id) : []
-  const related = current ? relatedTechniques(current.id, mine, chains.rows.filter((l) => l.owner_id === member?.user_id)) : []
+  const related = current ? relatedTechniques(current.id, mine, chains.rows.filter((l) => l.owner_id === member?.user_id || (!!staff && staff.has(l.owner_id)))) : []
   const practice = current ? sessions.rows.filter((s) => s.owner_id === member?.user_id && s.technique_ids.includes(current.id)) : []
   const teaching = current ? lessons.rows.filter((l) => l.technique_ids.includes(current.id)) : []
 
@@ -155,14 +159,14 @@ export default function Library() {
                   </div>
                   <div className="flex gap-2">
                     <button className="btn-primary" onClick={() => navigate(`/capsule/${current.id}`)}>Ouvrir la capsule</button>
-                    <button className="btn-secondary" onClick={() => setEditing(current)}>Modifier</button>
-                    <button className="btn-secondary text-red-700" onClick={() => { if (window.confirm(`Supprimer « ${current.name} » ?`)) void run(async () => { await deleteRow('techniques', current.id); select(null); await techniques.reload() }) }}>Supprimer</button>
+                    {own(current) && <button className="btn-secondary" onClick={() => setEditing(current)}>Modifier</button>}
+                    {own(current) && <button className="btn-secondary text-red-700" onClick={() => { if (window.confirm(`Supprimer « ${current.name} » ?`)) void run(async () => { await deleteRow('techniques', current.id); select(null); await techniques.reload() }) }}>Supprimer</button>}
                   </div>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
                   <Meta k="Départ" v={current.position_start} />
                   <Meta k="Arrivée" v={current.position_end} />
-                  <Meta k="Maîtrise" v={masteryLabel(current.mastery)} />
+                  {own(current) && <Meta k="Maîtrise" v={masteryLabel(current.mastery)} />}
                   <Meta k="Appris le" v={current.learned_on ? formatDateFr(current.learned_on) : null} />
                   <Meta k="Enseignant" v={current.teacher} />
                   <Meta k="Contexte" v={current.source_context} />

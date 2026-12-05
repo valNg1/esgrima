@@ -1,3 +1,5 @@
+import { useStaffIds } from '../hooks/useStaffIds'
+import { libraryTechniques } from '../lib/sharing'
 import { useState, type FormEvent } from 'react'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
@@ -22,6 +24,7 @@ export default function Journal() {
   const today = todayIso()
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
   const { offer } = useGifts()
+  const staff = useStaffIds()
   const techniques = useRows<Technique>('techniques', 'name')
   const experiences = useRows<Experience>('experiences', 'created_at')
   const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
@@ -29,7 +32,7 @@ export default function Journal() {
   const [open, setOpen] = useState(false)
   if (!member) return null
   const mine = sessions.rows.filter((s) => s.owner_id === member.user_id)
-  const myTech = techniques.rows.filter((t) => t.owner_id === member.user_id)
+  const myTech = libraryTechniques(techniques.rows, member.user_id, staff)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
   const stats = journalStats(mine, today)
 

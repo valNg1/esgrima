@@ -1,3 +1,6 @@
+import { useStaffIds } from '../hooks/useStaffIds'
+import { libraryTechniques, sharedResourcesFor } from '../lib/sharing'
+import TeacherResources from '../components/TeacherResources'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
@@ -41,14 +44,15 @@ export default function Capsule() {
   const touch = useRef<{ x: number; y: number } | null>(null)
   const { offer } = useGifts()
 
-  const mine = useMemo(() => techniques.rows.filter((t) => t.owner_id === member?.user_id), [techniques.rows, member])
+  const staff = useStaffIds()
+  const mine = useMemo(() => libraryTechniques(techniques.rows, member?.user_id ?? '', staff), [techniques.rows, member, staff])
   const ordered = useMemo(() => buildSeasonCalendar(mine, today).ordered, [mine, today])
   const idx = ordered.findIndex((b) => b.technique.id === id)
   const box = idx >= 0 ? ordered[idx] : null
   const t = box?.technique ?? null
   const getFileUrl = useCallback((p: string) => signedFileUrl(p), [])
 
-  if (techniques.loading) return <Loading />
+  if (techniques.loading || staff === null) return <Loading />
   if (!t || !member) return <p className="p-6 text-stone-600">Capsule introuvable. <Link className="underline" to="/bibliotheque">Retour à la bibliothèque</Link></p>
 
   const color = familyColor(t.category)
@@ -56,6 +60,7 @@ export default function Capsule() {
   const myRes = resources.rows.filter((r) => r.owner_id === member.user_id)
   const myLinks = links.rows.filter((l) => l.owner_id === member.user_id)
   const linked = resourcesOf(t.id, myRes, myLinks)
+  const teacherRes = sharedResourcesFor(t.id, resources.rows, links.rows, member.user_id, staff)
   const prev = ordered[idx - 1]?.technique
   const next = ordered[idx + 1]?.technique
 
@@ -140,6 +145,7 @@ export default function Capsule() {
 
       <section role="tabpanel" aria-label={tab} className="px-4 py-5 sm:px-0">
         {tab === 'Technique' && <TechniqueSpace t={t} onRate={() => setTab('Expériences')} />}
+        {tab === 'Ressources' && teacherRes.length > 0 && <TeacherResources items={teacherRes} getFileUrl={getFileUrl} />}
         {tab === 'Ressources' && (
           <CapsuleResources
             techniqueName={t.name}

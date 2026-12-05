@@ -14,7 +14,7 @@ const db: Record<string, unknown[]> = {
   ],
 }
 const updateRow = vi.fn().mockResolvedValue({})
-vi.mock('../../lib/api', () => ({ listRows: (k: string) => Promise.resolve([...(db[k] ?? [])]), insertRow: vi.fn(), deleteRow: vi.fn(), updateRow: (...a: unknown[]) => updateRow(...a) }))
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1']), listRows: (k: string) => Promise.resolve([...(db[k] ?? [])]), insertRow: vi.fn(), deleteRow: vi.fn(), updateRow: (...a: unknown[]) => updateRow(...a) }))
 const offer = vi.fn().mockResolvedValue(undefined)
 vi.mock('../../components/GiftProvider', () => ({ useGifts: () => ({ offer }) }))
 import Journal from '../Journal'

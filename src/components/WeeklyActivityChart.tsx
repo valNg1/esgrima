@@ -3,7 +3,7 @@ import type { WeekRow } from '../lib/weeklyActivity'
 
 const fmt = (h: number) => `${h.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`
 
-export default function WeeklyActivityChart({ rows, onSaveHours }: { rows: WeekRow[]; onSaveHours: (weekStart: string, hours: number) => Promise<void> }) {
+export default function WeeklyActivityChart({ rows, onSaveHours }: { rows: WeekRow[]; onSaveHours?: (weekStart: string, hours: number) => Promise<void> }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -17,6 +17,7 @@ export default function WeeklyActivityChart({ rows, onSaveHours }: { rows: WeekR
   async function save(weekStart: string) {
     const n = Number(value.replace(',', '.'))
     if (!value.trim() || Number.isNaN(n) || n < 0 || n > 60) { setError('Indique un nombre d’heures entre 0 et 60.'); return }
+    if (!onSaveHours) return
     setBusy(true)
     try { await onSaveHours(weekStart, Math.round(n * 10) / 10); setEditing(null) } catch (e) { setError(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
@@ -34,8 +35,12 @@ export default function WeeklyActivityChart({ rows, onSaveHours }: { rows: WeekR
               <div role="meter" aria-label={`Heures ${r.label}`} aria-valuemin={0} aria-valuemax={60} aria-valuenow={r.hours ?? 0}
                 className="h-full rounded-full bg-brand-green transition-all" style={{ width: `${Math.max(r.hours ? 6 : 0, r.ratio * 100)}%` }} />
             </div>
-            <button type="button" onClick={() => open(r)} aria-label={`Modifier les heures ${r.label}`}
-              className={`min-h-9 w-12 shrink-0 rounded-lg text-right text-sm tabular-nums ${r.hours != null ? 'font-semibold' : 'bg-sand text-center text-brand-blue'}`}>{r.hours != null ? fmt(r.hours) : <>+ h<span className="sr-only"> heures à renseigner</span></>}</button>
+            {onSaveHours ? (
+              <button type="button" onClick={() => open(r)} aria-label={`Modifier les heures ${r.label}`}
+                className={`min-h-9 w-12 shrink-0 rounded-lg text-right text-sm tabular-nums ${r.hours != null ? 'font-semibold' : 'bg-sand text-center text-brand-blue'}`}>{r.hours != null ? fmt(r.hours) : <>+ h<span className="sr-only"> heures à renseigner</span></>}</button>
+            ) : (
+              <span className={`w-12 shrink-0 text-right text-sm tabular-nums ${r.hours != null ? 'font-semibold' : 'text-stone-300'}`}>{r.hours != null ? fmt(r.hours) : '—'}</span>
+            )}
             <span className={`flex w-9 shrink-0 items-center justify-end gap-1 text-xs tabular-nums ${r.capsules ? 'font-semibold text-ink' : 'text-stone-300'}`}>
               <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow" aria-hidden="true" />{r.capsules}<span className="sr-only"> capsule{r.capsules > 1 ? 's' : ''}</span>
             </span>

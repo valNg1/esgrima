@@ -118,6 +118,12 @@ export async function saveWeeklyHours(weekStart: string, hours: number): Promise
   fail(error)
 }
 
+export async function fetchStaffIds(): Promise<string[]> {
+  const { data, error } = await supabase.rpc('esg_staff_ids')
+  fail(error)
+  return (data ?? []) as string[]
+}
+
 export interface GrantResult { event_id: string; gift_id: string | null; created: boolean }
 
 export async function grantGift(eventKey: string): Promise<GrantResult | null> {

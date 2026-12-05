@@ -12,7 +12,7 @@ const db: Record<string, unknown[]> = {
   ],
   weeklyVolume: [{ owner_id: 'u1', week_start: '2026-11-30', hours: 4.5, updated_at: '' }],
 }
-vi.mock('../../lib/api', () => ({ listRows: (k: string) => Promise.resolve(db[k] ?? []), saveWeeklyHours: vi.fn() }))
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1']), listRows: (k: string) => Promise.resolve(db[k] ?? []), saveWeeklyHours: vi.fn() }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-05' }))
 
 import Dashboard from '../Dashboard'

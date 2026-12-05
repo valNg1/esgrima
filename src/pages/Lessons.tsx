@@ -1,3 +1,5 @@
+import { useStaffIds } from '../hooks/useStaffIds'
+import { libraryTechniques } from '../lib/sharing'
 import { useState, type FormEvent } from 'react'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
@@ -17,12 +19,13 @@ export default function Lessons() {
   const staff = canManage(member?.role)
   const today = todayIso()
   const lessons = useRows<Lesson>('lessons', 'planned_date', false)
+  const staffIds = useStaffIds()
   const techniques = useRows<Technique>('techniques', 'name')
   const [editing, setEditing] = useState<Lesson | 'new' | null>(null)
   const [d, setD] = useState<Draft>(EMPTY)
   const [error, setError] = useState<string | null>(null)
   const names = new Map(techniques.rows.map((t) => [t.id, t.name]))
-  const myTech = techniques.rows.filter((t) => t.owner_id === member?.user_id)
+  const myTech = libraryTechniques(techniques.rows, member?.user_id ?? '', staffIds)
   const upcoming = lessons.rows.filter((l) => !l.planned_date || l.planned_date >= today).filter((l) => l.status !== 'donne' && l.status !== 'annule').sort((a, b) => (a.planned_date ?? '9').localeCompare(b.planned_date ?? '9'))
   const history = lessons.rows.filter((l) => !upcoming.includes(l))
 

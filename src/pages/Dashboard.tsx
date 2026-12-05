@@ -1,3 +1,5 @@
+import { useStaffIds } from '../hooks/useStaffIds'
+import { collectiveVolumes, libraryTechniques } from '../lib/sharing'
 import { Link } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
@@ -26,17 +28,18 @@ export default function Dashboard() {
   const actions = useRows<ActionItem>('actions')
   const experiences = useRows<Experience>('experiences')
   const volumes = useRows<WeeklyVolume>('weeklyVolume')
+  const staff = useStaffIds()
   if (!member) return null
 
   const mine = <T extends { owner_id: string }>(r: T[]) => r.filter((x) => x.owner_id === member.user_id)
-  const myTech = mine(techniques.rows)
+  const myTech = libraryTechniques(techniques.rows, member.user_id, staff)
   const myExp = mine(experiences.rows)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
-  const briefing = buildBriefing({ today, role: member.role, techniques: myTech, sessions: mine(sessions.rows), lessons: lessons.rows, events: mine(events.rows), actions: mine(actions.rows) })
+  const briefing = buildBriefing({ today, role: member.role, techniques: mine(techniques.rows), sessions: mine(sessions.rows), lessons: lessons.rows, events: mine(events.rows), actions: mine(actions.rows) })
   const season = currentSeason(mine(seasons.rows), today)
   const next = upcomingEvents(mine(events.rows), today, 1)[0]
   const nextLesson = canManage(member.role) ? lessons.rows.find((l) => l.planned_date && l.planned_date >= today && l.status !== 'annule') : undefined
-  const weeks = buildWeeklyActivity({ today, volumes: mine(volumes.rows), techniques: myTech })
+  const weeks = buildWeeklyActivity({ today, volumes: collectiveVolumes(volumes.rows, staff), techniques: myTech })
   const lastRated = recentExperiences(myExp, 6)
 
   return (
@@ -90,7 +93,7 @@ export default function Dashboard() {
           <span className="text-xs text-stone-400">touche les heures pour les saisir</span>
         </div>
         <div className="max-h-[22rem] overflow-y-auto pr-1">
-          <WeeklyActivityChart rows={weeks} onSaveHours={async (w, h) => { await saveWeeklyHours(w, h); await volumes.reload() }} />
+          <WeeklyActivityChart rows={weeks} onSaveHours={canManage(member.role) ? async (w, h) => { await saveWeeklyHours(w, h); await volumes.reload() } : undefined} />
         </div>
       </section>
 
