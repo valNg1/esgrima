@@ -4,7 +4,9 @@ import { useSession } from '../lib/session'
 import { deleteRow, insertRow } from '../lib/api'
 import { journalStats } from '../lib/journal'
 import { formatDateFr, todayIso } from '../lib/dates'
-import type { GiMode, SessionType, Technique, TrainingSession } from '../types'
+import { Link } from 'react-router-dom'
+import type { Experience, GiMode, SessionType, Technique, TrainingSession } from '../types'
+import { contextLabel, feeling } from '../lib/experiences'
 import TechniquePicker from '../components/TechniquePicker'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
 
@@ -15,6 +17,7 @@ export default function Journal() {
   const today = todayIso()
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
   const techniques = useRows<Technique>('techniques', 'name')
+  const experiences = useRows<Experience>('experiences', 'created_at')
   const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -82,6 +85,18 @@ export default function Journal() {
                 </div>
                 {s.technique_ids.length > 0 && <p className="mt-2 flex flex-wrap gap-1">{s.technique_ids.map((id) => <Badge key={id} tone="accent">{names.get(id) ?? 'technique supprimée'}</Badge>)}</p>}
                 {s.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{s.notes}</p>}
+                {experiences.rows.some((e) => e.session_id === s.id) && (
+                  <ul aria-label="Expériences de la séance" className="mt-3 space-y-1 border-t border-sand-dark pt-2">
+                    {experiences.rows.filter((e) => e.session_id === s.id).map((e) => (
+                      <li key={e.id} className="text-sm">
+                        <span aria-hidden="true" className="mr-1">{feeling(e.feeling).symbol}</span>
+                        <Link to={`/capsule/${e.technique_id}`} className="font-medium text-brand-green underline">{names.get(e.technique_id) ?? 'Technique'}</Link>
+                        <span className="text-stone-500"> · {contextLabel(e.context)} · {feeling(e.feeling).label}</span>
+                        {e.comment && <span className="block text-stone-700">{e.comment}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Card>
             </li>
           ))}

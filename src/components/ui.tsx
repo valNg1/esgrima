@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-stone-200 pb-5">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-sand-dark pb-5">
       <div>
-        <h1 className="font-display text-3xl sm:text-4xl">{title}</h1>
+        <h1 className="font-display text-3xl text-brand-green sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl text-stone-500">{subtitle}</p>}
       </div>
       {action}
@@ -13,7 +13,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-stone-200 bg-white p-5 ${className}`}>{children}</section>
+  return <section className={`rounded-2xl border border-sand-dark bg-white p-5 ${className}`}>{children}</section>
 }
 
 export function CardTitle({ children }: { children: ReactNode }) {
@@ -39,7 +39,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
     neutral: 'bg-stone-100 text-stone-700',
     warn: 'bg-amber-100 text-amber-900',
     ok: 'bg-emerald-100 text-emerald-900',
-    accent: 'bg-accent/10 text-accent',
+    accent: 'bg-brand-green/10 text-brand-green',
   }
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
 }

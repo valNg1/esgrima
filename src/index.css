@@ -1,9 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0B0B0C;
-  --color-accent: #1F4FD8;
-  --color-accent-soft: #8FB0FF;
+  --color-ink: #10231A;
+  --color-accent: #0B5D3B;
+  --color-accent-soft: #9FD8B8;
+  --color-brand-green: #0B5D3B;
+  --color-brand-green-dark: #08452C;
+  --color-brand-blue: #1F4E9C;
+  --color-brand-yellow: #F2C230;
+  --color-sand: #F3EBDD;
+  --color-sand-dark: #E3D5BC;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Archivo', 'Inter', system-ui, sans-serif;
 }
@@ -12,8 +18,16 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-color: #F6F5F3;
-  color: #0B0B0C;
+  background-color: var(--color-sand);
+  color: var(--color-ink);
+}
+
+.brand-pattern {
+  background-image:
+    linear-gradient(135deg, transparent 46%, rgba(242, 194, 48, 0.55) 46% 54%, transparent 54%),
+    linear-gradient(45deg, transparent 46%, rgba(31, 78, 156, 0.45) 46% 54%, transparent 54%);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to left, black, transparent 75%);
 }
 
 .font-display {
@@ -24,12 +38,12 @@ body {
 
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20;
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-accent disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-xl bg-brand-green px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-green-dark active:scale-[0.98] disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm transition hover:border-ink disabled:opacity-40;
+    @apply inline-flex items-center justify-center rounded-xl border border-sand-dark bg-white px-3 py-2 text-sm transition hover:border-brand-green disabled:opacity-40;
   }
 }

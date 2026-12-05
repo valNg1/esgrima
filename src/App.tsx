@@ -13,6 +13,8 @@ import Lessons from './pages/Lessons'
 import SeasonPage from './pages/SeasonPage'
 import Chains from './pages/Chains'
 import Admin from './pages/Admin'
+import Capsule from './pages/Capsule'
+import Resources from './pages/Resources'
 
 export default function App() {
   return (
@@ -24,6 +26,8 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="chief-of-staff" element={<ChiefOfStaff />} />
             <Route path="bibliotheque" element={<Library />} />
+            <Route path="capsule/:id" element={<Capsule />} />
+            <Route path="ressources" element={<Resources />} />
             <Route path="referentiel" element={<Reference />} />
             <Route path="correspondances" element={<CrossReferences />} />
             <Route path="journal" element={<Journal />} />

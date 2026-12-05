@@ -18,9 +18,9 @@ describe('roles', () => {
     expect(paths).toContain('/journal')
     expect(paths).toContain('/cours')
   })
-  it('le staff voit les 10 modules', () => {
+  it('le staff voit les 10 modules + Mes ressources', () => {
     expect(navForRole('admin').map((n) => n.to)).toEqual([
-      '/', '/chief-of-staff', '/bibliotheque', '/referentiel', '/correspondances', '/journal', '/cours', '/saison', '/enchainements', '/admin',
+      '/', '/chief-of-staff', '/bibliotheque', '/ressources', '/referentiel', '/correspondances', '/journal', '/cours', '/saison', '/enchainements', '/admin',
     ])
   })
   it('libellés et garde de type', () => {

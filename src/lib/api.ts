@@ -13,7 +13,12 @@ export const TABLES = {
   events: 'esg_season_events',
   chains: 'esg_chain_links',
   actions: 'esg_actions',
+  resources: 'esg_resources',
+  resourceLinks: 'esg_resource_links',
+  experiences: 'esg_experiences',
 } as const
+
+const BUCKET = 'esgrima'
 
 export type TableKey = keyof typeof TABLES
 
@@ -77,4 +82,27 @@ export async function upsertMember(email: string, role: Role, displayName?: stri
   const { data, error } = await supabase.rpc('esg_upsert_member', { p_email: email, p_role: role, p_display_name: displayName ?? null })
   fail(error)
   return data as string
+}
+
+export async function deleteWhere(key: TableKey, match: Record<string, string>): Promise<void> {
+  let q = supabase.from(TABLES[key]).delete()
+  for (const [k, v] of Object.entries(match)) q = q.eq(k, v)
+  const { error } = await q
+  fail(error)
+}
+
+export async function uploadFile(path: string, file: Blob): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type })
+  fail(error)
+}
+
+export async function removeFile(path: string): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).remove([path])
+  fail(error)
+}
+
+export async function signedFileUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600)
+  fail(error)
+  return (data as { signedUrl: string }).signedUrl
 }

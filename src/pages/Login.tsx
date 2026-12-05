@@ -24,16 +24,18 @@ export default function Login() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="hidden bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <p className="font-display text-2xl tracking-[0.3em]">ESGRIMA</p>
-        <div>
-          <p className="font-display text-5xl leading-tight">Apprendre,<br />pratiquer,<br /><span className="text-accent-soft">transmettre.</span></p>
-          <p className="mt-6 max-w-sm text-stone-400">Progression en Jiu-Jitsu brésilien, capitalisation technique et accompagnement pédagogique.</p>
+      <section className="relative hidden overflow-hidden bg-brand-green p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="brand-pattern pointer-events-none absolute inset-0 opacity-25" aria-hidden="true" />
+        <p className="relative font-display text-2xl tracking-[0.3em]">ESGRIMA<span className="text-brand-yellow">.</span></p>
+        <div className="relative">
+          <p className="font-display text-5xl leading-tight">Apprendre,<br />pratiquer,<br /><span className="text-brand-yellow">transmettre.</span></p>
+          <p className="mt-6 max-w-sm text-white/75">Progression en Jiu-Jitsu brésilien, capitalisation technique et accompagnement pédagogique.</p>
         </div>
-        <p className="text-xs text-stone-500">Un projet Everboarding</p>
+        <p className="relative text-xs text-white/60">Un projet Everboarding</p>
       </section>
-      <section className="flex items-center justify-center p-6">
+      <section className="flex items-center justify-center bg-sand p-6">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
+          <p className="font-display text-xl tracking-[0.3em] text-brand-green lg:hidden">ESGRIMA<span className="text-brand-yellow">.</span></p>
           <h1 className="font-display text-3xl">Connexion</h1>
           <p className="text-sm text-stone-500 lg:hidden">ESGRIMA — Apprendre, pratiquer, transmettre.</p>
           <label className="block text-sm">Email

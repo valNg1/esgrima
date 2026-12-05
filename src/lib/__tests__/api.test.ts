@@ -21,6 +21,13 @@ vi.mock('../supabase', () => ({
       calls.table = t
       return builder()
     },
+    storage: {
+      from: (bucket: string) => ({
+        upload: (path: string, file: unknown, opts: unknown) => { calls.ops.push(['upload', bucket, path, opts]); return Promise.resolve(result) },
+        remove: (paths: string[]) => { calls.ops.push(['remove', bucket, paths]); return Promise.resolve(result) },
+        createSignedUrl: (path: string, ttl: number) => { calls.ops.push(['sign', bucket, path, ttl]); return Promise.resolve(result) },
+      }),
+    },
     rpc: (fn: string, args: unknown) => {
       calls.ops.push(['rpc', fn, args])
       return Promise.resolve(result)
@@ -29,7 +36,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES } from '../api'
+import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES, uploadFile, removeFile, signedFileUrl, deleteWhere } from '../api'
 
 beforeEach(() => {
   calls.ops = []
@@ -78,5 +85,36 @@ describe('api', () => {
     result = { data: 'uid', error: null }
     await upsertMember('a@b.c', 'eleve', 'Bob')
     expect(calls.ops).toContainEqual(['rpc', 'esg_upsert_member', { p_email: 'a@b.c', p_role: 'eleve', p_display_name: 'Bob' }])
+  })
+})
+
+describe('api — stockage et liens', () => {
+  it('déclare les nouvelles tables esg_', () => {
+    expect(TABLES.resources).toBe('esg_resources')
+    expect(TABLES.resourceLinks).toBe('esg_resource_links')
+    expect(TABLES.experiences).toBe('esg_experiences')
+  })
+  it('importe dans le bucket privé esgrima sans écraser', async () => {
+    result = { data: { path: 'u/x.jpg' }, error: null }
+    await uploadFile('u/x.jpg', new Blob(['x'], { type: 'image/jpeg' }))
+    expect(calls.ops[0]).toEqual(['upload', 'esgrima', 'u/x.jpg', { upsert: false, contentType: 'image/jpeg' }])
+  })
+  it('génère une URL signée courte et propage les erreurs', async () => {
+    result = { data: { signedUrl: 'https://s/x' }, error: null }
+    expect(await signedFileUrl('u/x.jpg')).toBe('https://s/x')
+    expect(calls.ops[0]).toEqual(['sign', 'esgrima', 'u/x.jpg', 3600])
+    result = { data: null, error: { message: 'Object not found' } }
+    await expect(signedFileUrl('u/y.jpg')).rejects.toThrow('Object not found')
+  })
+  it('supprime un fichier', async () => {
+    result = { data: [], error: null }
+    await removeFile('u/x.jpg')
+    expect(calls.ops[0]).toEqual(['remove', 'esgrima', ['u/x.jpg']])
+  })
+  it('deleteWhere cible une clé composite (lien ressource ↔ capsule)', async () => {
+    result = { data: null, error: null }
+    await deleteWhere('resourceLinks', { resource_id: 'r', technique_id: 't' })
+    expect(calls.table).toBe('esg_resource_links')
+    expect(calls.ops).toEqual([['delete'], ['eq', 'resource_id', 'r'], ['eq', 'technique_id', 't']])
   })
 })

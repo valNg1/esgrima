@@ -166,3 +166,40 @@ export interface ActionItem {
   source: string
   created_at: string
 }
+
+export type ResourceKind = 'youtube' | 'link' | 'photo' | 'pdf' | 'note'
+
+export interface Resource {
+  id: string
+  owner_id: string
+  kind: ResourceKind
+  title: string
+  url: string | null
+  storage_path: string | null
+  note_text: string | null
+  mime_type: string | null
+  size_bytes: number | null
+  created_at: string
+}
+
+export interface ResourceLink {
+  resource_id: string
+  technique_id: string
+  owner_id: string
+  created_at: string
+}
+
+export type ExperienceContext = 'cours' | 'drill' | 'randori' | 'competition'
+export type ExperienceFeeling = 'reussi' | 'partiel' | 'difficulte'
+
+export interface Experience {
+  id: string
+  owner_id: string
+  technique_id: string
+  session_id: string | null
+  experienced_on: string
+  context: ExperienceContext
+  feeling: ExperienceFeeling
+  comment: string | null
+  created_at: string
+}

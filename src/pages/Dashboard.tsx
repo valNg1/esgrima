@@ -6,7 +6,8 @@ import { buildBriefing } from '../lib/chiefOfStaff'
 import { currentSeason, seasonProgress, upcomingEvents } from '../lib/season'
 import { formatDateFr, todayIso } from '../lib/dates'
 import { canManage } from '../lib/roles'
-import type { ActionItem, Lesson, Season, SeasonEvent, Technique, TrainingSession } from '../types'
+import type { ActionItem, Experience, Lesson, Season, SeasonEvent, Technique, TrainingSession } from '../types'
+import { contextLabel, feeling, recentExperiences } from '../lib/experiences'
 import { Badge, Card, CardTitle, Empty, PageHeader, Stat } from '../components/ui'
 
 export default function Dashboard() {
@@ -18,6 +19,7 @@ export default function Dashboard() {
   const seasons = useRows<Season>('seasons', 'start_date', false)
   const events = useRows<SeasonEvent>('events', 'event_date')
   const actions = useRows<ActionItem>('actions')
+  const experiences = useRows<Experience>('experiences')
   if (!member) return null
 
   const mine = <T extends { owner_id: string }>(r: T[]) => r.filter((x) => x.owner_id === member.user_id)
@@ -29,15 +31,36 @@ export default function Dashboard() {
   const next = upcomingEvents(mine(events.rows), today, 3)
   const nextLesson = lessons.rows.filter((l) => l.planned_date && l.planned_date >= today && l.status !== 'annule')[0]
   const max = Math.max(1, ...stats.weekly.map((w) => w.count))
+  const myExp = mine(experiences.rows)
+  const names = new Map(myTech.map((t) => [t.id, t.name]))
+  const expItem = (e: Experience) => (
+    <li key={e.id}>
+      <Link to={`/capsule/${e.technique_id}`} className="block rounded-xl p-2 hover:bg-sand">
+        <span className="text-xs text-stone-500">{formatDateFr(e.experienced_on)} · {contextLabel(e.context)} · {feeling(e.feeling).symbol} {feeling(e.feeling).label}</span>
+        <span className="block font-medium">{names.get(e.technique_id) ?? 'Technique'}</span>
+        {e.comment && <span className="block truncate text-sm text-stone-600">{e.comment}</span>}
+      </Link>
+    </li>
+  )
 
   return (
     <>
       <PageHeader title={`Bonjour${member.display_name ? `, ${member.display_name}` : ''}`} subtitle={briefing.headline} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Stat label="Techniques" value={myTech.length} hint={`${myTech.filter((t) => t.uncertain).length} à valider`} />
         <Stat label="Séances · 30 j" value={stats.last30} hint={`${stats.total} au total`} />
         <Stat label="Tapis" value={`${Math.round(stats.minutes / 60)} h`} hint={stats.avgIntensity ? `intensité moy. ${stats.avgIntensity}/5` : undefined} />
         <Stat label="Régularité" value={`${stats.streakWeeks} sem.`} hint="semaines consécutives" />
+      </div>
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border border-stone-200 bg-white p-4">
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-brand-green">Dernières expériences</h2>
+          {myExp.length ? <ul>{recentExperiences(myExp, 4).map(expItem)}</ul> : <p className="text-sm text-stone-500">Ouvre une capsule depuis la <Link className="underline" to="/bibliotheque">bibliothèque</Link> et consigne ta première expérience.</p>}
+        </section>
+        <section className="rounded-2xl border border-stone-200 bg-white p-4">
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-brand-blue">Difficultés récentes</h2>
+          {recentExperiences(myExp, 4, true).length ? <ul>{recentExperiences(myExp, 4, true).map(expItem)}</ul> : <p className="text-sm text-stone-500">Aucune difficulté consignée.</p>}
+        </section>
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -46,7 +69,7 @@ export default function Dashboard() {
             {stats.weekly.map((w) => (
               <div key={w.week} className="flex flex-1 flex-col items-center gap-1">
                 <span className="text-xs text-stone-500">{w.count || ''}</span>
-                <div className="w-full rounded-t bg-accent" style={{ height: `${(w.count / max) * 96}px`, minHeight: w.count ? 4 : 1, opacity: w.count ? 1 : 0.15 }} />
+                <div className="w-full rounded-t bg-[var(--color-season,#0B5D3B)]" style={{ height: `${(w.count / max) * 96}px`, minHeight: w.count ? 4 : 1, opacity: w.count ? 1 : 0.15 }} />
                 <span className="text-[10px] text-stone-400">{w.week.slice(5).split('-').reverse().join('/')}</span>
               </div>
             ))}

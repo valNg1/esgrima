@@ -1,4 +1,4 @@
-import type { Technique, TrainingSession, Lesson, SeasonEvent, Season, ChainLink, ReferenceTechnique, ActionItem } from '../types'
+import type { Experience, Resource, Technique, TrainingSession, Lesson, SeasonEvent, Season, ChainLink, ReferenceTechnique, ActionItem } from '../types'
 
 export function tech(p: Partial<Technique> & { id: string; name: string }): Technique {
   return {
@@ -28,4 +28,10 @@ export function ref(p: Partial<ReferenceTechnique> & { id: string; name: string 
 }
 export function action(p: Partial<ActionItem> & { id: string; title: string }): ActionItem {
   return { owner_id: 'u1', due_date: null, done: false, source: 'manuel', created_at: '2026-11-01T00:00:00Z', ...p }
+}
+export function experience(p: Partial<Experience> & { id: string; technique_id: string }): Experience {
+  return { owner_id: 'u1', session_id: null, experienced_on: '2026-12-04', context: 'cours', feeling: 'reussi', comment: null, created_at: '2026-12-04T10:00:00Z', ...p }
+}
+export function resource(p: Partial<Resource> & { id: string }): Resource {
+  return { owner_id: 'u1', kind: 'link', title: '', url: 'https://example.org', storage_path: null, note_text: null, mime_type: null, size_bytes: null, created_at: '2026-12-04T10:00:00Z', ...p }
 }
