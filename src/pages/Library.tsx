@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
 import { deleteRow, insertRow, updateRow } from '../lib/api'
+import { useGifts } from '../components/GiftProvider'
+import { giftEventKey } from '../lib/gifts'
 import { filterTechniques, masteryLabel, MASTERY_LEVELS, relatedTechniques, techniqueFacets } from '../lib/library'
 import { formatDateFr } from '../lib/dates'
 import { giLabel, kindLabel } from '../lib/labels'
@@ -63,13 +65,16 @@ export default function Library() {
     else next.delete('incertaines')
     setParams(next)
   }
+  const { offer } = useGifts()
   async function run(fn: () => Promise<unknown>) {
     try { setError(null); await fn() } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
   async function save(d: TechniqueDraft) {
     await run(async () => {
-      const row = editing && editing !== 'new' ? await updateRow<Technique>('techniques', editing.id, d) : await insertRow<Technique>('techniques', d)
+      const isNew = !editing || editing === 'new'
+      const row = isNew ? await insertRow<Technique>('techniques', d) : await updateRow<Technique>('techniques', editing.id, d)
       await techniques.reload()
+      if (isNew) void offer(giftEventKey('capsule', row.id))
       select(row.id)
       setEditing(null)
     })

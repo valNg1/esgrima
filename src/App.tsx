@@ -1,3 +1,6 @@
+import Presentes from './pages/Presentes'
+import Culture from './pages/Culture'
+import GiftProvider from './components/GiftProvider'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import SessionProvider from './components/SessionProvider'
 import AccessGate from './components/AccessGate'
@@ -22,12 +25,14 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route element={<AccessGate><Layout /></AccessGate>}>
+          <Route element={<AccessGate><GiftProvider><Layout /></GiftProvider></AccessGate>}>
             <Route index element={<Dashboard />} />
             <Route path="chief-of-staff" element={<ChiefOfStaff />} />
             <Route path="bibliotheque" element={<Library />} />
             <Route path="capsule/:id" element={<Capsule />} />
             <Route path="ressources" element={<Resources />} />
+            <Route path="presentes" element={<Presentes />} />
+            <Route path="culture" element={<Culture />} />
             <Route path="referentiel" element={<Reference />} />
             <Route path="correspondances" element={<CrossReferences />} />
             <Route path="journal" element={<Journal />} />

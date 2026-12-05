@@ -1,14 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { insertRows, listMembers, updateRow, upsertMember, type MemberRow } from '../lib/api'
+import { importGifts, insertRows, listMembers, updateRow, upsertMember, type MemberRow } from '../lib/api'
 import { useRows } from '../hooks/useRows'
 import { roleLabel } from '../lib/roles'
 import { useSession } from '../lib/session'
 import type { NoteMerge, Role, Technique, TechniqueDraft } from '../types'
 import NotesImport from '../components/NotesImport'
+import GiftImport from '../components/GiftImport'
+import { useGifts } from '../components/GiftProvider'
+import { importEventKey } from '../lib/gifts'
 import { Card, CardTitle, ErrorText, Field, PageHeader } from '../components/ui'
 
 export default function Admin() {
   const { member } = useSession()
+  const { offer } = useGifts()
   const [members, setMembers] = useState<MemberRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
@@ -42,13 +46,15 @@ export default function Admin() {
   const mine = techniques.rows.filter((t) => t.owner_id === member?.user_id)
 
   async function importNotes(drafts: TechniqueDraft[], merges: NoteMerge[]) {
-    await insertRows('techniques', drafts)
+    const created = drafts.length ? await insertRows<Technique>('techniques', drafts) : []
     for (const m of merges) {
       const t = mine.find((x) => x.id === m.techniqueId)
       if (!t) continue
       await updateRow('techniques', t.id, { original_note: [t.original_note, m.note].filter(Boolean).join('\n\n---\n\n'), validation_status: 'a_valider' })
     }
     await techniques.reload()
+    const key = importEventKey(created.map((c) => c.id))
+    if (key) void offer(key)
   }
 
   return (
@@ -79,6 +85,11 @@ export default function Admin() {
           <CardTitle>Initialiser la bibliothèque depuis les notes</CardTitle>
           <p className="mb-3 text-sm text-stone-600">Nouvelles notes d'entraînement : les fiches sont créées dans ta bibliothèque, les doublons détectés sont fusionnés dans la fiche existante (note ajoutée, rien n'est écrasé), les interprétations incertaines sont marquées « À valider ».</p>
           <NotesImport existing={mine} onImport={importNotes} />
+        </Card>
+        <Card>
+          <CardTitle>Référentiel Culture JJB &amp; Presentes</CardTitle>
+          <p className="mb-3 text-sm text-stone-600">Ajout ou enrichissement des contenus par le DT, sans développement : une clé <code>external_key</code> existante met à jour le contenu, une nouvelle clé l’ajoute. Seuls les contenus « valide » sont visibles et offerts.</p>
+          <GiftImport onImport={importGifts} />
         </Card>
       </div>
     </>

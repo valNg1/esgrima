@@ -8,10 +8,13 @@ import { tech } from '../../test/fixtures'
 const rows: Record<string, unknown[]> = {
   techniques: [tech({ id: 'k', name: 'Kimura', code: 'ESG-T-0037', learned_on: '2026-12-03', category: 'Soumissions' })],
 }
+const insertRow = vi.fn()
 vi.mock('../../lib/api', () => ({
   listRows: (key: string) => Promise.resolve(rows[key] ?? []),
-  insertRow: vi.fn(), updateRow: vi.fn(), deleteRow: vi.fn(),
+  insertRow: (...a: unknown[]) => insertRow(...a), updateRow: vi.fn(), deleteRow: vi.fn(),
 }))
+const offer = vi.fn().mockResolvedValue(undefined)
+vi.mock('../../components/GiftProvider', () => ({ useGifts: () => ({ offer }) }))
 
 import Library from '../Library'
 
@@ -34,5 +37,13 @@ describe('Library — vues', () => {
   it('ouvre directement une fiche en vue liste via ?t=', async () => {
     renderLib('/bibliotheque?t=k')
     expect(await screen.findByRole('heading', { name: 'Kimura' })).toBeInTheDocument()
+  })
+  it('Presentes : une nouvelle capsule offre un cadeau', async () => {
+    insertRow.mockImplementation((_k: string, row: Record<string, unknown>) => Promise.resolve(tech({ id: 'new', name: String(row.name) })))
+    renderLib()
+    await userEvent.click(await screen.findByRole('button', { name: /nouvelle technique/i }))
+    await userEvent.type(screen.getByLabelText(/nom français/i), 'Armlock')
+    await userEvent.click(screen.getByRole('button', { name: /^enregistrer/i }))
+    expect(offer).toHaveBeenCalledWith('capsule:new')
   })
 })

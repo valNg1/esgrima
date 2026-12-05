@@ -10,6 +10,8 @@ const ALL: (NavItem & { staffOnly?: boolean })[] = [
   { to: '/chief-of-staff', label: 'Chief of Staff' },
   { to: '/bibliotheque', label: 'Bibliothèque' },
   { to: '/ressources', label: 'Mes ressources' },
+  { to: '/presentes', label: 'Presentes' },
+  { to: '/culture', label: 'Culture JJB' },
   { to: '/referentiel', label: 'Référentiel' },
   { to: '/correspondances', label: 'Correspondances' },
   { to: '/journal', label: 'Journal' },

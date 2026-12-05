@@ -98,6 +98,9 @@ export interface TrainingSession {
   notes: string | null
   technique_ids: string[]
   created_at: string
+  rating?: number | null
+  rating_comment?: string | null
+  rated_at?: string | null
 }
 
 export type LessonStatus = 'preparation' | 'pret' | 'donne' | 'annule'
@@ -179,6 +182,9 @@ export interface Resource {
   note_text: string | null
   mime_type: string | null
   size_bytes: number | null
+  rating: number | null
+  rating_comment: string | null
+  rated_at: string | null
   created_at: string
 }
 
@@ -200,6 +206,47 @@ export interface Experience {
   experienced_on: string
   context: ExperienceContext
   feeling: ExperienceFeeling
+  rating: number | null
   comment: string | null
   created_at: string
+}
+
+export interface WeeklyVolume {
+  owner_id: string
+  week_start: string
+  hours: number
+  updated_at: string
+}
+
+export interface GiftItem {
+  id: string
+  external_key: string
+  category: string
+  title: string
+  teaser: string | null
+  body: string
+  media_url: string | null
+  source_label: string | null
+  source_url: string | null
+  tags: string[]
+  families: string[]
+  status: 'brouillon' | 'valide'
+  is_test: boolean
+  created_at: string
+}
+
+export interface GiftEvent {
+  id: string
+  owner_id: string
+  event_key: string
+  gift_id: string | null
+  created_at: string
+  opened_at: string | null
+}
+
+export interface GiftMark {
+  owner_id: string
+  gift_id: string
+  favorite: boolean
+  viewed_at: string | null
 }

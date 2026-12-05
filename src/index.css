@@ -47,3 +47,11 @@ body {
     @apply inline-flex items-center justify-center rounded-xl border border-sand-dark bg-white px-3 py-2 text-sm transition hover:border-brand-green disabled:opacity-40;
   }
 }
+
+@keyframes esg-pop {
+  0% { opacity: 0; transform: translateY(12px) scale(.96); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce, [class*="animate-[esg-pop"] { animation: none !important; }
+}

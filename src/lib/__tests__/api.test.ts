@@ -5,7 +5,7 @@ let result: { data: unknown; error: { message: string } | null } = { data: [], e
 
 function builder() {
   const b: Record<string, unknown> = {}
-  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'order', 'single', 'maybeSingle']) {
+  for (const m of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'order', 'single', 'maybeSingle']) {
     b[m] = (...args: unknown[]) => {
       calls.ops.push([m, ...args])
       return b
@@ -36,7 +36,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES, uploadFile, removeFile, signedFileUrl, deleteWhere } from '../api'
+import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES, uploadFile, removeFile, signedFileUrl, deleteWhere, saveWeeklyHours } from '../api'
 
 beforeEach(() => {
   calls.ops = []
@@ -116,5 +116,14 @@ describe('api — stockage et liens', () => {
     await deleteWhere('resourceLinks', { resource_id: 'r', technique_id: 't' })
     expect(calls.table).toBe('esg_resource_links')
     expect(calls.ops).toEqual([['delete'], ['eq', 'resource_id', 'r'], ['eq', 'technique_id', 't']])
+  })
+})
+
+describe('api — volume hebdomadaire', () => {
+  it('upsert par semaine (modifiable a posteriori)', async () => {
+    result = { data: null, error: null }
+    await saveWeeklyHours('2026-11-23', 3.5)
+    expect(calls.table).toBe('esg_weekly_volume')
+    expect(calls.ops[0]).toEqual(['upsert', { week_start: '2026-11-23', hours: 3.5, updated_at: expect.any(String) }, { onConflict: 'owner_id,week_start' }])
   })
 })

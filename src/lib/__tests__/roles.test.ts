@@ -20,7 +20,7 @@ describe('roles', () => {
   })
   it('le staff voit les 10 modules + Mes ressources', () => {
     expect(navForRole('admin').map((n) => n.to)).toEqual([
-      '/', '/chief-of-staff', '/bibliotheque', '/ressources', '/referentiel', '/correspondances', '/journal', '/cours', '/saison', '/enchainements', '/admin',
+      '/', '/chief-of-staff', '/bibliotheque', '/ressources', '/presentes', '/culture', '/referentiel', '/correspondances', '/journal', '/cours', '/saison', '/enchainements', '/admin',
     ])
   })
   it('libellés et garde de type', () => {

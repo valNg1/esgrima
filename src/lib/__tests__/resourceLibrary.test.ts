@@ -54,3 +54,22 @@ describe('resourceLabel', () => {
     expect(resourceLabel(resource({ id: 'a', kind: 'photo', url: null, storage_path: 'u/abc-photo.jpg' }))).toBe('photo.jpg')
   })
 })
+
+describe('extractUrl — ESG-011 (liens partagés depuis un téléphone)', () => {
+  it('extrait le lien d’un texte de partage', async () => {
+    const { extractUrl } = await import('../resourceLibrary')
+    expect(extractUrl('Kimura from side control 🔥 https://youtu.be/abcdEFGH123?si=XyZ via @YouTube')).toBe('https://youtu.be/abcdEFGH123?si=XyZ')
+    expect(extractUrl('  https://www.youtube.com/watch?v=abcdEFGH123  ')).toBe('https://www.youtube.com/watch?v=abcdEFGH123')
+  })
+  it('ajoute https:// quand il manque', async () => {
+    const { extractUrl } = await import('../resourceLibrary')
+    expect(extractUrl('youtu.be/abcdEFGH123')).toBe('https://youtu.be/abcdEFGH123')
+    expect(extractUrl('www.bjjheroes.com/techniques/kimura')).toBe('https://www.bjjheroes.com/techniques/kimura')
+  })
+  it('retire la ponctuation finale et refuse un texte sans lien', async () => {
+    const { extractUrl } = await import('../resourceLibrary')
+    expect(extractUrl('Regarde ça : https://youtu.be/abcdEFGH123).')).toBe('https://youtu.be/abcdEFGH123')
+    expect(extractUrl('pas de lien ici')).toBeNull()
+    expect(extractUrl('javascript:alert(1)')).toBeNull()
+  })
+})
