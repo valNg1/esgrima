@@ -214,3 +214,29 @@ export interface WeeklyVolume {
   hours: number
   updated_at: string
 }
+
+export interface GiftItem {
+  id: string
+  external_key: string
+  category: string
+  title: string
+  teaser: string | null
+  body: string
+  media_url: string | null
+  source_label: string | null
+  source_url: string | null
+  tags: string[]
+  families: string[]
+  status: 'brouillon' | 'valide'
+  is_test: boolean
+  created_at: string
+}
+
+export interface GiftEvent {
+  id: string
+  owner_id: string
+  event_key: string
+  gift_id: string | null
+  created_at: string
+  opened_at: string | null
+}

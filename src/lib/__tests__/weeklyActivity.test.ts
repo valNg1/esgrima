@@ -34,3 +34,16 @@ describe('buildWeeklyActivity', () => {
     expect(rows[2].ratio).toBe(0)
   })
 })
+
+describe('buildWeeklyActivity — arbitrage PO capsules historiques', () => {
+  it('capsules importées : date d’apprentissage si connue, sinon création ; nouvelles : création', () => {
+    const rows = buildWeeklyActivity({ today: '2026-12-05', volumes: [], techniques: [
+      tech({ id: 'h1', name: 'Hist datée', tags: ['esg-0002'], learned_on: '2026-11-06', created_at: '2026-12-04T15:00:00Z' }),
+      tech({ id: 'h2', name: 'Hist sans date', tags: ['esg-0002'], learned_on: null, created_at: '2026-12-04T15:00:00Z' }),
+      tech({ id: 'n1', name: 'Nouvelle', tags: [], learned_on: '2026-11-06', created_at: '2026-12-05T08:00:00Z' }),
+    ] })
+    const by = Object.fromEntries(rows.map((r) => [r.weekStart, r.capsules]))
+    expect(by['2026-11-02']).toBe(1)
+    expect(by['2026-11-30']).toBe(2)
+  })
+})

@@ -15,6 +15,13 @@ export function isoWeek(iso: string): number {
   return 1 + Math.round(((date.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7)
 }
 
+export const HISTORIC_IMPORT_TAG = 'esg-0002'
+
+export function capsuleDate(t: Technique): string {
+  if (t.tags.includes(HISTORIC_IMPORT_TAG) && t.learned_on) return t.learned_on
+  return t.created_at.slice(0, 10)
+}
+
 export interface WeekRow {
   weekStart: string
   label: string
@@ -30,7 +37,7 @@ export function buildWeeklyActivity(i: { today: string; volumes: { week_start: s
   const hours = new Map(i.volumes.map((v) => [v.week_start, Number(v.hours)]))
   const caps = new Map<string, number>()
   for (const t of i.techniques) {
-    const w = weekKey(t.created_at.slice(0, 10))
+    const w = weekKey(capsuleDate(t))
     caps.set(w, (caps.get(w) ?? 0) + 1)
   }
   const weeks: string[] = []

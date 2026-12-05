@@ -16,6 +16,8 @@ vi.mock('../../lib/api', () => ({
 }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-05' }))
 
+const offer = vi.fn().mockResolvedValue(undefined)
+vi.mock('../../components/GiftProvider', () => ({ useGifts: () => ({ offer }) }))
 import Capsule from '../Capsule'
 
 function Where() { return <p data-testid="where">{useLocation().pathname}</p> }
@@ -34,6 +36,7 @@ function renderCapsule(id = 'k') {
 beforeEach(() => {
   localStorage.clear()
   insertRow.mockReset()
+  offer.mockClear()
   updateRow.mockReset()
   db.techniques = [
     tech({ id: 'a', name: 'Americana', code: 'ESG-T-0036', learned_on: '2026-12-03' }),
@@ -62,6 +65,7 @@ describe('Capsule', () => {
     await userEvent.click(screen.getByRole('radio', { name: /4 étoiles/i }))
     expect(insertRow).toHaveBeenNthCalledWith(1, 'sessions', { session_date: '2026-12-05', session_type: 'cours', technique_ids: ['k'] })
     expect(insertRow).toHaveBeenNthCalledWith(2, 'experiences', { technique_id: 'k', session_id: 's-new', experienced_on: '2026-12-05', context: 'cours', feeling: 'reussi', rating: 4, comment: null })
+    expect(offer).toHaveBeenCalledWith('experience:e-new')
   })
 
   it('ESG-011 : une vidéo ajoutée reste visible après rechargement de la capsule', async () => {
@@ -78,6 +82,7 @@ describe('Capsule', () => {
     await userEvent.paste('Kimura 🔥 https://youtu.be/abcdEFGH123?si=Q')
     await userEvent.click(screen.getByRole('button', { name: /enregistrer le lien/i }))
     expect(insertRow).toHaveBeenCalledWith('resources', { kind: 'youtube', url: 'https://youtu.be/abcdEFGH123?si=Q', title: '' })
+    expect(offer).toHaveBeenCalledWith('resource:r-new')
     expect(await screen.findByTitle(/vidéo/i)).toBeInTheDocument()
     first.unmount()
     renderCapsule()
@@ -93,6 +98,18 @@ describe('Capsule', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
     await userEvent.click(await screen.findByRole('radio', { name: /5 étoiles/i }))
     expect(updateRow).toHaveBeenCalledWith('resources', 'v', { rating: 5, rating_comment: null, rated_at: expect.any(String) })
+    expect(offer).toHaveBeenCalledWith('video_rating:v')
+  })
+
+  it('Presentes : modifier l’avis d’une vidéo déjà notée n’offre pas de cadeau', async () => {
+    db.resources = [resource({ id: 'v', kind: 'youtube', url: 'https://youtu.be/abcdEFGH123', title: 'Démo', rating: 3 })]
+    db.resourceLinks = [{ resource_id: 'v', technique_id: 'k', owner_id: 'u1', created_at: '' }]
+    updateRow.mockResolvedValue({})
+    renderCapsule()
+    await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
+    await userEvent.click(await screen.findByRole('radio', { name: /5 étoiles/i }))
+    expect(updateRow).toHaveBeenCalled()
+    expect(offer).not.toHaveBeenCalled()
   })
 
   it('progression : étoiles ou ressenti historique, sans score', async () => {
@@ -113,5 +130,20 @@ describe('Capsule', () => {
   it('capsule introuvable', async () => {
     renderCapsule('zzz')
     expect(await screen.findByText(/capsule introuvable/i)).toBeInTheDocument()
+  })
+})
+
+describe('Capsule — modification d’une évaluation (DT)', () => {
+  it('changer d’étoile après enregistrement met à jour sans créer de nouvelle expérience', async () => {
+    insertRow.mockImplementation((key: string, row: Record<string, unknown>) => Promise.resolve({ id: key === 'sessions' ? 's-new' : 'e-new', ...row }))
+    updateRow.mockResolvedValue({})
+    renderCapsule()
+    await userEvent.click(await screen.findByRole('tab', { name: /expériences/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /2 étoiles/i }))
+    await screen.findByRole('status')
+    await userEvent.click(screen.getByRole('radio', { name: /5 étoiles/i }))
+    expect(insertRow.mock.calls.filter(([k]) => k === 'experiences')).toHaveLength(1)
+    expect(updateRow).toHaveBeenCalledWith('experiences', 'e-new', { rating: 5, feeling: 'reussi' })
+    expect(offer).toHaveBeenCalledTimes(1)
   })
 })

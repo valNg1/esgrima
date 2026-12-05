@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
-import type { Member, Role } from '../types'
+import type { GiftItem, Member, Role } from '../types'
+import type { GiftImportItem } from './gifts'
 import { isRole } from './roles'
 
 export const TABLES = {
@@ -17,6 +18,8 @@ export const TABLES = {
   resourceLinks: 'esg_resource_links',
   experiences: 'esg_experiences',
   weeklyVolume: 'esg_weekly_volume',
+  giftCatalog: 'esg_gift_catalog',
+  giftEvents: 'esg_gift_events',
 } as const
 
 const BUCKET = 'esgrima'
@@ -110,5 +113,31 @@ export async function signedFileUrl(path: string): Promise<string> {
 
 export async function saveWeeklyHours(weekStart: string, hours: number): Promise<void> {
   const { error } = await supabase.from(TABLES.weeklyVolume).upsert({ week_start: weekStart, hours, updated_at: new Date().toISOString() }, { onConflict: 'owner_id,week_start' })
+  fail(error)
+}
+
+export interface GrantResult { event_id: string; gift_id: string | null; created: boolean }
+
+export async function grantGift(eventKey: string): Promise<GrantResult | null> {
+  const { data, error } = await supabase.rpc('esg_grant_gift', { p_event_key: eventKey })
+  fail(error)
+  const rows = (data ?? []) as GrantResult[]
+  return rows[0] ?? null
+}
+
+export async function fetchGift(id: string): Promise<GiftItem | null> {
+  const { data, error } = await supabase.from(TABLES.giftCatalog).select('*').eq('id', id).maybeSingle()
+  fail(error)
+  return (data ?? null) as GiftItem | null
+}
+
+export async function openGift(eventId: string): Promise<void> {
+  const { error } = await supabase.from(TABLES.giftEvents).update({ opened_at: new Date().toISOString() }).eq('id', eventId).is('opened_at', null)
+  fail(error)
+}
+
+export async function importGifts(items: GiftImportItem[], isTest: boolean): Promise<void> {
+  const rows = items.map((i) => ({ ...i, is_test: isTest, updated_at: new Date().toISOString() }))
+  const { error } = await supabase.from(TABLES.giftCatalog).upsert(rows, { onConflict: 'external_key' })
   fail(error)
 }

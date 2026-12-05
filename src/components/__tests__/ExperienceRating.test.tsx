@@ -16,6 +16,28 @@ describe('ExperienceRating', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(/enregistré/i)
   })
 
+  it('DT : changer d’avis sur les étoiles met à jour la même expérience, sans en créer une nouvelle', async () => {
+    const onCreate = vi.fn().mockResolvedValue('e1')
+    const onUpdate = vi.fn().mockResolvedValue(undefined)
+    render(<ExperienceRating techniqueName="Kimura" today="2026-12-05" onCreate={onCreate} onUpdate={onUpdate} />)
+    await userEvent.click(screen.getByRole('radio', { name: /2 étoiles/i }))
+    await screen.findByRole('status')
+    await userEvent.click(screen.getByRole('radio', { name: /4 étoiles/i }))
+    expect(onCreate).toHaveBeenCalledTimes(1)
+    expect(onUpdate).toHaveBeenCalledWith('e1', { rating: 4, feeling: 'reussi' })
+  })
+
+  it('DT : le contexte est visible et modifiable en un geste, jamais caché', async () => {
+    localStorage.setItem('esgrima:lastContext', 'drill')
+    const onCreate = vi.fn().mockResolvedValue('e1')
+    render(<ExperienceRating techniqueName="Kimura" today="2026-12-05" onCreate={onCreate} onUpdate={vi.fn()} />)
+    const ctx = screen.getByRole('radiogroup', { name: /contexte/i })
+    expect(ctx).toBeVisible()
+    await userEvent.click(screen.getByRole('radio', { name: 'Randori' }))
+    await userEvent.click(screen.getByRole('radio', { name: /5 étoiles/i }))
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ context: 'randori' }))
+  })
+
   it('détails optionnels après coup : contexte, commentaire dictable, date → mise à jour', async () => {
     const onUpdate = vi.fn().mockResolvedValue(undefined)
     render(<ExperienceRating techniqueName="Kimura" today="2026-12-05" onCreate={vi.fn().mockResolvedValue('e1')} onUpdate={onUpdate} />)
@@ -26,7 +48,7 @@ describe('ExperienceRating', () => {
     expect(c).toHaveAttribute('lang', 'fr')
     await userEvent.type(c, 'Finie deux fois')
     await userEvent.click(screen.getByRole('button', { name: /^valider$/i }))
-    expect(onUpdate).toHaveBeenCalledWith('e1', { context: 'randori', comment: 'Finie deux fois', experienced_on: '2026-12-05' })
+    expect(onUpdate).toHaveBeenLastCalledWith('e1', { context: 'randori', comment: 'Finie deux fois', experienced_on: '2026-12-05' })
   })
 
   it('mémorise le dernier contexte utilisé', async () => {

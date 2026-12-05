@@ -2,6 +2,8 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
+import { useGifts } from '../components/GiftProvider'
+import { giftEventKey } from '../lib/gifts'
 import { deleteRow, deleteWhere, insertRow, removeFile, signedFileUrl, updateRow, uploadFile } from '../lib/api'
 import { buildSeasonCalendar, familyColor } from '../lib/seasonCalendar'
 import { planExperienceSession } from '../lib/experiences'
@@ -10,7 +12,7 @@ import { youtubeSearchUrl } from '../lib/resources'
 import { formatDateFr, todayIso } from '../lib/dates'
 import { giLabel, kindLabel } from '../lib/labels'
 import type { Experience, Resource, ResourceLink, Technique, TrainingSession } from '../types'
-import ExperienceRating, { type NewExperience } from '../components/ExperienceRating'
+import ExperienceRating, { type ExperiencePatch, type NewExperience } from '../components/ExperienceRating'
 import CapsuleResources from '../components/CapsuleResources'
 import CapsuleProgress from '../components/CapsuleProgress'
 import { Loading } from '../components/ui'
@@ -37,6 +39,7 @@ export default function Capsule() {
   const tab = tabState.id === id ? tabState.tab : 'Technique'
   const setTab = (t: Tab) => setTabState({ id, tab: t })
   const touch = useRef<{ x: number; y: number } | null>(null)
+  const { offer } = useGifts()
 
   const mine = useMemo(() => techniques.rows.filter((t) => t.owner_id === member?.user_id), [techniques.rows, member])
   const ordered = useMemo(() => buildSeasonCalendar(mine, today).ordered, [mine, today])
@@ -63,18 +66,20 @@ export default function Capsule() {
     else if (sessionId && plan.techniqueIds) await updateRow('sessions', sessionId, { technique_ids: plan.techniqueIds })
     const e = await insertRow<Experience>('experiences', { technique_id: t!.id, session_id: sessionId, experienced_on: d.experienced_on, context: d.context, feeling: d.feeling, rating: d.rating, comment: d.comment })
     await Promise.all([experiences.reload(), sessions.reload()])
+    void offer(giftEventKey('experience', e.id))
     return e.id
   }
-  async function updateExperience(expId: string, patch: { context: Experience['context']; comment: string | null; experienced_on: string }) {
+  async function updateExperience(expId: string, patch: ExperiencePatch) {
     const current = experiences.rows.find((e) => e.id === expId)
-    let session_id = current?.session_id ?? null
-    if (current && current.experienced_on !== patch.experienced_on) {
-      const plan = planExperienceSession({ techniqueId: t!.id, date: patch.experienced_on, context: patch.context }, sessions.rows.filter((s) => s.owner_id === member!.user_id))
-      session_id = plan.sessionId
+    const row: Record<string, unknown> = { ...patch }
+    if (patch.experienced_on && current && current.experienced_on !== patch.experienced_on) {
+      const plan = planExperienceSession({ techniqueId: t!.id, date: patch.experienced_on, context: patch.context ?? current.context }, sessions.rows.filter((s) => s.owner_id === member!.user_id))
+      let session_id = plan.sessionId
       if (plan.create) session_id = (await insertRow<TrainingSession>('sessions', plan.create)).id
       else if (session_id && plan.techniqueIds) await updateRow('sessions', session_id, { technique_ids: plan.techniqueIds })
+      row.session_id = session_id
     }
-    await updateRow('experiences', expId, { ...patch, session_id })
+    await updateRow('experiences', expId, row)
     await Promise.all([experiences.reload(), sessions.reload()])
   }
   async function link(resourceId: string) {
@@ -84,6 +89,7 @@ export default function Capsule() {
     const r = await insertRow<Resource>('resources', row)
     await link(r.id)
     await Promise.all([resources.reload(), links.reload()])
+    void offer(giftEventKey('resource', r.id))
   }
   function onTouchEnd(e: React.TouchEvent) {
     const start = touch.current
@@ -162,8 +168,10 @@ export default function Capsule() {
               await Promise.all([resources.reload(), links.reload()])
             }}
             onRate={async (rid, rating, comment) => {
+              const firstRating = resources.rows.find((x) => x.id === rid)?.rating == null
               await updateRow('resources', rid, { rating, rating_comment: comment, rated_at: new Date().toISOString() })
               await resources.reload()
+              if (firstRating) void offer(giftEventKey('video_rating', rid))
             }}
           />
         )}

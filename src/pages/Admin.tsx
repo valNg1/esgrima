@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { insertRows, listMembers, updateRow, upsertMember, type MemberRow } from '../lib/api'
+import { importGifts, insertRows, listMembers, updateRow, upsertMember, type MemberRow } from '../lib/api'
 import { useRows } from '../hooks/useRows'
 import { roleLabel } from '../lib/roles'
 import { useSession } from '../lib/session'
 import type { NoteMerge, Role, Technique, TechniqueDraft } from '../types'
 import NotesImport from '../components/NotesImport'
+import GiftImport from '../components/GiftImport'
 import { Card, CardTitle, ErrorText, Field, PageHeader } from '../components/ui'
 
 export default function Admin() {
@@ -79,6 +80,11 @@ export default function Admin() {
           <CardTitle>Initialiser la bibliothèque depuis les notes</CardTitle>
           <p className="mb-3 text-sm text-stone-600">Nouvelles notes d'entraînement : les fiches sont créées dans ta bibliothèque, les doublons détectés sont fusionnés dans la fiche existante (note ajoutée, rien n'est écrasé), les interprétations incertaines sont marquées « À valider ».</p>
           <NotesImport existing={mine} onImport={importNotes} />
+        </Card>
+        <Card>
+          <CardTitle>Référentiel Culture JJB &amp; Presentes</CardTitle>
+          <p className="mb-3 text-sm text-stone-600">Ajout ou enrichissement des contenus par le DT, sans développement : une clé <code>external_key</code> existante met à jour le contenu, une nouvelle clé l’ajoute. Seuls les contenus « valide » sont visibles et offerts.</p>
+          <GiftImport onImport={importGifts} />
         </Card>
       </div>
     </>
