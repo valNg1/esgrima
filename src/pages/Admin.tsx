@@ -6,10 +6,13 @@ import { useSession } from '../lib/session'
 import type { NoteMerge, Role, Technique, TechniqueDraft } from '../types'
 import NotesImport from '../components/NotesImport'
 import GiftImport from '../components/GiftImport'
+import { useGifts } from '../components/GiftProvider'
+import { importEventKey } from '../lib/gifts'
 import { Card, CardTitle, ErrorText, Field, PageHeader } from '../components/ui'
 
 export default function Admin() {
   const { member } = useSession()
+  const { offer } = useGifts()
   const [members, setMembers] = useState<MemberRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
@@ -43,13 +46,15 @@ export default function Admin() {
   const mine = techniques.rows.filter((t) => t.owner_id === member?.user_id)
 
   async function importNotes(drafts: TechniqueDraft[], merges: NoteMerge[]) {
-    await insertRows('techniques', drafts)
+    const created = drafts.length ? await insertRows<Technique>('techniques', drafts) : []
     for (const m of merges) {
       const t = mine.find((x) => x.id === m.techniqueId)
       if (!t) continue
       await updateRow('techniques', t.id, { original_note: [t.original_note, m.note].filter(Boolean).join('\n\n---\n\n'), validation_status: 'a_valider' })
     }
     await techniques.reload()
+    const key = importEventKey(created.map((c) => c.id))
+    if (key) void offer(key)
   }
 
   return (

@@ -11,7 +11,8 @@ const db: Record<string, unknown[]> = {
     gift({ id: 'g3', title: 'Points de passage', category: 'arbitrage' }),
   ],
 }
-vi.mock('../../lib/api', () => ({ listRows: (k: string) => Promise.resolve([...(db[k] ?? [])]) }))
+const markGiftViewed = vi.fn().mockResolvedValue(undefined)
+vi.mock('../../lib/api', () => ({ listRows: (k: string) => Promise.resolve([...(db[k] ?? [])]), markGiftViewed: (...a: unknown[]) => markGiftViewed(...a) }))
 import Culture from '../Culture'
 
 describe('Culture JJB — magazine', () => {
@@ -26,6 +27,7 @@ describe('Culture JJB — magazine', () => {
     render(<MemoryRouter><Culture /></MemoryRouter>)
     await userEvent.click(await screen.findByRole('button', { name: /hélio gracie/i }))
     expect(screen.getByRole('dialog', { name: /hélio gracie/i })).toBeInTheDocument()
+    expect(markGiftViewed).toHaveBeenCalledWith('g2')
   })
   it('propose une découverte au hasard', async () => {
     render(<MemoryRouter><Culture /></MemoryRouter>)

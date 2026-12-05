@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
-import { deleteRow, insertRow } from '../lib/api'
+import { deleteRow, insertRow, updateRow } from '../lib/api'
 import { journalStats } from '../lib/journal'
 import { formatDateFr, todayIso } from '../lib/dates'
 import { Link } from 'react-router-dom'
@@ -9,6 +9,9 @@ import type { Experience, GiMode, SessionType, Technique, TrainingSession } from
 import { contextLabel } from '../lib/experiences'
 import { experienceDisplay } from '../lib/ratings'
 import StarRating from '../components/StarRating'
+import SessionRating, { type SessionRatingPatch } from '../components/SessionRating'
+import { useGifts } from '../components/GiftProvider'
+import { giftEventKey } from '../lib/gifts'
 import TechniquePicker from '../components/TechniquePicker'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
 
@@ -18,6 +21,7 @@ export default function Journal() {
   const { member } = useSession()
   const today = todayIso()
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
+  const { offer } = useGifts()
   const techniques = useRows<Technique>('techniques', 'name')
   const experiences = useRows<Experience>('experiences', 'created_at')
   const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
@@ -28,6 +32,13 @@ export default function Journal() {
   const myTech = techniques.rows.filter((t) => t.owner_id === member.user_id)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
   const stats = journalStats(mine, today)
+
+  async function rateSession(s: TrainingSession, p: SessionRatingPatch) {
+    const first = 'rating' in p && s.rating == null
+    await updateRow('sessions', s.id, 'rating' in p ? { rating: p.rating, rated_at: new Date().toISOString() } : p)
+    await sessions.reload()
+    if (first) void offer(giftEventKey('session_rating', s.id))
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -87,6 +98,7 @@ export default function Journal() {
                 </div>
                 {s.technique_ids.length > 0 && <p className="mt-2 flex flex-wrap gap-1">{s.technique_ids.map((id) => <Badge key={id} tone="accent">{names.get(id) ?? 'technique supprimée'}</Badge>)}</p>}
                 {s.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{s.notes}</p>}
+                <SessionRating rating={s.rating ?? null} comment={s.rating_comment ?? null} onSave={(p) => rateSession(s, p)} />
                 {experiences.rows.some((e) => e.session_id === s.id) && (
                   <ul aria-label="Expériences de la séance" className="mt-3 space-y-1 border-t border-sand-dark pt-2">
                     {experiences.rows.filter((e) => e.session_id === s.id).map((e) => (

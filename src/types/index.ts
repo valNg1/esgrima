@@ -98,6 +98,9 @@ export interface TrainingSession {
   notes: string | null
   technique_ids: string[]
   created_at: string
+  rating?: number | null
+  rating_comment?: string | null
+  rated_at?: string | null
 }
 
 export type LessonStatus = 'preparation' | 'pret' | 'donne' | 'annule'
@@ -239,4 +242,11 @@ export interface GiftEvent {
   gift_id: string | null
   created_at: string
   opened_at: string | null
+}
+
+export interface GiftMark {
+  owner_id: string
+  gift_id: string
+  favorite: boolean
+  viewed_at: string | null
 }

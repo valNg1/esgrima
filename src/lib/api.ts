@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import type { GiftItem, Member, Role } from '../types'
 import type { GiftImportItem } from './gifts'
 import { isRole } from './roles'
+import { includeTestContent } from './env'
 
 export const TABLES = {
   members: 'esg_members',
@@ -20,6 +21,7 @@ export const TABLES = {
   weeklyVolume: 'esg_weekly_volume',
   giftCatalog: 'esg_gift_catalog',
   giftEvents: 'esg_gift_events',
+  giftMarks: 'esg_gift_marks',
 } as const
 
 const BUCKET = 'esgrima'
@@ -119,7 +121,7 @@ export async function saveWeeklyHours(weekStart: string, hours: number): Promise
 export interface GrantResult { event_id: string; gift_id: string | null; created: boolean }
 
 export async function grantGift(eventKey: string): Promise<GrantResult | null> {
-  const { data, error } = await supabase.rpc('esg_grant_gift', { p_event_key: eventKey })
+  const { data, error } = await supabase.rpc('esg_grant_gift', { p_event_key: eventKey, p_include_test: includeTestContent() })
   fail(error)
   const rows = (data ?? []) as GrantResult[]
   return rows[0] ?? null
@@ -139,5 +141,15 @@ export async function openGift(eventId: string): Promise<void> {
 export async function importGifts(items: GiftImportItem[], isTest: boolean): Promise<void> {
   const rows = items.map((i) => ({ ...i, is_test: isTest, updated_at: new Date().toISOString() }))
   const { error } = await supabase.from(TABLES.giftCatalog).upsert(rows, { onConflict: 'external_key' })
+  fail(error)
+}
+
+export async function setGiftFavorite(giftId: string, favorite: boolean): Promise<void> {
+  const { error } = await supabase.from(TABLES.giftMarks).upsert({ gift_id: giftId, favorite, updated_at: new Date().toISOString() }, { onConflict: 'owner_id,gift_id' })
+  fail(error)
+}
+
+export async function markGiftViewed(giftId: string): Promise<void> {
+  const { error } = await supabase.from(TABLES.giftMarks).upsert({ gift_id: giftId, viewed_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: 'owner_id,gift_id' })
   fail(error)
 }

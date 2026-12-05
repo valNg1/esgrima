@@ -22,7 +22,7 @@ export function categoryMeta(c: string) {
   return GIFT_CATEGORIES.find((x) => x.value === c) ?? { value: c, label: 'Découverte', emoji: '🎁' }
 }
 
-export type GiftEventKind = 'experience' | 'resource' | 'video_rating' | 'capsule'
+export type GiftEventKind = 'experience' | 'resource' | 'video_rating' | 'capsule' | 'session_rating' | 'import'
 
 export function giftEventKey(kind: GiftEventKind, id: string): string {
   return `${kind}:${id}`
@@ -112,4 +112,9 @@ export function parseGiftImport(text: string): { items: GiftImportItem[]; errors
     })
   })
   return { items, errors }
+}
+
+export function importEventKey(createdIds: string[]): string | null {
+  if (!createdIds.length) return null
+  return giftEventKey('import', [...createdIds].sort()[0])
 }

@@ -48,3 +48,15 @@ describe('parseGiftImport — format DT', () => {
     expect(parseGiftImport('[{').errors[0].message).toMatch(/JSON/i)
   })
 })
+
+describe('DEC-010 — import massif', () => {
+  it('une seule clé par import, stable quel que soit l’ordre de retour', async () => {
+    const { importEventKey } = await import('../gifts')
+    expect(importEventKey(['b-2', 'a-1', 'c-3'])).toBe('import:a-1')
+    expect(importEventKey(['c-3', 'a-1'])).toBe('import:a-1')
+  })
+  it('aucune capsule créée (tout fusionné) : aucun cadeau', async () => {
+    const { importEventKey } = await import('../gifts')
+    expect(importEventKey([])).toBeNull()
+  })
+})

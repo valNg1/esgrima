@@ -1,57 +1,95 @@
 # ESGRIMA — Sprint 1.1 — Presentes & Culture JJB — Note au DT
 
-Statut : développé sur `recette`, base **UAT uniquement**. Aucune migration PROD, aucun déploiement production.
+Statut : développé sur `recette`, testé en base UAT. Aucune migration PROD, aucun déploiement production.
+Arbitrages intégrés : DEC-008 à DEC-014.
 
-## 1. Format d'import du référentiel (ESG-019)
+## 1. Format d'import du référentiel (direction éditoriale)
 
-Administration → « Référentiel Culture JJB & Presentes » : coller du **JSON** (tableau d'objets) ou du **CSV** (séparateur `;` ou `,`, première ligne = en-têtes). « Vérifier » affiche les erreurs ligne par ligne ; seules les lignes valides sont importées. Une `external_key` existante **met à jour** le contenu (enrichissement sans développement).
+Administration → « Référentiel Culture JJB & Presentes ». Coller du **JSON** (tableau d'objets) ou du **CSV** (séparateur `;` ou `,`, première ligne = en-têtes). « Vérifier » liste les erreurs ligne par ligne ; seules les lignes valides sont importées. Une `external_key` déjà connue **met à jour** le contenu (enrichissement sans développement). Ne pas cocher « Marquer comme test » pour les contenus réels.
 
 | Champ | Obligatoire | Règle |
 |---|---|---|
-| external_key | oui | minuscules, chiffres, tirets (2–80) ; identifiant stable, ex. `voc-oss` |
-| category | oui | anecdote, definition, vocabulaire, histoire, culture, arbitrage, explication, concept, livre, video, champion, ressource, exceptionnel |
-| title | oui | titre court affiché |
-| teaser | non | accroche (1 ligne) |
+| external_key | oui | identifiant stable : minuscules, chiffres, tirets, 2 à 80 caractères (ex. `voc-oss`) |
+| category | oui | une des 13 valeurs ci-dessous |
+| title | oui | titre court |
+| teaser | non | accroche d'une ligne |
 | body | oui | texte du cadeau (retours à la ligne conservés) |
-| media_url | non | http(s) ; YouTube affiché intégré |
+| media_url | non | http(s) ; un lien YouTube est intégré en lecteur |
 | source_label / source_url | non | crédit et lien source |
-| tags | non | liste séparée par `\|` en CSV, tableau en JSON |
-| families | non | familles de techniques (ex. `Soumissions\|Gardes`) pour cibler le cadeau |
+| tags | non | en CSV, valeurs séparées par `\|` ; en JSON, tableau |
+| families | non | familles ciblées, libellés exacts : `Combat debout`, `Gardes`, `Passages de garde`, `Renversements`, `Contrôles et immobilisations`, `Transitions`, `Prises du dos`, `Évasions et défenses`, `Soumissions`, `Drills` |
 | status | non | `brouillon` (défaut, invisible) ou `valide` (visible et offert) |
 
-Exemple CSV :
+Catégories autorisées (`category`) : `anecdote` (Anecdotes) · `definition` (Définitions) · `vocabulaire` (Vocabulaire portugais) · `histoire` (Histoire du JJB) · `culture` (Culture brésilienne) · `arbitrage` (Arbitrage) · `explication` (Explications techniques) · `concept` (Concepts pédagogiques) · `livre` (Livres) · `video` (Vidéos) · `champion` (Portraits de champions) · `ressource` (Ressources pédagogiques) · `exceptionnel` (Cadeaux exceptionnels).
+
+Exemple JSON valide :
+```json
+[
+  {
+    "external_key": "voc-oss",
+    "category": "vocabulaire",
+    "title": "Oss",
+    "teaser": "Un mot, mille usages",
+    "body": "Salut, accord, respect : on l'entend partout sur les tatamis.",
+    "source_label": "ESGRIMA",
+    "tags": ["salut", "tatami"],
+    "families": [],
+    "status": "valide"
+  }
+]
 ```
-external_key;category;title;teaser;body;families;status
-voc-oss;vocabulaire;Oss;Un mot, mille usages;Salut, accord, respect…;;valide
+
+Exemple CSV valide (même contenu) :
+```
+external_key;category;title;teaser;body;source_label;tags;families;status
+voc-oss;vocabulaire;Oss;Un mot, mille usages;"Salut, accord, respect : on l'entend partout sur les tatamis.";ESGRIMA;salut|tatami;;valide
 ```
 
-## 2. Moteur d'attribution (ESG-018/019)
+## 2. Ce qui déclenche un cadeau
 
-- Un cadeau par **nouvelle** contribution : nouvelle expérience, nouvelle ressource, **première** note d'une vidéo, nouvelle capsule. Modifier une évaluation, un avis ou une capsule n'en donne pas (clé d'événement unique, contrôlée en base).
-- La contribution doit exister et appartenir à l'utilisateur (vérifié côté serveur).
-- Priorité : jamais reçu → famille de la technique concernée → catégorie différente des 2 derniers cadeaux → hasard.
-- Proposition « ouvrir maintenant / plus tard », bulle discrète, aucune interruption ; une erreur du moteur ne bloque jamais la contribution.
+| Contribution | Cadeau | Modification ultérieure |
+|---|---|---|
+| Nouvelle expérience (étoiles dans une capsule) | 1 | aucun cadeau |
+| Nouvelle ressource | 1 | — |
+| Première note d'une vidéo | 1 | aucun cadeau |
+| Nouvelle capsule créée individuellement | 1 | aucun cadeau |
+| Import massif de capsules (DEC-010) | 1 pour tout l'import | répétition de l'opération : aucun doublon |
+| Première évaluation globale d'une séance (DEC-011) | 1 | aucun cadeau |
 
-**Règles proposées quand tout a été reçu (à arbitrer DT/PO)** — implémenté par défaut en recette :
-1. Redonner le cadeau reçu il y a le plus longtemps, hors 10 derniers.
-2. Si le référentiel est trop petit : le moins récemment reçu.
-Alternatives : ne plus rien offrir et afficher « collection complète » ; ou réserver une catégorie « exceptionnel » comme récompense de complétion.
+Le serveur vérifie que la contribution existe et appartient à l'utilisateur ; une clé d'événement unique empêche tout doublon.
 
-## 3. Points à challenger avant validation PO
+## 3. Moteur de distribution
 
-- **ESG-020** : livré = « À découvrir » / « Déjà ouverts ». Favoris, filtres par catégorie et vue « collection » (x/100 par catégorie) non développés — proposition : filtres + compteur de collection seulement (pas de favoris, Culture JJB jouant déjà ce rôle).
-- **Culture JJB** : lire un contenu dans Culture JJB ne le compte pas comme « reçu ». À confirmer (sinon le moteur offrirait des contenus déjà lus).
-- **Import en masse de capsules** : aucune attribution (seule la création unitaire en donne). À confirmer.
-- **« Évaluation d'une séance »** : pas de fonction dédiée ; assimilée à l'évaluation d'expérience. À confirmer.
-- **Réutilisation du dernier contexte** : le contexte est toujours visible et modifiable avant/après la note ; biais analytique possible si l'élève ne le change pas. Proposition : afficher « contexte repris de ta dernière note » pendant la première seconde.
-- **ESG-021 — exemples de cadeaux exceptionnels à valider avant implémentation** : (a) une vidéo Hazumi déjà autorisée en lien (pas de copie, pas de nouveau droit) ; (b) une fiche pédagogique Everboarding en PDF ; (c) un déblocage ESGRIMA (thème saisonnier, badge de collection). Aucun accès ni habilitation Hazumi modifiés.
+1. Jamais reçu, en commençant par ce qui n'a pas été consulté dans Culture JJB (DEC-009), puis la famille de la technique, puis une catégorie différente des 2 derniers cadeaux, puis hasard (effet de surprise).
+2. Tout a été reçu (DEC-013) : catégorie variée, cadeau reçu le plus anciennement, hors 10 derniers reçus.
+3. Petit référentiel : le plus ancien, catégorie variée. La distribution n'est jamais suspendue.
+Un contenu ajouté au référentiel après épuisement est prioritaire (il n'a encore jamais été reçu). Vérifié en UAT sur un cycle complet.
 
-## 4. Contenus de test
+Consulter un contenu dans Culture JJB ne vaut pas réception d'un cadeau.
 
-13 contenus `[TEST] …` (un par catégorie), `is_test = true`, clés `test-*-01`, en UAT uniquement, signalés « Contenu de test » à l'écran. Les contenus de production seront fournis/validés par le DT.
+## 4. Contenus de test (DEC-014)
 
-## 5. Bloquants recette / production
+La recette reste connectée à Supabase PROD. Triple protection :
+- base : un utilisateur non-staff ne peut pas lire un contenu `is_test` ;
+- moteur : un contenu de test n'est offert qu'à un compte staff **et** sur une demande explicite de la recette ;
+- application : sur `esgrima.everboarding.fr`, les contenus de test ne sont jamais affichés ni demandés.
+Le compte Élève ne voit donc jamais les contenus de test, y compris en recette : les tests Presentes avec contenus de test se font avec un compte Admin/Dirigeant.
 
-- Migrations `20261205120000` et `20261205140000` : UAT seulement ; PROD nécessite une autorisation explicite.
-- Vercel : variables Supabase à étendre au scope Preview (action Val, code email) ou recette à pointer sur UAT.
-- Test smartphone réel de l'ajout vidéo : dès que la recette est accessible.
+## 5. Cadeaux exceptionnels — 3 propositions à arbitrer (non implémentées)
+
+1. **Vidéo Hazumi déjà autorisée** : lien vers une vidéo Hazumi pour laquelle l'autorisation existe déjà (aucune copie, aucun nouveau droit, aucune modification de Hazumi).
+2. **Fiche pédagogique Everboarding** : un PDF d'une ressource pédagogique Everboarding (ex. « Apprendre un mouvement en 3 temps »), offert à la 10e contribution.
+3. **Déblocage ESGRIMA** : un élément propre à ESGRIMA (thème visuel saisonnier, badge « collection complète » d'une catégorie).
+
+Les trois passent par le champ `category = exceptionnel` du référentiel ; seule la règle d'attribution (ex. « à la 10e contribution ») demanderait un développement, après validation.
+
+## 6. Points restants à arbitrer
+
+- Contextes d'expérience : Cours, Drill, Randori, Compétition (aucun n'est présélectionné, DEC-012). Faut-il ajouter « Open mat » ou « Cours particulier » (« etc. » dans DEC-012) ? Cela demanderait une migration additive.
+- Favoris : disponibles sur les cadeaux reçus (Presentes). Pas de favori dans Culture JJB pour l'instant (sinon un favori pourrait concerner un cadeau jamais reçu). À confirmer.
+
+## 7. Bloquants
+
+- Migrations `20261205120000`, `20261205140000`, `20261205160000` : appliquées en UAT ; PROD vérifiée en lecture seule (aucun objet Sprint 1.1 présent, données préservées : 39 capsules, 1 expérience, 1 ressource, 1 séance) ; migrations additives et compatibles avec la version en production. Application en PROD sur autorisation explicite.
+- Variables Vercel Preview : action Val (code email).
+- Test smartphone réel : dès que la recette est accessible.

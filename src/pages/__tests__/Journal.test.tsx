@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, session, experience } from '../../test/fixtures'
@@ -12,8 +13,16 @@ const db: Record<string, unknown[]> = {
     experience({ id: '2', technique_id: 't', session_id: 's1', feeling: 'difficulte', context: 'drill' }),
   ],
 }
-vi.mock('../../lib/api', () => ({ listRows: (k: string) => Promise.resolve(db[k] ?? []), insertRow: vi.fn(), deleteRow: vi.fn() }))
+const updateRow = vi.fn().mockResolvedValue({})
+vi.mock('../../lib/api', () => ({ listRows: (k: string) => Promise.resolve([...(db[k] ?? [])]), insertRow: vi.fn(), deleteRow: vi.fn(), updateRow: (...a: unknown[]) => updateRow(...a) }))
+const offer = vi.fn().mockResolvedValue(undefined)
+vi.mock('../../components/GiftProvider', () => ({ useGifts: () => ({ offer }) }))
 import Journal from '../Journal'
+
+function renderJournal() {
+  const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'V' }, refresh: async () => {} }
+  render(<SessionContext.Provider value={value}><MemoryRouter><Journal /></MemoryRouter></SessionContext.Provider>)
+}
 
 describe('Journal — expériences par séance', () => {
   it('rattache plusieurs techniques et leurs expériences à la même séance', async () => {
@@ -24,5 +33,22 @@ describe('Journal — expériences par séance', () => {
     expect(list).toHaveTextContent('finie deux fois')
     expect(list).toHaveTextContent('Triangle')
     expect(screen.getAllByRole('link', { name: /kimura/i })[0]).toHaveAttribute('href', '/capsule/k')
+  })
+  it('DEC-011 : première évaluation de la séance → enregistrée + un cadeau', async () => {
+    renderJournal()
+    const box = await screen.findByRole('group', { name: /évaluer la séance/i })
+    await userEvent.click(within(box).getByRole('radio', { name: /4 étoiles/i }))
+    expect(updateRow).toHaveBeenCalledWith('sessions', 's1', { rating: 4, rated_at: expect.any(String) })
+    expect(offer).toHaveBeenCalledWith('session_rating:s1')
+  })
+  it('DEC-011 : modifier une évaluation existante → aucun nouveau cadeau', async () => {
+    db.sessions = [session({ id: 's2', session_date: '2026-12-04', rating: 2 })]
+    offer.mockClear()
+    renderJournal()
+    const box = await screen.findByRole('group', { name: /évaluer la séance/i })
+    expect(within(box).getByRole('radio', { name: /2 étoiles/i })).toBeChecked()
+    await userEvent.click(within(box).getByRole('radio', { name: /5 étoiles/i }))
+    expect(updateRow).toHaveBeenCalledWith('sessions', 's2', { rating: 5, rated_at: expect.any(String) })
+    expect(offer).not.toHaveBeenCalled()
   })
 })

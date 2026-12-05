@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { GiftItem } from '../types'
-import { listRows } from '../lib/api'
+import { listRows, markGiftViewed } from '../lib/api'
 import { categoryMeta, GIFT_CATEGORIES } from '../lib/gifts'
 import { PageHeader } from '../components/ui'
+import { visibleGifts } from '../lib/env'
 import GiftReveal from '../components/GiftReveal'
 
 export default function Culture() {
@@ -12,16 +13,21 @@ export default function Culture() {
 
   useEffect(() => {
     let active = true
-    listRows<GiftItem>('giftCatalog').then((rows) => active && setItems(rows.filter((r) => r.status === 'valide'))).catch(() => {})
+    listRows<GiftItem>('giftCatalog').then((rows) => active && setItems(visibleGifts(rows.filter((r) => r.status === 'valide')))).catch(() => {})
     return () => { active = false }
   }, [])
 
   const present = GIFT_CATEGORIES.filter((c) => items.some((i) => i.category === c.value))
   const visible = filter ? items.filter((i) => i.category === filter) : items
 
+  function show(g: GiftItem) {
+    setShown(g)
+    markGiftViewed(g.id).catch(() => {})
+  }
+
   function surprise() {
     const pool = visible.length ? visible : items
-    if (pool.length) setShown(pool[Math.floor(Math.random() * pool.length)])
+    if (pool.length) show(pool[Math.floor(Math.random() * pool.length)])
   }
 
   return (
@@ -40,7 +46,7 @@ export default function Culture() {
           const m = categoryMeta(g.category)
           return (
             <li key={g.id} className={i % 5 === 0 ? 'col-span-2' : ''}>
-              <button type="button" onClick={() => setShown(g)} className="brand-pattern flex h-full min-h-36 w-full flex-col justify-end rounded-2xl bg-brand-green p-4 text-left text-white shadow transition hover:scale-[1.02]">
+              <button type="button" onClick={() => show(g)} className="brand-pattern flex h-full min-h-36 w-full flex-col justify-end rounded-2xl bg-brand-green p-4 text-left text-white shadow transition hover:scale-[1.02]">
                 <span className="text-3xl" aria-hidden>{m.emoji}</span>
                 <span className="mt-2 font-display text-lg leading-tight">{g.title}</span>
                 {g.teaser && <span className="mt-1 text-xs text-white/75">{g.teaser}</span>}

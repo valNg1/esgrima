@@ -4,17 +4,6 @@ import { CONTEXTS } from '../lib/experiences'
 import { STAR_LABELS, feelingFromRating } from '../lib/ratings'
 import StarRating from './StarRating'
 
-const KEY = 'esgrima:lastContext'
-function lastContext(): ExperienceContext {
-  try {
-    const v = localStorage.getItem(KEY)
-    return v === 'cours' || v === 'drill' || v === 'randori' || v === 'competition' ? v : 'cours'
-  } catch { return 'cours' }
-}
-function remember(c: ExperienceContext) {
-  try { localStorage.setItem(KEY, c) } catch { /* stockage indisponible */ }
-}
-
 export interface NewExperience { rating: number; feeling: ExperienceFeeling; context: ExperienceContext; experienced_on: string; comment: string | null }
 export type ExperiencePatch = Partial<{ rating: number; feeling: ExperienceFeeling; context: ExperienceContext; comment: string | null; experienced_on: string }>
 
@@ -28,7 +17,7 @@ interface Props {
 export default function ExperienceRating({ techniqueName, today, onCreate, onUpdate }: Props) {
   const [rating, setRating] = useState<number | null>(null)
   const [savedId, setSavedId] = useState<string | null>(null)
-  const [context, setContext] = useState<ExperienceContext>(lastContext)
+  const [context, setContext] = useState<ExperienceContext | null>(null)
   const [comment, setComment] = useState('')
   const [date, setDate] = useState(today)
   const [details, setDetails] = useState(false)
@@ -44,17 +33,21 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
   }
 
   function rate(n: number) {
-    const previous = rating
     setRating(n)
+    if (!savedId && !context) return
+    save(n, context)
+  }
+
+  function save(n: number, ctx: ExperienceContext | null) {
+    const previous = rating
     void guard(async () => {
       try {
         if (savedId) {
           await onUpdate(savedId, { rating: n, feeling: feelingFromRating(n) })
           setDone(`Avis modifié : ${STAR_LABELS[n - 1].toLowerCase()}.`)
         } else {
-          const id = await onCreate({ rating: n, feeling: feelingFromRating(n), context, experienced_on: today, comment: null })
+          const id = await onCreate({ rating: n, feeling: feelingFromRating(n), context: ctx!, experienced_on: today, comment: null })
           setSavedId(id)
-          remember(context)
           setDone(`Enregistré : ${STAR_LABELS[n - 1].toLowerCase()}.`)
         }
       } catch (e) {
@@ -66,21 +59,22 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
 
   function pickContext(c: ExperienceContext) {
     setContext(c)
-    if (savedId) void guard(async () => { await onUpdate(savedId, { context: c }); remember(c); setDone('Contexte mis à jour.') })
+    if (savedId) void guard(async () => { await onUpdate(savedId, { context: c }); setDone('Contexte mis à jour.') })
+    else if (rating) save(rating, c)
   }
 
   function saveDetails() {
     if (!savedId) return
     if (date > today) { setError('La date ne peut pas être dans le futur.'); return }
     void guard(async () => {
-      await onUpdate(savedId, { context, comment: comment.trim() || null, experienced_on: date })
+      await onUpdate(savedId, { context: context!, comment: comment.trim() || null, experienced_on: date })
       setDetails(false)
       setDone('Détails ajoutés.')
     })
   }
 
   function again() {
-    setRating(null); setSavedId(null); setComment(''); setDate(today); setDetails(false); setDone(null); setError(null)
+    setRating(null); setSavedId(null); setContext(null); setComment(''); setDate(today); setDetails(false); setDone(null); setError(null)
   }
 
   return (
@@ -97,7 +91,7 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
       <div className="mt-3 flex justify-center">
         <StarRating value={rating} onChange={rate} label="Ton ressenti" size="lg" />
       </div>
-      <p className="mt-1 h-5 text-sm text-stone-500">{rating ? STAR_LABELS[rating - 1] : 'Touche une étoile'}</p>
+      <p className="mt-1 h-5 text-sm text-stone-500">{rating && !context ? <strong className="text-brand-green">👆 Dans quel contexte ?</strong> : rating ? STAR_LABELS[rating - 1] : context ? 'Touche une étoile' : 'Choisis le contexte et touche une étoile'}</p>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {done && <p role="status" className="mt-2 text-sm font-medium text-brand-green">✓ {done}</p>}
 
