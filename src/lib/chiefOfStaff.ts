@@ -22,6 +22,7 @@ export interface BriefingInput {
   lessons: Lesson[]
   events: SeasonEvent[]
   actions: ActionItem[]
+  me?: string
 }
 
 export interface Briefing {
@@ -45,7 +46,7 @@ export function buildBriefing(i: BriefingInput): Briefing {
     p.push({ kind: 'training_gap', level: 'haute', title: `Aucune séance depuis ${daysBetween(last, i.today)} jours`, detail: 'Consigner la prochaine séance dans le journal.', to: '/journal' })
   }
 
-  const unc = i.techniques.filter((t) => t.uncertain).length
+  const unc = i.techniques.filter((t) => t.uncertain && (!i.me || t.owner_id === i.me)).length
   if (unc) {
     p.push({ kind: 'uncertain_notes', level: 'moyenne', title: `${unc} note${unc > 1 ? 's' : ''} à valider`, detail: 'Interprétations techniques incertaines issues de l’import.', to: '/bibliotheque?incertaines=1' })
   }

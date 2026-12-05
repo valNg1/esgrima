@@ -2,7 +2,7 @@ import { useStaffIds } from '../hooks/useStaffIds'
 import { libraryTechniques, sharedResourcesFor } from '../lib/sharing'
 import TeacherResources from '../components/TeacherResources'
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
 import { useGifts } from '../components/GiftProvider'
@@ -38,8 +38,10 @@ export default function Capsule() {
   const experiences = useRows<Experience>('experiences')
   const resources = useRows<Resource>('resources')
   const links = useRows<ResourceLink>('resourceLinks')
-  const [tabState, setTabState] = useState<{ id: string | undefined; tab: Tab }>({ id, tab: 'Technique' })
-  const tab = tabState.id === id ? tabState.tab : 'Technique'
+  const [params] = useSearchParams()
+  const initialTab: Tab = params.get('onglet') === 'experiences' ? 'Expériences' : params.get('onglet') === 'ressources' ? 'Ressources' : 'Technique'
+  const [tabState, setTabState] = useState<{ id: string | undefined; tab: Tab }>({ id, tab: initialTab })
+  const tab = tabState.id === id ? tabState.tab : initialTab
   const setTab = (t: Tab) => setTabState({ id, tab: t })
   const touch = useRef<{ x: number; y: number } | null>(null)
   const { offer } = useGifts()

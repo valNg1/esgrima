@@ -1,3 +1,4 @@
+import { reviewPlan } from '../lib/review'
 import { useStaffIds } from '../hooks/useStaffIds'
 import { collectiveVolumes, libraryTechniques } from '../lib/sharing'
 import { Link } from 'react-router-dom'
@@ -35,12 +36,13 @@ export default function Dashboard() {
   const myTech = libraryTechniques(techniques.rows, member.user_id, staff)
   const myExp = mine(experiences.rows)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
-  const briefing = buildBriefing({ today, role: member.role, techniques: mine(techniques.rows), sessions: mine(sessions.rows), lessons: lessons.rows, events: mine(events.rows), actions: mine(actions.rows) })
+  const briefing = buildBriefing({ today, role: member.role, me: member.user_id, techniques: myTech, sessions: mine(sessions.rows), lessons: lessons.rows, events: mine(events.rows), actions: mine(actions.rows) })
   const season = currentSeason(mine(seasons.rows), today)
   const next = upcomingEvents(mine(events.rows), today, 1)[0]
   const nextLesson = canManage(member.role) ? lessons.rows.find((l) => l.planned_date && l.planned_date >= today && l.status !== 'annule') : undefined
   const weeks = buildWeeklyActivity({ today, volumes: collectiveVolumes(volumes.rows, staff), techniques: myTech })
   const lastRated = recentExperiences(myExp, 6)
+  const toReview = reviewPlan({ techniques: myTech, experiences: experiences.rows, me: member.user_id, today, limit: 3 })
 
   return (
     <div className="space-y-5">
@@ -87,10 +89,10 @@ export default function Dashboard() {
       <section className="rounded-3xl bg-white p-4 ring-1 ring-sand-dark">
         <div className="mb-3 flex items-end justify-between gap-2">
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-brand-green">Mon activité</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-brand-green">Activité du club</h2>
             <p className="text-xs text-stone-400">Heures par semaine · <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow align-middle" /> capsules créées</p>
           </div>
-          <span className="text-xs text-stone-400">touche les heures pour les saisir</span>
+          {canManage(member.role) && <span className="text-xs text-stone-400">touche les heures pour les saisir</span>}
         </div>
         <div className="max-h-[22rem] overflow-y-auto pr-1">
           <WeeklyActivityChart rows={weeks} onSaveHours={canManage(member.role) ? async (w, h) => { await saveWeeklyHours(w, h); await volumes.reload() } : undefined} />
@@ -98,7 +100,12 @@ export default function Dashboard() {
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {briefing.priorities[0] && (
+        {toReview[0] ? (
+          <Link to="/chief-of-staff" aria-label={`À réviser : ${toReview[0].technique.name}`} className="col-span-2 rounded-2xl bg-brand-yellow/25 p-3 text-sm ring-1 ring-brand-yellow/50">
+            <span className="block text-xs text-stone-600">À réviser{toReview.length > 1 ? ` · ${toReview.length} suggestions` : ''}</span>
+            <span className="font-medium">{toReview[0].technique.name}</span> <span className="text-xs text-stone-500">· {toReview[0].reason}</span>
+          </Link>
+        ) : briefing.priorities[0] && (
           <Link to={briefing.priorities[0].to} className="col-span-2 rounded-2xl bg-brand-yellow/25 p-3 text-sm ring-1 ring-brand-yellow/50">
             <span className="block text-xs text-stone-600">À faire</span>{briefing.priorities[0].title}
           </Link>

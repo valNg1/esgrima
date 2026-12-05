@@ -1,3 +1,6 @@
+import { useStaffIds } from '../hooks/useStaffIds'
+import { libraryTechniques } from '../lib/sharing'
+import { reviewPlan } from '../lib/review'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
@@ -5,8 +8,7 @@ import { useSession } from '../lib/session'
 import { buildBriefing } from '../lib/chiefOfStaff'
 import { deleteRow, insertRow, updateRow } from '../lib/api'
 import { formatDateFr, todayIso } from '../lib/dates'
-import { masteryLabel } from '../lib/library'
-import type { ActionItem, Lesson, SeasonEvent, Technique, TrainingSession } from '../types'
+import type { ActionItem, Experience, Lesson, SeasonEvent, Technique, TrainingSession } from '../types'
 import { Badge, Card, CardTitle, Empty, ErrorText, PageHeader } from '../components/ui'
 
 export default function ChiefOfStaff() {
@@ -16,6 +18,8 @@ export default function ChiefOfStaff() {
   const sessions = useRows<TrainingSession>('sessions')
   const lessons = useRows<Lesson>('lessons')
   const events = useRows<SeasonEvent>('events')
+  const experiences = useRows<Experience>('experiences')
+  const staff = useStaffIds()
   const actions = useRows<ActionItem>('actions', 'created_at', false)
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
@@ -23,7 +27,8 @@ export default function ChiefOfStaff() {
   if (!member) return null
   const mine = <T extends { owner_id: string }>(r: T[]) => r.filter((x) => x.owner_id === member.user_id)
   const myActions = mine(actions.rows)
-  const b = buildBriefing({ today, role: member.role, techniques: mine(techniques.rows), sessions: mine(sessions.rows), lessons: lessons.rows, events: mine(events.rows), actions: myActions })
+  const plan = reviewPlan({ techniques: libraryTechniques(techniques.rows, member.user_id, staff), experiences: experiences.rows, me: member.user_id, today })
+  const b = buildBriefing({ today, role: member.role, me: member.user_id, techniques: libraryTechniques(techniques.rows, member.user_id, staff), sessions: mine(sessions.rows), lessons: lessons.rows, events: mine(events.rows), actions: myActions })
 
   async function run(fn: () => Promise<unknown>) {
     try { setError(null); await fn() } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
@@ -60,16 +65,19 @@ export default function ChiefOfStaff() {
         </Card>
         <Card>
           <CardTitle>À réviser</CardTitle>
-          {b.toReview.length ? (
+          {plan.length ? (
             <ul className="divide-y divide-stone-100">
-              {b.toReview.map((t) => (
+              {plan.map(({ technique: t, reason, level }) => (
                 <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span><span className="font-medium">{t.name}</span><br /><span className="text-xs text-stone-500">{masteryLabel(t.mastery)} · {t.last_reviewed_at ? `révisée le ${formatDateFr(t.last_reviewed_at)}` : 'jamais révisée'}</span></span>
-                  <button className="btn-secondary text-xs" onClick={() => void reviewed(t)}>Révisée</button>
+                  <span className="min-w-0"><span className="font-medium">{t.name}</span><br /><span className={`text-xs ${level === 0 ? 'text-red-700' : 'text-stone-500'}`}>{reason}</span></span>
+                  <span className="flex shrink-0 gap-2">
+                    {t.owner_id === member.user_id && <button type="button" aria-label={`Marquer ${t.name} révisée`} className="btn-secondary text-xs" onClick={() => void reviewed(t)}>Révisée</button>}
+                    <Link to={`/capsule/${t.id}?onglet=experiences`} aria-label={`Réviser ${t.name}`} className="btn-primary text-xs">Réviser</Link>
+                  </span>
                 </li>
               ))}
             </ul>
-          ) : <Empty>Aucune technique à réviser.</Empty>}
+          ) : <Empty>Rien à réviser : continue comme ça.</Empty>}
         </Card>
         <Card className="lg:col-span-2">
           <CardTitle>Actions</CardTitle>

@@ -1,29 +1,41 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
 import Layout from '../Layout'
 
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signOut: vi.fn() } } }))
 
-function renderAs(state: Partial<SessionState>) {
+function renderAs(state: Partial<SessionState>, path = '/') {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x@y.z', member: null, refresh: async () => {}, ...state }
-  return render(
-    <SessionContext.Provider value={value}>
-      <MemoryRouter><Layout /></MemoryRouter>
-    </SessionContext.Provider>,
-  )
+  return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={[path]}><Layout /></MemoryRouter></SessionContext.Provider>)
 }
 
-describe('Layout', () => {
-  it("affiche l'Administration pour le dirigeant", () => {
-    renderAs({ member: { user_id: 'u1', role: 'dirigeant', display_name: 'D' } })
-    expect(screen.getAllByRole('link', { name: 'Administration' }).length).toBeGreaterThan(0)
-    expect(screen.getByText('Dirigeant')).toBeInTheDocument()
-  })
-  it("masque l'Administration pour l'élève", () => {
+describe('Layout — DEC-017', () => {
+  it('4 entrées principales en mobile', () => {
     renderAs({ member: { user_id: 'u1', role: 'eleve', display_name: 'E' } })
+    const nav = screen.getByRole('navigation', { name: /navigation mobile/i })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent?.replace(/^\W+/u, '').trim())).toEqual(['Accueil', 'Techniques', 'Mon parcours', 'Découvrir'])
+  })
+  it('second niveau de l’univers courant (Techniques)', () => {
+    renderAs({ member: { user_id: 'u1', role: 'eleve', display_name: 'E' } }, '/referentiel')
+    const sub = screen.getByRole('navigation', { name: /techniques/i })
+    expect(within(sub).getByRole('link', { name: 'Référentiel' })).toHaveAttribute('aria-current', 'page')
+    expect(within(sub).getByRole('link', { name: 'Correspondances' })).toBeInTheDocument()
+  })
+  it('menu profil : Cours et Administration pour le dirigeant', async () => {
+    renderAs({ member: { user_id: 'u1', role: 'dirigeant', display_name: 'D' } })
+    await userEvent.click(screen.getAllByRole('button', { name: /profil/i })[0])
+    const menu = screen.getAllByRole('navigation', { name: /menu profil/i })[0]
+    expect(within(menu).getByRole('link', { name: 'Administration' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Cours' })).toBeInTheDocument()
+    expect(screen.getAllByText('Dirigeant').length).toBeGreaterThan(0)
+  })
+  it('menu profil élève : ni Cours ni Administration', async () => {
+    renderAs({ member: { user_id: 'u1', role: 'eleve', display_name: 'E' } })
+    await userEvent.click(screen.getAllByRole('button', { name: /profil/i })[0])
     expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull()
-    expect(screen.getAllByRole('link', { name: 'Bibliothèque' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Cours' })).toBeNull()
   })
 })

@@ -95,3 +95,18 @@ describe('DEC-016 — bibliothèque partagée', () => {
     expect(insertRow).toHaveBeenCalledWith('experiences', expect.objectContaining({ technique_id: 'k', rating: 3 }))
   })
 })
+
+describe('DEC-017 — raccourci révision sur l’accueil', () => {
+  it('élève : raccourci contextuel vers sa révision', async () => {
+    db.experiences = [experience({ id: 'me1', technique_id: 'k', owner_id: ELEVE, rating: 2, experienced_on: '2026-12-01' })]
+    as('eleve', ELEVE, <Dashboard />)
+    const card = await screen.findByRole('link', { name: /à réviser/i })
+    expect(card).toHaveAttribute('href', '/chief-of-staff')
+    expect(card).toHaveTextContent('Kimura')
+  })
+  it('capsule ouverte directement sur Expériences depuis une recommandation', async () => {
+    as('eleve', ELEVE, <Capsule />, '/capsule/k?onglet=experiences')
+    expect(await screen.findByRole('tab', { name: /expériences/i })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
