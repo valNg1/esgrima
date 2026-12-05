@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import type { GiftEvent, GiftItem, GiftMark } from '../types'
 import { listRows, openGift, setGiftFavorite } from '../lib/api'
 import { categoryMeta, GIFT_CATEGORIES } from '../lib/gifts'
-import { PageHeader } from '../components/ui'
+import GiftBox from '../components/GiftBox'
+import { Chevron, IconGift } from '../components/Icons'
 import { visibleGifts } from '../lib/env'
 import GiftReveal from '../components/GiftReveal'
 
 type Filter = { kind: 'all' } | { kind: 'fav' } | { kind: 'cat'; value: string }
 
-const chip = (on: boolean) => `shrink-0 rounded-full px-3 py-1.5 text-sm transition ${on ? 'bg-brand-green text-white' : 'bg-white text-stone-700 ring-1 ring-sand-dark'}`
+const chip = (on: boolean) => `shrink-0 rounded-full px-3.5 py-1.5 text-sm transition ${on ? 'gold font-semibold' : 'border border-line bg-panel text-bone'}`
 
 export default function Presentes() {
   const [events, setEvents] = useState<GiftEvent[]>([])
@@ -17,6 +18,7 @@ export default function Presentes() {
   const [filter, setFilter] = useState<Filter>({ kind: 'all' })
   const [loaded, setLoaded] = useState(false)
   const [shown, setShown] = useState<GiftItem | null>(null)
+  const [opening, setOpening] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -51,6 +53,11 @@ export default function Presentes() {
     try { await openGift(ev.id) } catch { /* réessayé à la prochaine ouverture */ }
   }
 
+  function start(ev: GiftEvent) {
+    setOpening(ev.id)
+    setTimeout(() => { setOpening(null); void open(ev) }, 600)
+  }
+
   function toggleFavorite(id: string) {
     const next = !favorites.has(id)
     const apply = (on: boolean) => setFavorites((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
@@ -60,21 +67,33 @@ export default function Presentes() {
 
   return (
     <div>
-      <PageHeader title="Presentes" subtitle="Un cadeau à chaque nouvelle contribution. Ouvre-les quand tu veux." />
-      {loaded && events.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-stone-500">Ajoute une expérience, une ressource ou une capsule : ton premier presente t’attend 🎁</p>}
+      <header className="mb-2">
+        <h1 className="flex items-center gap-3 font-display text-4xl text-bone"><span className="text-gold"><IconGift className="h-8 w-8" /></span>Presentes</h1>
+        <p className="mt-1 text-sm text-ash">Ouvre tes cadeaux et laisse-toi surprendre.</p>
+      </header>
       <section className="mb-8">
-        <h2 className="mb-3 font-display text-xl text-brand-green">À découvrir ({todo.length})</h2>
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-          {todo.map((ev) => (
-            <li key={ev.id}>
-              <button type="button" aria-label="Ouvrir le cadeau" onClick={() => void open(ev)}
-                className="flex aspect-square w-full items-center justify-center rounded-2xl bg-brand-green text-4xl shadow transition hover:-rotate-3 hover:scale-105">🎁</button>
-            </li>
-          ))}
-        </ul>
+        <h2 className="sr-only">À découvrir ({todo.length})</h2>
+        <GiftBox state={opening ? 'opening' : 'idle'} dim={todo.length === 0} className="h-64 w-64" />
+        {todo.length > 0 ? (
+          <>
+            <button type="button" aria-label="Ouvrir le cadeau" disabled={!!opening} onClick={() => start(todo[todo.length - 1])}
+              className="gold mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl font-display text-xl transition active:scale-[0.99]">
+              <IconGift />Ouvrir mon cadeau
+            </button>
+            <p className="mt-2 text-center text-xs text-ash">{todo.length > 1 ? `${todo.length} cadeaux à découvrir — ouvre-les maintenant ou plus tard.` : 'Ouvre-le maintenant ou garde-le pour plus tard.'}</p>
+          </>
+        ) : (
+          <p className="mt-4 rounded-2xl border border-line bg-panel p-4 text-center text-sm text-ash">{loaded && events.length === 0 ? 'Ajoute une expérience, une ressource ou une capsule : ton premier presente t’attend.' : 'Tous tes cadeaux sont ouverts. Ta prochaine contribution t’en offrira un nouveau.'}</p>
+        )}
+        <a href="#collection" className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5">
+          <span className="text-gold"><IconGift /></span>
+          <span className="flex-1 font-display text-lg text-bone">Mes cadeaux</span>
+          <span className="text-sm text-ash">{openedAll.length}</span>
+          <Chevron className="h-5 w-5 text-ash" />
+        </a>
       </section>
-      <section>
-        <h2 className="mb-3 font-display text-xl text-brand-green">Déjà ouverts ({openedAll.length})</h2>
+      <section id="collection" className="scroll-mt-20">
+        <h2 className="mb-3 font-display text-2xl text-bone">Déjà ouverts ({openedAll.length})</h2>
         {openedAll.length > 0 && (
           <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1">
             <button type="button" aria-pressed={filter.kind === 'all'} className={chip(filter.kind === 'all')} onClick={() => setFilter({ kind: 'all' })}>Tout</button>
@@ -92,7 +111,7 @@ export default function Presentes() {
             const fav = favorites.has(g.id)
             return (
               <li key={ev.id} className="relative">
-                <button type="button" onClick={() => setShown(g)} className="flex h-full min-h-32 w-full flex-col justify-end rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-sand-dark">
+                <button type="button" onClick={() => setShown(g)} className="carbon flex h-full min-h-36 w-full flex-col justify-end rounded-2xl border border-line p-4 text-left">
                   <span className="text-2xl" aria-hidden>{m.emoji}</span>
                   <span className="mt-1 text-[11px] uppercase tracking-wide text-stone-500">{m.label}</span>
                   <span className="mt-0.5 block font-semibold leading-tight">{g.title}</span>

@@ -1,3 +1,6 @@
+import Visual from '../components/Visual'
+import { Wordmark } from '../components/Layout'
+import { visualUrl } from '../lib/visuals'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -24,19 +27,21 @@ export default function Login() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-brand-green p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="brand-pattern pointer-events-none absolute inset-0 opacity-25" aria-hidden="true" />
-        <p className="relative font-display text-2xl tracking-[0.3em]">ESGRIMA<span className="text-brand-yellow">.</span></p>
-        <div className="relative">
-          <p className="font-display text-5xl leading-tight">Apprendre,<br />pratiquer,<br /><span className="text-brand-yellow">transmettre.</span></p>
-          <p className="mt-6 max-w-sm text-white/75">Progression en Jiu-Jitsu brésilien, capitalisation technique et accompagnement pédagogique.</p>
+      <Visual src={visualUrl('login-hero')} className="hidden lg:block">
+        <div className="flex h-full flex-col justify-between p-12">
+          <Wordmark className="text-5xl" />
+          <div>
+            <p className="font-fight text-6xl text-bone">Apprendre,<br />pratiquer,<br /><span className="text-gold">transmettre.</span></p>
+            <span className="brush mt-2 block h-4 w-56" aria-hidden="true" />
+            <p className="mt-8 max-w-sm text-ash">Progression en Jiu-Jitsu brésilien, capitalisation technique et accompagnement pédagogique.</p>
+          </div>
+          <p className="text-xs text-ash">Un projet Everboarding</p>
         </div>
-        <p className="relative text-xs text-white/60">Un projet Everboarding</p>
-      </section>
-      <section className="flex items-center justify-center bg-sand p-6">
+      </Visual>
+      <section className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-          <p className="font-display text-xl tracking-[0.3em] text-brand-green lg:hidden">ESGRIMA<span className="text-brand-yellow">.</span></p>
-          <h1 className="font-display text-3xl">Connexion</h1>
+          <p className="lg:hidden"><Wordmark className="text-5xl" /><span className="mt-1 block text-xs uppercase tracking-[0.35em] text-ash">Jiu-Jitsu brésilien</span></p>
+          <h1 className="font-display text-3xl text-bone">Connexion</h1>
           <p className="text-sm text-stone-500 lg:hidden">ESGRIMA — Apprendre, pratiquer, transmettre.</p>
           <label className="block text-sm">Email
             <input className="input mt-1" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

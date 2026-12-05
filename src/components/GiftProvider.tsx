@@ -41,11 +41,11 @@ export default function GiftProvider({ children }: { children: ReactNode }) {
     <GiftsContext.Provider value={{ offer }}>
       {children}
       {pending && (
-        <div role="status" aria-label="Presente" className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md animate-[esg-pop_.35s_ease-out] items-center gap-3 rounded-2xl bg-brand-green p-3 text-white shadow-xl sm:bottom-6">
-          <span className="text-3xl" aria-hidden>🎁</span>
-          <p className="flex-1 text-sm"><strong className="block font-display text-base">Um presente pra você !</strong>Merci pour ta contribution.</p>
-          <button type="button" onClick={() => void openNow()} className="rounded-full bg-brand-yellow px-4 py-2 text-sm font-semibold text-brand-green">Ouvrir</button>
-          <button type="button" onClick={() => setPending(null)} className="text-xs text-white/80 underline">Plus tard</button>
+        <div role="status" aria-label="Presente" className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md animate-[esg-pop_.35s_ease-out] items-center gap-3 rounded-2xl border border-gold/50 bg-panel p-3 text-bone shadow-2xl shadow-black sm:bottom-6">
+          <span className="gift-idle text-3xl" aria-hidden>🎁</span>
+          <p className="flex-1 text-sm"><strong className="block font-display text-lg text-gold-light">Um presente pra você !</strong>Merci pour ta contribution.</p>
+          <button type="button" onClick={() => void openNow()} className="gold rounded-full px-4 py-2 text-sm font-semibold">Ouvrir</button>
+          <button type="button" onClick={() => setPending(null)} className="text-xs text-ash underline">Plus tard</button>
         </div>
       )}
       {revealed && <GiftReveal gift={revealed} onClose={() => setRevealed(null)} />}

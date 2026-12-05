@@ -12,8 +12,11 @@ import { contextLabel, recentExperiences } from '../lib/experiences'
 import { experienceDisplay } from '../lib/ratings'
 import { buildWeeklyActivity } from '../lib/weeklyActivity'
 import { saveWeeklyHours } from '../lib/api'
-import type { ActionItem, Experience, Lesson, Season, SeasonEvent, Technique, TrainingSession, WeeklyVolume } from '../types'
+import type { ActionItem, GiftEvent, Experience, Lesson, Season, SeasonEvent, Technique, TrainingSession, WeeklyVolume } from '../types'
 import StarRating from '../components/StarRating'
+import Visual from '../components/Visual'
+import { Chevron, IconTarget } from '../components/Icons'
+import { visualUrl } from '../lib/visuals'
 import WeeklyActivityChart from '../components/WeeklyActivityChart'
 
 const CONTEXT_ICON: Record<Experience['context'], string> = { cours: '🥋', drill: '🔁', randori: '🤼', competition: '🏆' }
@@ -29,6 +32,7 @@ export default function Dashboard() {
   const actions = useRows<ActionItem>('actions')
   const experiences = useRows<Experience>('experiences')
   const volumes = useRows<WeeklyVolume>('weeklyVolume')
+  const gifts = useRows<GiftEvent>('giftEvents')
   const staff = useStaffIds()
   if (!member) return null
 
@@ -44,80 +48,102 @@ export default function Dashboard() {
   const lastRated = recentExperiences(myExp, 6)
   const toReview = reviewPlan({ techniques: myTech, experiences: experiences.rows, me: member.user_id, today, limit: 3 })
 
+  const totalHours = weeks.reduce((sum, w) => sum + (w.hours ?? 0), 0)
+  const unopened = gifts.rows.filter((g) => g.gift_id && !g.opened_at).length
+  const first = member.display_name ? `, ${member.display_name}` : ''
+
   return (
-    <div className="space-y-5">
-      <header>
-        <p className="text-sm text-stone-500">{formatDateFr(today)}</p>
-        <h1 className="font-display text-3xl text-brand-green">Olá{member.display_name ? `, ${member.display_name}` : ''} 👋</h1>
-      </header>
-
-      <Link to="/bibliotheque" className="relative flex items-center justify-between overflow-hidden rounded-3xl bg-brand-green p-5 text-white shadow-sm active:scale-[0.99]">
-        <div className="brand-pattern pointer-events-none absolute inset-0 opacity-20" aria-hidden="true" />
-        <div className="relative">
-          <p className="font-display text-xl">Ouvrir mes capsules</p>
-          <p className="text-sm text-white/75">{myTech.length} techniques · note ta dernière pratique en un geste</p>
+    <div className="space-y-4">
+      <Visual src={visualUrl('home-hero')} alt="Pratiquants de Jiu-Jitsu brésilien" className="-mx-4 -mt-4 h-[19rem] sm:mx-0 sm:mt-0 sm:rounded-3xl">
+        <div className="flex h-full flex-col justify-end px-5 pb-6">
+          <p className="text-sm text-ash">{formatDateFr(today)} · Olá{first} 👋</p>
+          <h1 className="font-fight mt-2 text-[2.6rem] text-bone sm:text-5xl">Sur le tatami,<br />chaque détail<br />compte.</h1>
+          <span className="brush mt-1 block h-3 w-40" aria-hidden="true" />
         </div>
-        <span className="relative text-3xl" aria-hidden="true">⭐</span>
-      </Link>
+      </Visual>
 
-      <section className="rounded-3xl bg-white p-4 ring-1 ring-sand-dark">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-brand-green">Mes évaluations</h2>
-          {myExp.length > 0 && <span className="text-xs text-stone-400">{myExp.length} au total</span>}
-        </div>
-        {lastRated.length ? (
-          <ul className="divide-y divide-sand">
-            {lastRated.map((e) => {
-              const d = experienceDisplay(e)
-              return (
-                <li key={e.id}>
-                  <Link to={`/capsule/${e.technique_id}`} className="flex items-center gap-3 py-2.5 active:bg-sand">
-                    <span className="text-lg" aria-hidden="true">{CONTEXT_ICON[e.context]}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{names.get(e.technique_id) ?? 'Technique'}</span>
-                      <span className="text-xs text-stone-500">{contextLabel(e.context)} · {formatDateFr(e.experienced_on)}</span>
-                    </span>
-                    {d.kind === 'stars' ? <StarRating value={d.stars} readOnly size="sm" label={d.label} /> : <span className="rounded-full bg-sand px-2 py-0.5 text-xs">{d.symbol} {d.label}</span>}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        ) : <p className="py-2 text-sm text-stone-500">Ouvre une capsule et touche une étoile pour noter ta pratique.</p>}
-      </section>
+      {toReview[0] ? (
+        <Link to="/chief-of-staff" aria-label={`À réviser : ${toReview[0].technique.name}`} className="flex items-center gap-4 rounded-2xl border border-blood/60 bg-gradient-to-r from-blood/25 to-panel p-4 transition active:scale-[0.99]">
+          <span className="text-red-500"><IconTarget /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm text-ash">À réviser{toReview.length > 1 ? ` · ${toReview.length} suggestions` : ''}</span>
+            <span className="block font-display text-xl text-bone">{toReview[0].technique.name}</span>
+            <span className="block truncate text-xs text-ash">{toReview[0].reason}</span>
+          </span>
+          <Chevron className="h-5 w-5 text-ash" />
+        </Link>
+      ) : briefing.priorities[0] && (
+        <Link to={briefing.priorities[0].to} className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4">
+          <span className="min-w-0 flex-1"><span className="block text-sm text-ash">À faire</span><span className="font-medium text-bone">{briefing.priorities[0].title}</span></span>
+          <Chevron className="h-5 w-5 text-ash" />
+        </Link>
+      )}
 
-      <section className="rounded-3xl bg-white p-4 ring-1 ring-sand-dark">
-        <div className="mb-3 flex items-end justify-between gap-2">
+      <div className="grid grid-cols-2 gap-3">
+        <Link to="/journal" className="gold flex min-h-16 items-center justify-center gap-2 rounded-2xl px-3 text-center font-display text-lg leading-tight">⭐ Évaluer ma séance</Link>
+        <Link to="/bibliotheque" className="flex min-h-16 flex-col justify-center rounded-2xl border border-line bg-panel px-4">
+          <span className="font-display text-lg leading-tight text-bone">Ouvrir mes capsules</span>
+          <span className="text-xs text-ash">{myTech.length} techniques</span>
+        </Link>
+      </div>
+
+      {unopened > 0 && (
+        <Link to="/presentes" className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-gradient-to-r from-gold/15 to-panel p-4">
+          <span className="gift-idle text-3xl" aria-hidden="true">🎁</span>
+          <span className="flex-1"><span className="block font-display text-lg text-gold-light">{unopened} cadeau{unopened > 1 ? 'x' : ''} à ouvrir</span><span className="text-xs text-ash">Um presente pra você</span></span>
+          <Chevron className="h-5 w-5 text-gold" />
+        </Link>
+      )}
+
+      <section className="card p-4">
+        <div className="mb-3 flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-brand-green">Activité du club</h2>
-            <p className="text-xs text-stone-400">Heures par semaine · <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow align-middle" /> capsules créées</p>
+            <h2 className="font-display text-xl text-bone">Activité du club</h2>
+            <p className="text-xs text-ash">Cette saison · heures par semaine · <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow align-middle" /> capsules créées</p>
           </div>
-          {canManage(member.role) && <span className="text-xs text-stone-400">touche les heures pour les saisir</span>}
+          <p className="font-fight not-italic text-4xl text-gold">{totalHours.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}<span className="ml-1 text-xl">h</span></p>
         </div>
+        {canManage(member.role) && <p className="mb-2 text-xs text-ash">Touche les heures pour les saisir.</p>}
         <div className="max-h-[22rem] overflow-y-auto pr-1">
           <WeeklyActivityChart rows={weeks} onSaveHours={canManage(member.role) ? async (w, h) => { await saveWeeklyHours(w, h); await volumes.reload() } : undefined} />
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {toReview[0] ? (
-          <Link to="/chief-of-staff" aria-label={`À réviser : ${toReview[0].technique.name}`} className="col-span-2 rounded-2xl bg-brand-yellow/25 p-3 text-sm ring-1 ring-brand-yellow/50">
-            <span className="block text-xs text-stone-600">À réviser{toReview.length > 1 ? ` · ${toReview.length} suggestions` : ''}</span>
-            <span className="font-medium">{toReview[0].technique.name}</span> <span className="text-xs text-stone-500">· {toReview[0].reason}</span>
-          </Link>
-        ) : briefing.priorities[0] && (
-          <Link to={briefing.priorities[0].to} className="col-span-2 rounded-2xl bg-brand-yellow/25 p-3 text-sm ring-1 ring-brand-yellow/50">
-            <span className="block text-xs text-stone-600">À faire</span>{briefing.priorities[0].title}
-          </Link>
-        )}
-        <Link to="/saison" className="rounded-2xl bg-white p-3 text-sm ring-1 ring-sand-dark">
-          <span className="block text-xs text-stone-500">Saison</span>
-          {season ? `${seasonProgress(season, today)} % écoulés` : 'À configurer'}
-          {next && <span className="block truncate text-xs text-stone-500">{next.title} · {formatDateFr(next.event_date)}</span>}
+      <section className="card p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-display text-xl text-bone">Mes évaluations</h2>
+          {myExp.length > 0 && <span className="text-xs text-ash">{myExp.length} au total</span>}
+        </div>
+        {lastRated.length ? (
+          <ul className="divide-y divide-line">
+            {lastRated.map((e) => {
+              const d = experienceDisplay(e)
+              return (
+                <li key={e.id}>
+                  <Link to={`/capsule/${e.technique_id}`} className="flex items-center gap-3 py-3 active:bg-coal">
+                    <span className="text-lg" aria-hidden="true">{CONTEXT_ICON[e.context]}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-bone">{names.get(e.technique_id) ?? 'Technique'}</span>
+                      <span className="text-xs text-ash">{contextLabel(e.context)} · {formatDateFr(e.experienced_on)}</span>
+                    </span>
+                    {d.kind === 'stars' ? <StarRating value={d.stars} readOnly size="sm" label={d.label} /> : <span className="rounded-full bg-coal px-2 py-0.5 text-xs">{d.symbol} {d.label}</span>}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        ) : <p className="py-2 text-sm text-ash">Ouvre une capsule et touche une étoile pour noter ta pratique.</p>}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Link to="/saison" className="card p-3 text-sm">
+          <span className="block text-xs text-ash">Saison</span>
+          <span className="text-bone">{season ? `${seasonProgress(season, today)} % écoulés` : 'À configurer'}</span>
+          {next && <span className="block truncate text-xs text-ash">{next.title} · {formatDateFr(next.event_date)}</span>}
         </Link>
-        <Link to={canManage(member.role) ? '/cours' : '/journal'} className="rounded-2xl bg-white p-3 text-sm ring-1 ring-sand-dark">
-          <span className="block text-xs text-stone-500">{canManage(member.role) ? 'Prochain cours' : 'Journal'}</span>
-          {canManage(member.role) ? (nextLesson ? `${nextLesson.title} · ${formatDateFr(nextLesson.planned_date)}` : 'Aucun planifié') : 'Mes séances'}
+        <Link to={canManage(member.role) ? '/cours' : '/journal'} className="card p-3 text-sm">
+          <span className="block text-xs text-ash">{canManage(member.role) ? 'Prochain cours' : 'Journal'}</span>
+          <span className="text-bone">{canManage(member.role) ? (nextLesson ? `${nextLesson.title} · ${formatDateFr(nextLesson.planned_date)}` : 'Aucun planifié') : 'Mes séances'}</span>
         </Link>
       </div>
     </div>

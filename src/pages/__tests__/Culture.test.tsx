@@ -19,7 +19,7 @@ describe('Culture JJB — magazine', () => {
   it('affiche des cartes visuelles et filtre par thème', async () => {
     render(<MemoryRouter><Culture /></MemoryRouter>)
     expect(await screen.findByRole('button', { name: /oss/i })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /arbitrage/i }))
+    await userEvent.click(screen.getAllByRole('button', { name: /arbitrage/i }).find((b) => b.hasAttribute('aria-pressed'))!)
     expect(screen.queryByRole('button', { name: /^oss/i })).toBeNull()
     expect(screen.getByRole('button', { name: /points de passage/i })).toBeInTheDocument()
   })

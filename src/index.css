@@ -1,50 +1,131 @@
 @import "tailwindcss";
 
+/* ESGRIMA — Fight Club (Sprint 1.3). Les jetons historiques sont réaffectés à la palette carbone/or :
+   toutes les pages, y compris secondaires et Admin, héritent de l'identité. */
 @theme {
-  --color-ink: #10231A;
-  --color-accent: #0B5D3B;
-  --color-accent-soft: #9FD8B8;
-  --color-brand-green: #0B5D3B;
-  --color-brand-green-dark: #08452C;
-  --color-brand-blue: #1F4E9C;
-  --color-brand-yellow: #F2C230;
-  --color-sand: #F3EBDD;
-  --color-sand-dark: #E3D5BC;
+  --color-ink: #F2ECE2;
+  --color-bone: #F2ECE2;
+  --color-ash: #A39A8C;
+  --color-carbon: #0B0A09;
+  --color-coal: #14120F;
+  --color-panel: #1A1714;
+  --color-line: #2C2823;
+  --color-gold: #C9A15B;
+  --color-gold-light: #E6C988;
+  --color-gold-dark: #9C7A3C;
+  --color-blood: #B3261E;
+  --color-accent: #C9A15B;
+  --color-accent-soft: #E6C988;
+  --color-brand-green: #C9A15B;
+  --color-brand-green-dark: #9C7A3C;
+  --color-brand-blue: #E6C988;
+  --color-brand-yellow: #D9B06A;
+  --color-sand: #0B0A09;
+  --color-sand-dark: #2C2823;
+  --color-white: #171512;
+  --color-stone-50: #1C1916;
+  --color-stone-100: #24201C;
+  --color-stone-200: #2E2924;
+  --color-stone-300: #4A443C;
+  --color-stone-400: #7A7266;
+  --color-stone-500: #998F81;
+  --color-stone-600: #B2A898;
+  --color-stone-700: #CCC3B4;
+  --color-stone-800: #E2DACD;
+  --color-stone-900: #F2ECE2;
+  --color-red-100: #3A1513;
+  --color-red-500: #E0443A;
+  --color-red-600: #C62F25;
+  --color-red-700: #EF6A5E;
+  --color-amber-100: #332712;
+  --color-amber-200: #5A4420;
+  --color-amber-800: #F0C46A;
+  --color-amber-900: #F5D48C;
+  --color-emerald-100: #12301F;
+  --color-emerald-800: #7FD1A6;
+  --color-emerald-900: #A6E2C1;
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Archivo', 'Inter', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', 'Inter', sans-serif;
 }
+
+:root { color-scheme: dark; }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-color: var(--color-sand);
   color: var(--color-ink);
+  background-color: var(--color-carbon);
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgba(201, 161, 91, 0.07), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
 }
 
+/* Texture carbone discrète pour panneaux et emplacements visuels. */
+.carbon {
+  background-color: var(--color-coal);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.35) 0 2px, transparent 2px 6px);
+}
+
+/* Motif brésilien (losange) en or, très discret. */
 .brand-pattern {
   background-image:
-    linear-gradient(135deg, transparent 46%, rgba(242, 194, 48, 0.55) 46% 54%, transparent 54%),
-    linear-gradient(45deg, transparent 46%, rgba(31, 78, 156, 0.45) 46% 54%, transparent 54%);
-  background-size: 28px 28px;
+    linear-gradient(135deg, transparent 47%, rgba(201, 161, 91, 0.35) 47% 53%, transparent 53%),
+    linear-gradient(45deg, transparent 47%, rgba(201, 161, 91, 0.2) 47% 53%, transparent 53%);
+  background-size: 26px 26px;
   mask-image: linear-gradient(to left, black, transparent 75%);
+}
+
+/* Coup de pinceau rouge sous un titre. */
+.brush {
+  position: relative;
+  display: inline-block;
+}
+.brush::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'%3E%3Cpath d='M2 12 C60 4 120 15 180 8 S270 5 298 10 L296 16 C230 13 160 19 90 15 S20 18 4 17 Z' fill='%23B3261E'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
 }
 
 .font-display {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.005em;
+}
+.font-fight {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
+}
+
+/* Bouton principal : or patiné. */
+.gold {
+  background-image: linear-gradient(180deg, #DDB878 0%, #C9A15B 45%, #A9833F 100%);
+  color: #120F0B;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px -8px rgba(201,161,91,.6);
 }
 
 @layer components {
   .input {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20;
+    @apply w-full rounded-lg border border-stone-300 bg-coal px-3 py-2 text-sm text-ink outline-none transition placeholder:text-stone-400 focus:border-gold focus:ring-2 focus:ring-gold/25;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-xl bg-brand-green px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-green-dark active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50;
+    background-image: linear-gradient(180deg, #DDB878 0%, #C9A15B 45%, #A9833F 100%);
+    color: #120F0B;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-xl border border-sand-dark bg-white px-3 py-2 text-sm transition hover:border-brand-green disabled:opacity-40;
+    @apply inline-flex items-center justify-center rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink transition hover:border-gold disabled:opacity-40;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-panel;
   }
 }
 
@@ -52,6 +133,24 @@ body {
   0% { opacity: 0; transform: translateY(12px) scale(.96); }
   100% { opacity: 1; transform: none; }
 }
+@keyframes esg-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg) scale(1.03); }
+  40% { transform: rotate(5deg) scale(1.05); }
+  60% { transform: rotate(-3deg) scale(1.06); }
+  80% { transform: rotate(2deg) scale(1.08); }
+}
+@keyframes esg-lid {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(-60%) rotate(-18deg); opacity: 0; }
+}
+@keyframes esg-glow {
+  0%, 100% { opacity: .55; transform: scale(1); }
+  50% { opacity: .9; transform: scale(1.06); }
+}
+.gift-idle { animation: esg-glow 3.2s ease-in-out infinite; }
+.gift-shake { animation: esg-shake .6s ease-in-out; }
+.gift-lid-open { animation: esg-lid .45s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .animate-bounce, [class*="animate-[esg-pop"] { animation: none !important; }
+  .animate-bounce, .gift-idle, .gift-shake, .gift-lid-open, [class*="animate-[esg-pop"] { animation: none !important; }
 }

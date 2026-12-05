@@ -57,3 +57,8 @@ export function techniqueResources(t: Technique): ResolvedResource[] {
 export function youtubeSearchUrl(t: Technique): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${t.name_en || t.name} BJJ`)}`
 }
+
+export function youtubeId(raw: string): string | null {
+  const e = youtubeEmbedUrl(raw)
+  return e ? e.split('/embed/')[1]?.split('?')[0] ?? null : null
+}
