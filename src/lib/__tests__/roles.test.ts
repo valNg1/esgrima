@@ -46,6 +46,7 @@ describe('DEC-017 — navigation à 4 entrées', () => {
     expect(sectionFor('/ressources')?.label).toBe('Mon parcours')
     expect(sectionFor('/chief-of-staff')?.label).toBe('Mon parcours')
     expect(sectionFor('/presentes')?.label).toBe('Découvrir')
+    expect(sectionFor('/planning')?.label).toBe('Accueil')
     expect(sectionFor('/admin')).toBeNull()
   })
 })

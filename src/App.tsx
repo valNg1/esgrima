@@ -1,5 +1,6 @@
 import Presentes from './pages/Presentes'
 import Culture from './pages/Culture'
+import Planning from './pages/Planning'
 import GiftProvider from './components/GiftProvider'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import SessionProvider from './components/SessionProvider'
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="ressources" element={<Resources />} />
             <Route path="presentes" element={<Presentes />} />
             <Route path="culture" element={<Culture />} />
+            <Route path="planning" element={<Planning />} />
             <Route path="referentiel" element={<Reference />} />
             <Route path="correspondances" element={<CrossReferences />} />
             <Route path="journal" element={<Journal />} />

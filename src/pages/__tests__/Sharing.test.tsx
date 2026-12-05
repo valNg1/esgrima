@@ -110,3 +110,9 @@ describe('DEC-017 — raccourci révision sur l’accueil', () => {
   })
 })
 
+describe('Planning du club depuis l’accueil', () => {
+  it('accès « Planning du club » sur l’accueil, élève comme admin', async () => {
+    as('eleve', ELEVE, <Dashboard />)
+    expect(await screen.findByRole('link', { name: /planning du club/i })).toHaveAttribute('href', '/planning')
+  })
+})

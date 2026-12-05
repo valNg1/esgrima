@@ -87,6 +87,12 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      <Link to="/planning" className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4">
+        <span className="text-gold" aria-hidden="true"><svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" /></svg></span>
+        <span className="flex-1"><span className="block font-display text-lg text-bone">Planning du club</span><span className="text-xs text-ash">Infinity Combat · horaires officiels</span></span>
+        <Chevron className="h-5 w-5 text-ash" />
+      </Link>
+
       {unopened > 0 && (
         <Link to="/presentes" className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-gradient-to-r from-gold/15 to-panel p-4">
           <span className="gift-idle text-3xl" aria-hidden="true">🎁</span>

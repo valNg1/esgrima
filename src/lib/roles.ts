@@ -14,7 +14,7 @@ export interface Section {
 }
 
 export const SECTIONS: Section[] = [
-  { label: 'Accueil', icon: '⌂', to: '/', match: ['/'], links: [{ to: '/', label: 'Accueil' }] },
+  { label: 'Accueil', icon: '⌂', to: '/', match: ['/', '/planning'], links: [{ to: '/', label: 'Accueil' }] },
   { label: 'Techniques', icon: '▦', to: '/bibliotheque', match: ['/bibliotheque', '/capsule', '/enchainements', '/correspondances', '/referentiel'],
     links: [{ to: '/bibliotheque', label: 'Capsules' }, { to: '/enchainements', label: 'Enchaînements' }, { to: '/correspondances', label: 'Correspondances' }, { to: '/referentiel', label: 'Référentiel' }] },
   { label: 'Mon parcours', icon: '✎', to: '/journal', match: ['/journal', '/chief-of-staff', '/ressources', '/saison'],
@@ -24,7 +24,7 @@ export const SECTIONS: Section[] = [
 ]
 
 export function sectionFor(path: string): Section | null {
-  if (path === '/') return SECTIONS[0]
+  if (path === '/' || SECTIONS[0].match.slice(1).some((m) => path === m || path.startsWith(`${m}/`))) return SECTIONS[0]
   return SECTIONS.slice(1).find((s) => s.match.some((m) => path === m || path.startsWith(`${m}/`))) ?? null
 }
 
