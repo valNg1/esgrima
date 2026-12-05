@@ -179,6 +179,9 @@ export interface Resource {
   note_text: string | null
   mime_type: string | null
   size_bytes: number | null
+  rating: number | null
+  rating_comment: string | null
+  rated_at: string | null
   created_at: string
 }
 
@@ -200,6 +203,14 @@ export interface Experience {
   experienced_on: string
   context: ExperienceContext
   feeling: ExperienceFeeling
+  rating: number | null
   comment: string | null
   created_at: string
+}
+
+export interface WeeklyVolume {
+  owner_id: string
+  week_start: string
+  hours: number
+  updated_at: string
 }

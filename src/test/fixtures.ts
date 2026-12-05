@@ -30,8 +30,8 @@ export function action(p: Partial<ActionItem> & { id: string; title: string }): 
   return { owner_id: 'u1', due_date: null, done: false, source: 'manuel', created_at: '2026-11-01T00:00:00Z', ...p }
 }
 export function experience(p: Partial<Experience> & { id: string; technique_id: string }): Experience {
-  return { owner_id: 'u1', session_id: null, experienced_on: '2026-12-04', context: 'cours', feeling: 'reussi', comment: null, created_at: '2026-12-04T10:00:00Z', ...p }
+  return { owner_id: 'u1', session_id: null, experienced_on: '2026-12-04', context: 'cours', feeling: 'reussi', rating: null, comment: null, created_at: '2026-12-04T10:00:00Z', ...p }
 }
 export function resource(p: Partial<Resource> & { id: string }): Resource {
-  return { owner_id: 'u1', kind: 'link', title: '', url: 'https://example.org', storage_path: null, note_text: null, mime_type: null, size_bytes: null, created_at: '2026-12-04T10:00:00Z', ...p }
+  return { owner_id: 'u1', kind: 'link', title: '', url: 'https://example.org', storage_path: null, note_text: null, mime_type: null, size_bytes: null, rating: null, rating_comment: null, rated_at: null, created_at: '2026-12-04T10:00:00Z', ...p }
 }

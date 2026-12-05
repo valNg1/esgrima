@@ -45,3 +45,12 @@ export function resourceLabel(r: Resource): string {
   if (r.url) return new URL(r.url).hostname.replace(/^www\./, '')
   return 'Ressource'
 }
+
+export function extractUrl(text: string): string | null {
+  const m = text.match(/https?:\/\/[^\s<>"']+/i) ?? text.match(/(?:^|\s)((?:www\.|youtu\.be\/|youtube\.com\/|m\.youtube\.com\/)[^\s<>"']+)/i)
+  if (!m) return null
+  let url = (m[1] ?? m[0]).trim()
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`
+  url = url.replace(/[).,;:!?»]+$/, '')
+  return isHttpUrl(url) ? url : null
+}

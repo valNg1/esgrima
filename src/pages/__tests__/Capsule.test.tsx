@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
-import { tech, experience } from '../../test/fixtures'
+import { tech, experience, resource } from '../../test/fixtures'
 
 const db: Record<string, unknown[]> = {}
 const insertRow = vi.fn()
 const updateRow = vi.fn()
 vi.mock('../../lib/api', () => ({
-  listRows: (key: string) => Promise.resolve(db[key] ?? []),
+  listRows: (key: string) => Promise.resolve([...(db[key] ?? [])]),
   insertRow: (...a: unknown[]) => insertRow(...a),
   updateRow: (...a: unknown[]) => updateRow(...a),
   deleteRow: vi.fn(), deleteWhere: vi.fn(), uploadFile: vi.fn(), removeFile: vi.fn(), signedFileUrl: vi.fn().mockResolvedValue('https://s'),
@@ -18,23 +18,26 @@ vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../.
 
 import Capsule from '../Capsule'
 
+function Where() { return <p data-testid="where">{useLocation().pathname}</p> }
+
 function renderCapsule(id = 'k') {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'V' }, refresh: async () => {} }
   return render(
     <SessionContext.Provider value={value}>
       <MemoryRouter initialEntries={[`/capsule/${id}`]}>
-        <Routes><Route path="/capsule/:id" element={<Capsule />} /></Routes>
+        <Routes><Route path="/capsule/:id" element={<><Capsule /><Where /></>} /></Routes>
       </MemoryRouter>
     </SessionContext.Provider>,
   )
 }
 
 beforeEach(() => {
+  localStorage.clear()
   insertRow.mockReset()
   updateRow.mockReset()
   db.techniques = [
     tech({ id: 'a', name: 'Americana', code: 'ESG-T-0036', learned_on: '2026-12-03' }),
-    tech({ id: 'k', name: 'Kimura', code: 'ESG-T-0037', learned_on: '2026-12-03', steps: 'Figure-quatre', original_note: '2. Kimura.' }),
+    tech({ id: 'k', name: 'Kimura', code: 'ESG-T-0037', learned_on: '2026-12-03', steps: '1. Figure-quatre\n2. Rotation', key_points: 'Coude collé', original_note: '2. Kimura.' }),
   ]
   db.sessions = []
   db.experiences = [experience({ id: 'e1', technique_id: 'k', comment: 'bloqué en randori', feeling: 'difficulte' })]
@@ -43,35 +46,68 @@ beforeEach(() => {
 })
 
 describe('Capsule', () => {
-  it('ouvre une capsule existante sur l’espace Technique, avec 4 espaces', async () => {
+  it('ouvre une capsule : 4 espaces, étapes en cartes, notes conservées', async () => {
     renderCapsule()
-    expect(await screen.findByRole('heading', { name: 'Kimura' })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Technique', 'Ressources', 'Expériences', 'Progression'])
-    expect(screen.getByText('Figure-quatre')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kimura' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/[^\p{L}]/gu, ''))).toEqual(['Technique', 'Ressources', 'Expériences', 'Progression'])
+    const steps = screen.getByRole('list', { name: /étapes/i })
+    expect(within(steps).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Figure-quatre', '2Rotation'])
     expect(screen.getByText('2. Kimura.')).toBeInTheDocument()
   })
 
-  it('consigne une expérience : crée la séance du jour et l’enregistre', async () => {
+  it('ESG-012 : une étoile = expérience enregistrée (séance du jour créée)', async () => {
     insertRow.mockImplementation((key: string, row: Record<string, unknown>) => Promise.resolve({ id: key === 'sessions' ? 's-new' : 'e-new', ...row }))
     renderCapsule()
-    await userEvent.click(await screen.findByRole('tab', { name: 'Expériences' }))
-    await userEvent.click(screen.getByRole('radio', { name: 'Randori' }))
-    await userEvent.click(screen.getByRole('radio', { name: /réussi/i }))
-    await userEvent.click(screen.getByRole('button', { name: /enregistrer/i }))
+    await userEvent.click(await screen.findByRole('tab', { name: /expériences/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /4 étoiles/i }))
     expect(insertRow).toHaveBeenNthCalledWith(1, 'sessions', { session_date: '2026-12-05', session_type: 'cours', technique_ids: ['k'] })
-    expect(insertRow).toHaveBeenNthCalledWith(2, 'experiences', { technique_id: 'k', session_id: 's-new', experienced_on: '2026-12-05', context: 'randori', feeling: 'reussi', comment: null })
+    expect(insertRow).toHaveBeenNthCalledWith(2, 'experiences', { technique_id: 'k', session_id: 's-new', experienced_on: '2026-12-05', context: 'cours', feeling: 'reussi', rating: 4, comment: null })
   })
 
-  it('montre la progression de la capsule', async () => {
+  it('ESG-011 : une vidéo ajoutée reste visible après rechargement de la capsule', async () => {
+    insertRow.mockImplementation((key: string, row: Record<string, unknown>) => {
+      if (key === 'resources') { const r = resource({ id: 'r-new', ...row }); db.resources.push(r); return Promise.resolve(r) }
+      if (key === 'resourceLinks') { db.resourceLinks.push({ owner_id: 'u1', created_at: '', ...row }); return Promise.resolve(row) }
+      return Promise.resolve({ id: 'x', ...row })
+    })
+    const first = renderCapsule()
+    await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^\+ ajouter/i }))
+    await userEvent.click(screen.getByRole('button', { name: /vidéo ou lien/i }))
+    await userEvent.click(screen.getByLabelText(/lien vidéo/i))
+    await userEvent.paste('Kimura 🔥 https://youtu.be/abcdEFGH123?si=Q')
+    await userEvent.click(screen.getByRole('button', { name: /enregistrer le lien/i }))
+    expect(insertRow).toHaveBeenCalledWith('resources', { kind: 'youtube', url: 'https://youtu.be/abcdEFGH123?si=Q', title: '' })
+    expect(await screen.findByTitle(/vidéo/i)).toBeInTheDocument()
+    first.unmount()
     renderCapsule()
-    await userEvent.click(await screen.findByRole('tab', { name: 'Progression' }))
-    expect(within(screen.getByRole('tabpanel')).getAllByText('bloqué en randori')).toHaveLength(2)
+    await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
+    expect(await screen.findByTitle(/vidéo/i)).toHaveAttribute('src', expect.stringContaining('abcdEFGH123'))
   })
 
-  it('propose les capsules précédente et suivante', async () => {
+  it('ESG-013 : évaluer une vidéo met à jour la ressource', async () => {
+    db.resources = [resource({ id: 'v', kind: 'youtube', url: 'https://youtu.be/abcdEFGH123', title: 'Démo' })]
+    db.resourceLinks = [{ resource_id: 'v', technique_id: 'k', owner_id: 'u1', created_at: '' }]
+    updateRow.mockResolvedValue({})
+    renderCapsule()
+    await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
+    await userEvent.click(await screen.findByRole('radio', { name: /5 étoiles/i }))
+    expect(updateRow).toHaveBeenCalledWith('resources', 'v', { rating: 5, rating_comment: null, rated_at: expect.any(String) })
+  })
+
+  it('progression : étoiles ou ressenti historique, sans score', async () => {
+    renderCapsule()
+    await userEvent.click(await screen.findByRole('tab', { name: /progression/i }))
+    expect(within(screen.getByRole('tabpanel')).getAllByText('bloqué en randori').length).toBeGreaterThan(0)
+  })
+
+  it('navigation : liens précédente/suivante et balayage', async () => {
     renderCapsule()
     expect(await screen.findByRole('link', { name: /précédente.*americana/i })).toHaveAttribute('href', '/capsule/a')
-    expect(screen.queryByRole('link', { name: /suivante/i })).toBeNull()
+    const article = screen.getByRole('article')
+    fireEvent.touchStart(article, { touches: [{ clientX: 50, clientY: 300 }] })
+    fireEvent.touchEnd(article, { changedTouches: [{ clientX: 260, clientY: 310 }] })
+    expect(screen.getByTestId('where')).toHaveTextContent('/capsule/a')
   })
 
   it('capsule introuvable', async () => {

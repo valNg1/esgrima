@@ -16,6 +16,7 @@ export const TABLES = {
   resources: 'esg_resources',
   resourceLinks: 'esg_resource_links',
   experiences: 'esg_experiences',
+  weeklyVolume: 'esg_weekly_volume',
 } as const
 
 const BUCKET = 'esgrima'
@@ -105,4 +106,9 @@ export async function signedFileUrl(path: string): Promise<string> {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600)
   fail(error)
   return (data as { signedUrl: string }).signedUrl
+}
+
+export async function saveWeeklyHours(weekStart: string, hours: number): Promise<void> {
+  const { error } = await supabase.from(TABLES.weeklyVolume).upsert({ week_start: weekStart, hours, updated_at: new Date().toISOString() }, { onConflict: 'owner_id,week_start' })
+  fail(error)
 }

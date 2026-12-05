@@ -6,7 +6,9 @@ import { journalStats } from '../lib/journal'
 import { formatDateFr, todayIso } from '../lib/dates'
 import { Link } from 'react-router-dom'
 import type { Experience, GiMode, SessionType, Technique, TrainingSession } from '../types'
-import { contextLabel, feeling } from '../lib/experiences'
+import { contextLabel } from '../lib/experiences'
+import { experienceDisplay } from '../lib/ratings'
+import StarRating from '../components/StarRating'
 import TechniquePicker from '../components/TechniquePicker'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
 
@@ -89,9 +91,11 @@ export default function Journal() {
                   <ul aria-label="Expériences de la séance" className="mt-3 space-y-1 border-t border-sand-dark pt-2">
                     {experiences.rows.filter((e) => e.session_id === s.id).map((e) => (
                       <li key={e.id} className="text-sm">
-                        <span aria-hidden="true" className="mr-1">{feeling(e.feeling).symbol}</span>
-                        <Link to={`/capsule/${e.technique_id}`} className="font-medium text-brand-green underline">{names.get(e.technique_id) ?? 'Technique'}</Link>
-                        <span className="text-stone-500"> · {contextLabel(e.context)} · {feeling(e.feeling).label}</span>
+                        <span className="flex items-center gap-2">
+                          <Link to={`/capsule/${e.technique_id}`} className="font-medium text-brand-green underline">{names.get(e.technique_id) ?? 'Technique'}</Link>
+                          <span className="text-stone-500">· {contextLabel(e.context)}</span>
+                          {(() => { const d = experienceDisplay(e); return d.kind === 'stars' ? <StarRating value={d.stars} readOnly size="sm" label={d.label} /> : <span className="text-stone-500">· {d.symbol} {d.label}</span> })()}
+                        </span>
                         {e.comment && <span className="block text-stone-700">{e.comment}</span>}
                       </li>
                     ))}
