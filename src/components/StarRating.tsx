@@ -1,3 +1,4 @@
+import { haptic } from '../lib/haptics'
 import { useId } from 'react'
 import { STAR_LABELS } from '../lib/ratings'
 
@@ -27,7 +28,7 @@ export default function StarRating({ value, label, size = 'md', readOnly, onChan
     <div role="radiogroup" aria-label={label} className="inline-flex gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
         <label key={n} className="cursor-pointer rounded-full p-0.5 transition active:scale-90 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-blue">
-          <input type="radio" name={name} className="sr-only" checked={value === n} onChange={() => onChange?.(n)} onClick={() => { if (value === n) onChange?.(n) }}
+          <input type="radio" name={name} className="sr-only" checked={value === n} onChange={() => { haptic(); onChange?.(n) }} onClick={() => { if (value === n) onChange?.(n) }}
             aria-label={`${n} étoile${n > 1 ? 's' : ''} — ${STAR_LABELS[n - 1]}`} />
           <Star filled={!!value && n <= value} className={sizes[size]} />
         </label>

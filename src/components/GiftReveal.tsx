@@ -34,7 +34,7 @@ export default function GiftReveal({ gift, onClose, animate = true }: { gift: Gi
           <div className="space-y-4 p-6">
             {gift.is_test && <p className="rounded-lg bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Contenu de test — recette uniquement</p>}
             {embed && <iframe title={gift.title} src={embed} className="aspect-video w-full rounded-xl" allow="encrypted-media; picture-in-picture" allowFullScreen />}
-            <p className="whitespace-pre-line leading-relaxed text-stone-700">{gift.body}</p>
+            <p className="whitespace-pre-line text-[17px] leading-relaxed text-stone-800">{gift.body}</p>
             {gift.media_url && !embed && <a className="block text-brand-green underline" href={gift.media_url} target="_blank" rel="noreferrer">Voir le média</a>}
             {gift.source_label && (gift.source_url
               ? <a className="block text-sm text-stone-500 underline" href={gift.source_url} target="_blank" rel="noreferrer">Source : {gift.source_label}</a>

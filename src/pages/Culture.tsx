@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { GiftItem } from '../types'
 import { listRows, markGiftViewed } from '../lib/api'
-import { categoryMeta, GIFT_CATEGORIES } from '../lib/gifts'
+import { categoryMeta, featureOfTheDay, GIFT_CATEGORIES, interleaveByCategory } from '../lib/gifts'
+import { todayIso } from '../lib/dates'
 import Visual from '../components/Visual'
 import { visualUrl } from '../lib/visuals'
 import { visibleGifts } from '../lib/env'
@@ -32,7 +33,9 @@ export default function Culture() {
   }
 
   const chip = (on: boolean) => `shrink-0 rounded-full px-3.5 py-1.5 text-sm transition ${on ? 'gold font-semibold' : 'border border-line bg-panel text-bone'}`
-  const [feature, ...rest] = visible
+  const feature = filter ? visible[0] ?? null : featureOfTheDay(visible, todayIso())
+  const others = visible.filter((g) => g !== feature)
+  const rest = filter ? others : interleaveByCategory(others)
 
   return (
     <div className="space-y-5">
@@ -40,7 +43,7 @@ export default function Culture() {
         <button type="button" onClick={() => show(feature)} className="block w-full text-left">
           <Visual src={feature.media_url && /\.(jpe?g|png|webp|avif)$/i.test(feature.media_url) ? feature.media_url : visualUrl('culture-cover')} emblem={categoryMeta(feature.category).emoji} className="h-80 rounded-3xl border border-line [&_img]:sepia-[.35]">
             <div className="flex h-full flex-col justify-end p-5">
-              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">{categoryMeta(feature.category).label}</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">{filter ? categoryMeta(feature.category).label : `À la une · ${categoryMeta(feature.category).label}`}</span>
               <span className="mt-1 font-display text-3xl leading-tight text-bone">{feature.title}</span>
               {feature.teaser && <span className="mt-1 text-sm text-stone-700">{feature.teaser}</span>}
               {feature.is_test && <span className="mt-2 self-start rounded bg-amber-200 px-1.5 text-[10px] font-semibold text-amber-900">TEST</span>}

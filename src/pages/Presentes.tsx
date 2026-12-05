@@ -3,6 +3,7 @@ import type { GiftEvent, GiftItem, GiftMark } from '../types'
 import { listRows, openGift, setGiftFavorite } from '../lib/api'
 import { categoryMeta, GIFT_CATEGORIES } from '../lib/gifts'
 import GiftBox from '../components/GiftBox'
+import { haptic } from '../lib/haptics'
 import { Chevron, IconGift } from '../components/Icons'
 import { visibleGifts } from '../lib/env'
 import GiftReveal from '../components/GiftReveal'
@@ -55,6 +56,7 @@ export default function Presentes() {
 
   function start(ev: GiftEvent) {
     setOpening(ev.id)
+    haptic([20, 40, 20])
     setTimeout(() => { setOpening(null); void open(ev) }, 600)
   }
 

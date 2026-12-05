@@ -118,3 +118,19 @@ export function importEventKey(createdIds: string[]): string | null {
   if (!createdIds.length) return null
   return giftEventKey('import', [...createdIds].sort()[0])
 }
+
+export function featureOfTheDay<T>(items: T[], day: string): T | null {
+  if (!items.length) return null
+  let h = 0
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return items[h % items.length]
+}
+
+export function interleaveByCategory<T extends { category: string }>(items: T[]): T[] {
+  const groups = new Map<string, T[]>()
+  for (const it of items) groups.set(it.category, [...(groups.get(it.category) ?? []), it])
+  const lists = [...groups.values()]
+  const out: T[] = []
+  for (let i = 0; out.length < items.length; i++) for (const l of lists) if (l[i]) out.push(l[i])
+  return out
+}
