@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeFighterXp, fighterStatus } from '../fighterXp'
+import { computeFighterXp, fighterStatus, libraryGaps, statusOf } from '../fighterXp'
 import { FIGHTER_STATUSES, XP_RULES } from '../fighterConfig'
 import { session, tech, experience } from '../../test/fixtures'
 
@@ -62,38 +62,59 @@ describe('Fighter XP — règles', () => {
   })
 })
 
-describe('Statuts du Fighting Club', () => {
-  it('six statuts dans l’ordre, seuils XP du PO', () => {
-    expect(FIGHTER_STATUSES.map((s) => [s.name, s.minXp])).toEqual([
-      ['Rookie', 0], ['Practitioner', 100], ['Fighter', 300], ['Warrior', 750], ['Elite Fighter', 1500], ['Mastermind', 3000],
+describe('Statuts — référentiel martial GARRA (heures + techniques + XP)', () => {
+  it('six statuts, repères JJB et seuils du PO', () => {
+    expect(FIGHTER_STATUSES.map((s) => [s.name, s.belt, s.minHours, s.minTechniques, s.minXp])).toEqual([
+      ['Rookie', 'Blanche débutant', 0, 0, 0],
+      ['Practitioner', 'Blanche confirmé', 100, 10, 1200],
+      ['Fighter', 'Bleue', 450, 30, 5100],
+      ['Warrior', 'Violette', 1000, 60, 11200],
+      ['Elite Fighter', 'Marron', 1700, 100, 19000],
+      ['Mastermind', 'Noire', 2500, 150, 28000],
     ])
   })
-  it('statut, prochain statut, progression et XP restants', () => {
-    const s = fighterStatus({ total: 160, training: 100, technical: 60 })
-    expect(s.current.name).toBe('Practitioner')
-    expect(s.next?.name).toBe('Fighter')
-    expect(s.remaining).toBe(140)
-    expect(s.progress).toBeCloseTo(0.3)
+  it('les trois conditions sont exigées conjointement', () => {
+    expect(fighterStatus({ hours: 100, techniques: 10, xp: 1200 }).current.name).toBe('Practitioner')
+    expect(fighterStatus({ hours: 300, techniques: 9, xp: 3180 }).current.name).toBe('Rookie')
+    expect(fighterStatus({ hours: 99.9, techniques: 40, xp: 1900 }).current.name).toBe('Rookie')
+    expect(fighterStatus({ hours: 100, techniques: 10, xp: 1199 }).current.name).toBe('Rookie')
+    expect(fighterStatus({ hours: 2600, techniques: 39, xp: 26780 }).current.name).toBe('Fighter')
   })
-  it('les statuts supérieurs exigent les deux dimensions : entraînement ET bagage technique', () => {
-    const onlyMats = fighterStatus({ total: 900, training: 900, technical: 0 })
-    expect(onlyMats.current.name).toBe('Practitioner')
-    expect(onlyMats.blockedBy).toEqual(expect.objectContaining({ status: 'Fighter', dimension: 'technical' }))
-    const onlyTech = fighterStatus({ total: 900, training: 0, technical: 900 })
-    expect(onlyTech.current.name).toBe('Practitioner')
-    expect(onlyTech.blockedBy?.dimension).toBe('training')
-    expect(fighterStatus({ total: 900, training: 450, technical: 450 }).current.name).toBe('Warrior')
+  it('conditions restantes détaillées, progression < 100 % tant qu’une condition manque', () => {
+    const s = fighterStatus({ hours: 150, techniques: 9, xp: 1680 })
+    expect(s.current.name).toBe('Rookie')
+    expect(s.next?.name).toBe('Practitioner')
+    const byKey = Object.fromEntries(s.conditions.map((c) => [c.key, c]))
+    expect(byKey.hours).toMatchObject({ met: true, remaining: 0 })
+    expect(byKey.techniques).toMatchObject({ met: false, remaining: 1, target: 10 })
+    expect(byKey.xp).toMatchObject({ met: true })
+    expect(s.missing.map((c) => c.key)).toEqual(['techniques'])
+    expect(s.progress).toBeLessThan(1)
+    expect(s.progress).toBeCloseTo(0.9)
   })
-  it('XP restants = le plus grand écart entre total et dimension manquante', () => {
-    const s = fighterStatus({ total: 320, training: 300, technical: 20 })
+  it('progression relative au statut courant', () => {
+    const s = fighterStatus({ hours: 275, techniques: 20, xp: 3150 })
     expect(s.current.name).toBe('Practitioner')
-    expect(s.next?.name).toBe('Fighter')
-    expect(s.remaining).toBe(s.next!.minTechnical - 20)
+    expect(s.progress).toBeCloseTo(Math.min((275 - 100) / 350, (20 - 10) / 20, (3150 - 1200) / 3900))
   })
   it('Mastermind : plus de prochain statut', () => {
-    const s = fighterStatus({ total: 5000, training: 2500, technical: 2500 })
+    const s = fighterStatus({ hours: 2600, techniques: 160, xp: 30000 })
     expect(s.current.name).toBe('Mastermind')
     expect(s.next).toBeNull()
     expect(s.progress).toBe(1)
+    expect(s.missing).toEqual([])
+  })
+  it('statusOf : heures personnelles, techniques distinctes pratiquées et XP réels', () => {
+    const sessions = Array.from({ length: 70 }, (_, i) => session({ id: `s${i}`, owner_id: ME, session_date: '2026-11-01', duration_min: 90 }))
+    const experiences = lib.map((t, i) => experience({ id: `e${i}`, owner_id: ME, technique_id: t.id, experienced_on: '2026-11-02' }))
+    const xp = computeFighterXp({ sessions, experiences, techniques: lib, me: ME, today })
+    const s = statusOf(xp)
+    expect(s.conditions.find((c) => c.key === 'hours')!.value).toBe(105)
+    expect(s.conditions.find((c) => c.key === 'techniques')!.value).toBe(3)
+    expect(s.current.name).toBe('Rookie')
+  })
+  it('capacité de la bibliothèque : statuts inatteignables documentés, exigences inchangées', () => {
+    expect(libraryGaps(39).map((g) => [g.status, g.missing])).toEqual([['Warrior', 21], ['Elite Fighter', 61], ['Mastermind', 111]])
+    expect(libraryGaps(200)).toEqual([])
   })
 })

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, experience, session, giftEvent, gift } from '../../test/fixtures'
@@ -8,16 +9,16 @@ import type { Role } from '../../types'
 let db: Record<string, unknown[]> = {}
 function seed() {
   db = {
-    techniques: [tech({ id: 'k', name: 'Kimura', owner_id: 'prof' }), tech({ id: 't', name: 'Triangle', owner_id: 'prof' })],
+    techniques: [tech({ id: 'k', name: 'Kimura', owner_id: 'prof' }), tech({ id: 't', name: 'Triangle', owner_id: 'prof' }), tech({ id: 'o', name: 'Omoplata', owner_id: 'prof', created_at: '2026-11-20T00:00:00Z' })],
     experiences: [
-      experience({ id: '1', technique_id: 'k', rating: 5, comment: 'verbatim secret' }),
-      experience({ id: '2', technique_id: 't', rating: 2, comment: 'angle trop fermé' }),
+      experience({ id: '1', technique_id: 'k', rating: 5, comment: 'verbatim secret', experienced_on: '2026-11-10' }),
+      experience({ id: '2', technique_id: 't', rating: 2, comment: 'angle trop fermé', experienced_on: '2026-12-02' }),
       experience({ id: '3', technique_id: 'k', rating: 5, owner_id: 'autre' }),
     ],
     sessions: [
-      session({ id: 's1', session_date: '2026-12-01', duration_min: 300, rating: null }),
-      session({ id: 's2', session_date: '2026-11-25', duration_min: 180, rating: 4 }),
-      session({ id: 'x', session_date: '2026-12-02', duration_min: 900, owner_id: 'autre', rating: null }),
+      session({ id: 's1', session_date: '2026-12-01', duration_min: 120 }),
+      session({ id: 's2', session_date: '2026-11-25', duration_min: 60 }),
+      session({ id: 'x', session_date: '2026-12-02', duration_min: 900, owner_id: 'autre' }),
     ],
     weeklyVolume: [{ owner_id: 'prof', week_start: '2026-11-30', hours: 12, updated_at: '' }],
     giftEvents: [giftEvent({ id: 'g', gift_id: 'c1' })],
@@ -34,78 +35,77 @@ function renderDash(role: Role = 'eleve') {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role, display_name: 'Val' }, refresh: async () => {} }
   return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
 }
+beforeEach(() => { localStorage.clear(); seed() })
 
-describe('Accueil — Fighter Identity', () => {
-  it('ordre strict : identité du Fighter, accomplissements, à toi de jouer, vie du club', async () => {
+describe('Accueil GARRA — expérience de motivation', () => {
+  it('ordre strict : 01 Minha Jornada, 02 Garra, 03 Conquistas, 04 Bora treinar!', async () => {
     const { container } = renderDash()
-    await screen.findByRole('region', { name: /fighter identity/i })
-    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['identite', 'accomplissements', 'a-toi-de-jouer', 'vie-du-club'])
+    await screen.findByRole('region', { name: /minha jornada/i })
+    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['jornada', 'garra', 'conquistas', 'bora-treinar'])
   })
-
-  it('bloc 1 : identité, médaillon, statut, total XP, prochain statut, progression et XP restants', async () => {
+  it('01 : statut, médaillon, XP réels, prochain statut, conditions restantes, lien pédagogique', async () => {
     renderDash()
-    const id = await screen.findByRole('region', { name: /fighter identity/i })
-    expect(id).toHaveTextContent('Val')
-    expect(within(id).getByRole('img', { name: /médaillon practitioner/i })).toBeInTheDocument()
-    expect(within(id).getByRole('heading', { name: 'Practitioner' })).toBeInTheDocument()
-    expect(id).toHaveTextContent(/120\s*XP/)
-    expect(id).toHaveTextContent(/Fighter/)
-    expect(within(id).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '10')
-    expect(id).toHaveTextContent(/180\s*XP/)
+    const box = await screen.findByRole('region', { name: /minha jornada/i })
+    expect(within(box).getByRole('img', { name: /médaillon rookie/i })).toBeInTheDocument()
+    expect(within(box).getByRole('heading', { name: 'Rookie' })).toBeInTheDocument()
+    // 3 h = 30 XP ; 2 techniques = 40 XP ; 0 consolidation
+    expect(box).toHaveTextContent('70 XP')
+    expect(box).toHaveTextContent(/Prochain statut\s*:\s*Practitioner/)
+    expect(within(box).getByText(/3 \/ 100 h/)).toBeInTheDocument()
+    expect(within(box).getByText(/2 \/ 10/)).toBeInTheDocument()
+    expect(within(box).getByRole('link', { name: /comprendre ma progression/i })).toHaveAttribute('href', '/progression')
+    expect(within(box).getByRole('progressbar', { name: /practitioner/i })).toHaveAttribute('aria-valuenow', '3')
   })
-
-  it('heures collectives du club jamais comptées dans mes XP', async () => {
+  it('02 : Garra hebdomadaire, score, accompli et effort restant', async () => {
     renderDash()
-    const id = await screen.findByRole('region', { name: /fighter identity/i })
-    expect(id).not.toHaveTextContent(/240\s*XP/)
+    const box = await screen.findByRole('region', { name: /garra/i })
+    // 1 séance /2, 1 nouvelle technique (Triangle) /1, 0 consolidation /1 → 50 %
+    expect(within(box).getByRole('meter', { name: /garra de la semaine/i })).toHaveAttribute('aria-valuenow', '50')
+    expect(box).toHaveTextContent('1/2')
+    expect(box).toHaveTextContent(/Encore 1 entraînement et 1 consolidation/)
   })
-
-  it('bloc 2 : temps sur le tatami et capsules complétées, avec leurs XP et les détails accessibles', async () => {
+  it('02 : semaine de repos sans culpabilité, réglage des objectifs', async () => {
     renderDash()
-    const b = await screen.findByRole('region', { name: /mes accomplissements/i })
-    const mats = within(b).getByRole('link', { name: /tatami/i })
-    expect(mats).toHaveAttribute('href', '/intensite')
-    expect(mats).toHaveTextContent('8 h')
-    expect(mats).toHaveTextContent(/80\s*XP/)
-    const caps = within(b).getByRole('link', { name: /capsules/i })
-    expect(caps).toHaveAttribute('href', '/bagage')
-    expect(caps).toHaveTextContent('2')
-    expect(caps).toHaveTextContent(/40\s*XP/)
-    expect(b.querySelectorAll('svg[data-chart]')).toHaveLength(0)
+    const box = await screen.findByRole('region', { name: /garra/i })
+    await userEvent.click(within(box).getByRole('button', { name: /ajuster/i }))
+    await userEvent.click(within(box).getByRole('button', { name: /retirer un entraînement/i }))
+    expect(within(box).getByRole('meter', { name: /garra de la semaine/i })).toHaveAttribute('aria-valuenow', '67')
+    await userEvent.click(within(box).getByRole('checkbox', { name: /semaine de repos/i }))
+    expect(within(box).queryByRole('meter')).toBeNull()
+    expect(box).toHaveTextContent(/repos/i)
   })
-
-  it('bloc 3 : au plus 3 actions cliquables, chacune avec son bénéfice et ses XP', async () => {
+  it('03 : prochaine distinction et accès à la collection', async () => {
     renderDash()
-    const play = await screen.findByRole('region', { name: /à toi de jouer/i })
-    const links = within(play).getAllByRole('link')
+    const box = await screen.findByRole('region', { name: /conquistas/i })
+    expect(within(box).getByRole('link', { name: /voir la collection/i })).toHaveAttribute('href', '/conquistas')
+    expect(box).toHaveTextContent(/Casca Grossa/)
+    expect(box).toHaveTextContent(/La ténacité/)
+  })
+  it('04 : trois missions maximum, cliquables, avec bénéfice', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /bora treinar/i })
+    const links = within(box).getAllByRole('link')
     expect(links.length).toBeGreaterThan(0)
     expect(links.length).toBeLessThanOrEqual(3)
-    for (const l of links) expect(l).toHaveTextContent(/\+\d+ XP/)
+    for (const l of links) expect(l.textContent).toMatch(/XP|Garra|Conquista|Statut/)
   })
-
-  it('bloc 4 : vie du club en accès secondaire (planning, Culture JJB, Presentes)', async () => {
+  it('anciens indicateurs absents de l’accueil (intensité, collectif, bagage, évaluations, vie du club)', async () => {
     renderDash()
-    const club = await screen.findByRole('region', { name: /vie du fighting club/i })
-    expect(within(club).getByRole('link', { name: /planning/i })).toHaveAttribute('href', '/planning')
-    expect(within(club).getByRole('link', { name: /culture jjb/i })).toHaveAttribute('href', '/culture')
-    expect(within(club).getByRole('link', { name: /presentes/i })).toHaveTextContent(/1 cadeau/)
-  })
-
-  it('aucun verbatim ni classement entre membres', async () => {
-    renderDash('admin')
-    await screen.findByRole('region', { name: /fighter identity/i })
+    await screen.findByRole('region', { name: /minha jornada/i })
+    expect(screen.queryByText(/Temps sur le tatami|Capsules complétées|Volume collectif|Mes évaluations|Vie du Fighting Club|Planning du club/i)).toBeNull()
+    expect(screen.queryByText('12 h')).toBeNull()
     expect(screen.queryByText(/verbatim secret|angle trop fermé/)).toBeNull()
-    expect(screen.queryByText(/classement/i)).toBeNull()
   })
-
-  it('nouveau membre sans historique : Rookie, 0 XP, et des actions pour démarrer', async () => {
-    db = { techniques: [tech({ id: 'k', name: 'Kimura', owner_id: 'prof' })], experiences: [], sessions: [], weeklyVolume: [], giftEvents: [], giftCatalog: [] }
+  it('isolation : les 15 h d’un autre membre ne comptent pas', async () => {
+    renderDash('admin')
+    const box = await screen.findByRole('region', { name: /minha jornada/i })
+    expect(box).toHaveTextContent('70 XP')
+  })
+  it('membre sans historique : Rookie, 0 XP, rien d’imposé', async () => {
+    db = { ...db, sessions: [], experiences: [] }
     renderDash()
-    const id = await screen.findByRole('region', { name: /fighter identity/i })
-    expect(within(id).getByRole('heading', { name: 'Rookie' })).toBeInTheDocument()
-    expect(id).toHaveTextContent(/0\s*XP/)
-    const play = screen.getByRole('region', { name: /à toi de jouer/i })
-    expect(within(play).getByRole('link', { name: /kimura/i })).toHaveAttribute('href', '/capsule/k?onglet=experiences')
-    seed()
+    const box = await screen.findByRole('region', { name: /minha jornada/i })
+    expect(box).toHaveTextContent('0 XP')
+    expect(within(await screen.findByRole('region', { name: /garra/i })).getByRole('meter', { name: /garra/i })).toHaveAttribute('aria-valuenow', '0')
   })
 })

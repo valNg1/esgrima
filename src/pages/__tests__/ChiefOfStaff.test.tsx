@@ -52,3 +52,17 @@ describe('Chief of Staff — priorités de l’élève', () => {
     expect(screen.queryByText(/note.* à valider/i)).toBeNull()
   })
 })
+
+describe('Sprint GARRA — Chief of Staff moteur de motivation', () => {
+  it('3 missions maximum, calculées sur les données de l’élève, avec bénéfice', async () => {
+    localStorage.clear()
+    as('eleve', 'me')
+    const box = (await screen.findByRole('heading', { name: /bora treinar/i })).closest('section')!
+    const links = await within(box).findAllByRole('link')
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.length).toBeLessThanOrEqual(3)
+    expect(box).toHaveTextContent(/Consolide Kimura/)
+    expect(box).toHaveTextContent(/\+10 XP/)
+    expect(box).not.toHaveTextContent(/Ma technique d’un autre/)
+  })
+})

@@ -14,13 +14,13 @@ export interface Section {
 }
 
 export const SECTIONS: Section[] = [
-  { label: 'Accueil', icon: '⌂', to: '/', match: ['/', '/planning', '/intensite', '/bagage'], links: [{ to: '/', label: 'Accueil' }] },
+  { label: 'Accueil', icon: '⌂', to: '/', match: ['/', '/intensite', '/bagage', '/progression', '/conquistas'], links: [{ to: '/', label: 'Accueil' }] },
   { label: 'Techniques', icon: '▦', to: '/bibliotheque', match: ['/bibliotheque', '/capsule', '/enchainements', '/correspondances', '/referentiel'],
     links: [{ to: '/bibliotheque', label: 'Capsules' }, { to: '/enchainements', label: 'Enchaînements' }, { to: '/correspondances', label: 'Correspondances' }, { to: '/referentiel', label: 'Référentiel' }] },
   { label: 'Mon parcours', icon: '✎', to: '/journal', match: ['/journal', '/chief-of-staff', '/ressources', '/saison'],
     links: [{ to: '/journal', label: 'Séances' }, { to: '/chief-of-staff', label: 'À réviser' }, { to: '/ressources', label: 'Mes ressources' }, { to: '/saison', label: 'Saison' }] },
-  { label: 'Découvrir', icon: '✦', to: '/culture', match: ['/culture', '/presentes'],
-    links: [{ to: '/culture', label: 'Culture JJB' }, { to: '/presentes', label: 'Presentes' }] },
+  { label: 'Découvrir', icon: '✦', to: '/culture', match: ['/culture', '/presentes', '/planning'],
+    links: [{ to: '/culture', label: 'Culture JJB' }, { to: '/presentes', label: 'Presentes' }, { to: '/planning', label: 'Planning' }] },
 ]
 
 export function sectionFor(path: string): Section | null {

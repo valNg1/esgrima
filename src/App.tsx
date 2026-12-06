@@ -21,6 +21,8 @@ import Capsule from './pages/Capsule'
 import Resources from './pages/Resources'
 import IntensityPage from './pages/IntensityPage'
 import BaggagePage from './pages/BaggagePage'
+import ProgressionPage from './pages/ProgressionPage'
+import ConquistasPage from './pages/ConquistasPage'
 
 export default function App() {
   return (
@@ -32,6 +34,8 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="intensite" element={<IntensityPage />} />
             <Route path="bagage" element={<BaggagePage />} />
+            <Route path="progression" element={<ProgressionPage />} />
+            <Route path="conquistas" element={<ConquistasPage />} />
             <Route path="chief-of-staff" element={<ChiefOfStaff />} />
             <Route path="bibliotheque" element={<Library />} />
             <Route path="capsule/:id" element={<Capsule />} />

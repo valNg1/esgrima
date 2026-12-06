@@ -13,6 +13,8 @@ import { Badge, Card, CardTitle, Empty, ErrorText } from '../components/ui'
 import Visual from '../components/Visual'
 import { Chevron } from '../components/Icons'
 import { familyVisual } from '../lib/visuals'
+import { useProgression } from '../hooks/useProgression'
+import MissionList from '../components/MissionList'
 
 export default function ChiefOfStaff() {
   const { member } = useSession()
@@ -27,6 +29,7 @@ export default function ChiefOfStaff() {
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const progression = useProgression()
   if (!member) return null
   const mine = <T extends { owner_id: string }>(r: T[]) => r.filter((x) => x.owner_id === member.user_id)
   const myActions = mine(actions.rows)
@@ -48,6 +51,11 @@ export default function ChiefOfStaff() {
   return (
     <>
       <ErrorText error={error} />
+      <section aria-labelledby="missions-title" className="mb-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Chief of Staff · moteur de motivation</p>
+        <h2 id="missions-title" className="font-fight mb-3 text-3xl text-bone sm:text-4xl">Bora treinar!</h2>
+        <MissionList missions={progression.missions} />
+      </section>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="space-y-2 lg:row-span-2">
           <div className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4">

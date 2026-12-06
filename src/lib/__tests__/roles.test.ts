@@ -46,7 +46,7 @@ describe('DEC-017 — navigation à 4 entrées', () => {
     expect(sectionFor('/ressources')?.label).toBe('Mon parcours')
     expect(sectionFor('/chief-of-staff')?.label).toBe('Mon parcours')
     expect(sectionFor('/presentes')?.label).toBe('Découvrir')
-    expect(sectionFor('/planning')?.label).toBe('Accueil')
+    expect(sectionFor('/planning')?.label).toBe('Découvrir')
     expect(sectionFor('/admin')).toBeNull()
   })
 })
@@ -56,5 +56,16 @@ describe('Sprint UX — vues détaillées rattachées à l’Accueil', () => {
     expect(sectionFor('/intensite')?.label).toBe('Accueil')
     expect(sectionFor('/bagage')?.label).toBe('Accueil')
     expect(SECTIONS).toHaveLength(4)
+  })
+})
+
+describe('Sprint GARRA — navigation', () => {
+  it('pages de progression rattachées à l’Accueil, toujours 4 entrées', () => {
+    expect(sectionFor('/progression')?.label).toBe('Accueil')
+    expect(sectionFor('/conquistas')?.label).toBe('Accueil')
+    expect(SECTIONS).toHaveLength(4)
+  })
+  it('vie du club en navigation secondaire : Culture JJB, Presentes, Planning', () => {
+    expect(SECTIONS[3].links.map((l) => l.to)).toEqual(['/culture', '/presentes', '/planning'])
   })
 })

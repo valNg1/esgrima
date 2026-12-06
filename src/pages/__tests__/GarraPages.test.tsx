@@ -1,0 +1,66 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { SessionContext, type SessionState } from '../../lib/session'
+import { tech, experience, session } from '../../test/fixtures'
+
+const db: Record<string, unknown[]> = {
+  techniques: Array.from({ length: 39 }, (_, i) => tech({ id: `t${i}`, name: `Tech ${i}`, owner_id: 'prof' })),
+  experiences: Array.from({ length: 10 }, (_, i) => experience({ id: `e${i}`, technique_id: 't0', experienced_on: `2026-11-${String(1 + i).padStart(2, '0')}` })),
+  sessions: [session({ id: 's1', session_date: '2026-09-01' }), session({ id: 's2', session_date: '2026-10-15' }), session({ id: 'x', session_date: '2026-11-01', owner_id: 'autre' })],
+}
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []) }))
+vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-06' }))
+
+import ProgressionPage from '../ProgressionPage'
+import ConquistasPage from '../ConquistasPage'
+
+function renderAs(ui: React.ReactNode) {
+  const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'Val' }, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter>{ui}</MemoryRouter></SessionContext.Provider>)
+}
+
+describe('Comprendre ma progression', () => {
+  it('le parcours complet de Rookie à Mastermind avec repères JJB et trois conditions', async () => {
+    renderAs(<ProgressionPage />)
+    const path = await screen.findByRole('list', { name: /parcours martial/i })
+    const items = within(path).getAllByRole('listitem')
+    expect(items).toHaveLength(6)
+    expect(items[0]).toHaveTextContent('Rookie')
+    expect(items[5]).toHaveTextContent('Mastermind')
+    expect(items[2]).toHaveTextContent(/Bleue/)
+    expect(items[2]).toHaveTextContent(/450 h/)
+    expect(items[2]).toHaveTextContent(/30 techniques/)
+    expect(items[2]).toHaveTextContent(/5 100 XP/)
+  })
+  it('explique XP, Garra, Conquistas, Chief of Staff, hypothèse horaire, absence de grade officiel', async () => {
+    renderAs(<ProgressionPage />)
+    await screen.findByRole('list', { name: /parcours martial/i })
+    for (const h of [/philosophie/i, /comment gagner des xp/i, /xp, garra et conquistas/i, /chief of staff/i, /volumes horaires/i]) expect(screen.getByRole('heading', { name: h })).toBeInTheDocument()
+    expect(screen.getByText(/3 entraînements de 1 h 30/)).toBeInTheDocument()
+    expect(screen.getAllByText(/aucun grade officiel/i).length).toBeGreaterThan(0)
+    expect(screen.getByText(/professeur reste seul responsable/i)).toBeInTheDocument()
+  })
+  it('écart de bibliothèque documenté honnêtement (39 capsules)', async () => {
+    renderAs(<ProgressionPage />)
+    expect(await screen.findByText(/39 techniques disponibles/i)).toBeInTheDocument()
+    expect(screen.getByText(/Warrior, Elite Fighter et Mastermind/)).toBeInTheDocument()
+  })
+})
+
+describe('Collection des Conquistas', () => {
+  it('six distinctions, nom portugais et explication française, états réels', async () => {
+    renderAs(<ConquistasPage />)
+    const list = await screen.findByRole('list', { name: /collection/i })
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(6)
+    const esp = items.find((li) => li.textContent?.includes('Especialista'))!
+    expect(esp).toHaveTextContent(/La spécialisation/)
+    expect(esp).toHaveTextContent(/Débloquée le 10 nov\. 2026/)
+    const volta = items.find((li) => li.textContent?.includes('A Volta'))!
+    expect(volta).toHaveTextContent(/Débloquée le 15 oct\. 2026/)
+    const cem = items.find((li) => li.textContent?.includes('Cem Horas'))!
+    expect(cem).toHaveTextContent(/3 \/ 100 heures/)
+    expect(screen.getByText(/2 \/ 6 débloquées/)).toBeInTheDocument()
+  })
+})

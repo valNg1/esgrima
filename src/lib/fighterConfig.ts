@@ -1,35 +1,63 @@
-// ESGRIMA — Fighter XP & statuts du Fighting Club (Sprint Fighter Identity).
-// Configuration centralisée, à valider par le PO. Statuts propres à ESGRIMA : indépendants des grades officiels de JJB,
-// ils ne certifient aucune maîtrise et ne servent pas à classer les membres entre eux.
+// ESGRIMA — Référentiel de progression martiale (Sprint GARRA, 06/12/2026).
+// Fichier UNIQUE de configuration : statuts, barème XP, Garra, Conquistas.
+// Repères pédagogiques propres à ESGRIMA : ce ne sont PAS des équivalences officielles de grades.
+// Le professeur reste seul responsable de l'attribution des ceintures. Aucun classement entre membres.
 
-/** Barème XP (ordre de mission DT). */
+/** Barème XP (inchangé depuis Fighter Identity). */
 export const XP_RULES = {
   /** 1 heure d'entraînement personnel renseignée dans le Journal. */
   perHour: 10,
-  /** Capsule technique pratiquée et évaluée par le membre (une seule fois par capsule). */
+  /** Première pratique d'une technique (une seule fois par technique). */
   perCapsule: 20,
-  /** Technique reconsolidée lors d'une nouvelle date de pratique (une fois par date et par capsule). */
+  /** Consolidation : pratique d'une technique déjà pratiquée, à une nouvelle date. */
   perConsolidation: 10,
 } as const
+
+/** Hypothèse de référence du PO : 3 entraînements de 1 h 30 par semaine, 45 semaines par an. */
+export const PRACTICE_ASSUMPTION = { sessionsPerWeek: 3, hoursPerSession: 1.5, weeksPerYear: 45 } as const
+export const HOURS_PER_YEAR = PRACTICE_ASSUMPTION.sessionsPerWeek * PRACTICE_ASSUMPTION.hoursPerSession * PRACTICE_ASSUMPTION.weeksPerYear // 202,5 h
 
 export interface FighterStatus {
   id: string
   name: string
-  /** Seuil de XP total (ordre de mission). */
+  /** Repère JJB indicatif (pédagogique, non officiel). */
+  belt: string
+  minHours: number
+  minTechniques: number
   minXp: number
-  /** Seuils complémentaires proposés : XP d'entraînement (heures) et XP techniques (capsules + consolidations). */
-  minTraining: number
-  minTechnical: number
-  /** Médaillon réutilisé depuis les avatars ESGRIMA. */
   avatar: 'rookie' | 'practitioner' | 'fighter' | 'warrior' | 'gladiator' | 'mastermind'
   tagline: string
 }
 
+/** Les trois conditions sont exigées conjointement pour débloquer un statut. */
 export const FIGHTER_STATUSES: FighterStatus[] = [
-  { id: 'rookie', name: 'Rookie', minXp: 0, minTraining: 0, minTechnical: 0, avatar: 'rookie', tagline: 'Bienvenue sur le tatami. Chaque séance compte.' },
-  { id: 'practitioner', name: 'Practitioner', minXp: 100, minTraining: 0, minTechnical: 0, avatar: 'practitioner', tagline: 'L’habitude s’installe. Tu fais partie du club.' },
-  { id: 'fighter', name: 'Fighter', minXp: 300, minTraining: 100, minTechnical: 60, avatar: 'fighter', tagline: 'Présent sur le tatami, curieux de technique.' },
-  { id: 'warrior', name: 'Warrior', minXp: 750, minTraining: 250, minTechnical: 200, avatar: 'warrior', tagline: 'Volume solide et bagage qui s’étoffe.' },
-  { id: 'elite', name: 'Elite Fighter', minXp: 1500, minTraining: 500, minTechnical: 450, avatar: 'gladiator', tagline: 'Un pilier du club, à l’entraînement comme en technique.' },
-  { id: 'mastermind', name: 'Mastermind', minXp: 3000, minTraining: 1000, minTechnical: 900, avatar: 'mastermind', tagline: 'Des centaines d’heures et un jeu construit capsule après capsule.' },
+  { id: 'rookie', name: 'Rookie', belt: 'Blanche débutant', minHours: 0, minTechniques: 0, minXp: 0, avatar: 'rookie', tagline: 'Bienvenue sur le tatami. Chaque entraînement compte.' },
+  { id: 'practitioner', name: 'Practitioner', belt: 'Blanche confirmé', minHours: 100, minTechniques: 10, minXp: 1200, avatar: 'practitioner', tagline: 'L’habitude est là. Tu fais partie du Fighting Club.' },
+  { id: 'fighter', name: 'Fighter', belt: 'Bleue', minHours: 450, minTechniques: 30, minXp: 5100, avatar: 'fighter', tagline: 'Un jeu qui se construit, des rounds qui s’enchaînent.' },
+  { id: 'warrior', name: 'Warrior', belt: 'Violette', minHours: 1000, minTechniques: 60, minXp: 11200, avatar: 'warrior', tagline: 'Des années de tatami et un répertoire qui s’affirme.' },
+  { id: 'elite', name: 'Elite Fighter', belt: 'Marron', minHours: 1700, minTechniques: 100, minXp: 19000, avatar: 'gladiator', tagline: 'Un pilier du club, au service du jeu de tous.' },
+  { id: 'mastermind', name: 'Mastermind', belt: 'Noire', minHours: 2500, minTechniques: 150, minXp: 28000, avatar: 'mastermind', tagline: 'Une vie de tatami. Le jeu devient un art.' },
 ]
+
+/** Garra : challenge hebdomadaire. Objectif initial du PO ; ajustable par chaque membre. */
+export interface GarraGoals { sessions: number; newTechniques: number; consolidations: number }
+export const GARRA_DEFAULT_GOALS: GarraGoals = { sessions: 2, newTechniques: 1, consolidations: 1 }
+export const GARRA_LIMITS: Record<keyof GarraGoals, { min: number; max: number; label: string; one: string; many: string }> = {
+  sessions: { min: 0, max: 7, label: 'Entraînements', one: 'entraînement', many: 'entraînements' },
+  newTechniques: { min: 0, max: 5, label: 'Nouvelles techniques', one: 'nouvelle technique', many: 'nouvelles techniques' },
+  consolidations: { min: 0, max: 5, label: 'Consolidations', one: 'consolidation', many: 'consolidations' },
+}
+
+/** Conquistas : distinctions (sans bonus XP dans cette version). */
+export type ConquistaId = 'casca-grossa' | 'cem-horas' | 'arsenal' | 'especialista' | 'a-volta' | 'centuriao'
+export interface ConquistaDef { id: ConquistaId; name: string; meaning: string; condition: string; target: number; unit: string }
+export const CONQUISTAS: ConquistaDef[] = [
+  { id: 'casca-grossa', name: 'Casca Grossa', meaning: 'La ténacité', condition: '4 semaines consécutives avec au moins un entraînement', target: 4, unit: 'semaines' },
+  { id: 'cem-horas', name: 'Cem Horas', meaning: 'Les cent heures', condition: '100 heures d’entraînement personnel cumulées', target: 100, unit: 'heures' },
+  { id: 'arsenal', name: 'Arsenal', meaning: 'La diversité technique', condition: '25 techniques distinctes pratiquées', target: 25, unit: 'techniques' },
+  { id: 'especialista', name: 'Especialista', meaning: 'La spécialisation', condition: '10 dates de pratique d’une même technique', target: 10, unit: 'dates' },
+  { id: 'a-volta', name: 'A Volta', meaning: 'Le retour', condition: 'Reprendre l’entraînement après au moins 30 jours d’interruption', target: 1, unit: 'reprise' },
+  { id: 'centuriao', name: 'Centurião', meaning: 'L’expérience', condition: '100 séances réalisées', target: 100, unit: 'séances' },
+]
+/** Nombre minimal de jours SANS séance pour qu'une reprise compte comme « A Volta ». */
+export const A_VOLTA_GAP_DAYS = 30

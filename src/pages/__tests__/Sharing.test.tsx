@@ -62,8 +62,11 @@ describe('DEC-015 — heures collectives', () => {
 
 describe('DEC-016 — bibliothèque partagée', () => {
   it('élève : les capsules du professeur sur l’accueil et dans le calendrier, jamais celles d’un autre élève', async () => {
+    // Sprint GARRA : l'accueil propose des missions sur la bibliothèque partagée, jamais sur la capsule d'un autre élève.
     as('eleve', ELEVE, <Dashboard />)
-    expect(await screen.findByRole('link', { name: /capsules complétées/i })).toHaveTextContent('/ 2')
+    const box = await screen.findByRole('region', { name: /bora treinar/i })
+    expect(within(box).getAllByRole('link').some((l) => /\/capsule\/(k|t)\b/.test(l.getAttribute('href') ?? ''))).toBe(true)
+    expect(box).not.toHaveTextContent(/autre élève/)
   })
   it('élève : calendrier des capsules partagées', async () => {
     as('eleve', ELEVE, <Library />, '/bibliotheque')
@@ -102,7 +105,7 @@ describe('DEC-017 — raccourci révision sur l’accueil', () => {
   it('élève : raccourci contextuel vers sa révision', async () => {
     db.experiences = [experience({ id: 'me1', technique_id: 'k', owner_id: ELEVE, rating: 2, experienced_on: '2026-12-01' })]
     as('eleve', ELEVE, <Dashboard />)
-    const card = await screen.findByRole('link', { name: /consolider kimura/i })
+    const card = await screen.findByRole('link', { name: /consolide kimura/i })
     expect(card).toHaveAttribute('href', '/capsule/k?onglet=experiences')
     expect(card).toHaveTextContent(/\+10 XP/)
   })
@@ -112,9 +115,13 @@ describe('DEC-017 — raccourci révision sur l’accueil', () => {
   })
 })
 
-describe('Planning du club depuis l’accueil', () => {
-  it('accès « Planning du club » sur l’accueil, élève comme admin', async () => {
+describe('Planning du club', () => {
+  // Sprint GARRA : la vie du club (Planning, Culture JJB, Presentes) passe en navigation secondaire « Découvrir ».
+  it('accessible par la navigation secondaire, plus sur l’accueil', async () => {
+    const { SECTIONS } = await import('../../lib/roles')
+    expect(SECTIONS.find((x) => x.label === 'Découvrir')!.links.some((l) => l.to === '/planning')).toBe(true)
     as('eleve', ELEVE, <Dashboard />)
-    expect(await screen.findByRole('link', { name: /planning du club/i })).toHaveAttribute('href', '/planning')
+    await screen.findByRole('region', { name: /minha jornada/i })
+    expect(screen.queryByRole('link', { name: /planning du club/i })).toBeNull()
   })
 })

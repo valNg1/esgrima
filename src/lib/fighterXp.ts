@@ -45,42 +45,54 @@ export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: 
   }
 }
 
+export type ConditionKey = 'hours' | 'techniques' | 'xp'
+
+export interface StatusCondition {
+  key: ConditionKey
+  label: string
+  value: number
+  target: number
+  remaining: number
+  met: boolean
+}
+
 export interface StatusProgress {
   current: FighterStatus
   next: FighterStatus | null
-  /** XP minimum restant à acquérir pour le prochain statut (total ou dimension manquante). */
-  remaining: number
+  /** 0..1 — minimum des trois conditions : n'atteint 1 que si TOUTES sont remplies. */
   progress: number
-  needs: { total: number; training: number; technical: number }
-  blockedBy: { status: string; dimension: 'training' | 'technical'; missing: number } | null
+  conditions: StatusCondition[]
+  missing: StatusCondition[]
 }
 
-const reaches = (s: FighterStatus, x: { total: number; training: number; technical: number }) =>
-  x.total >= s.minXp && x.training >= s.minTraining && x.technical >= s.minTechnical
+export interface Measures { hours: number; techniques: number; xp: number }
 
-export function fighterStatus(x: { total: number; training: number; technical: number }, statuses: FighterStatus[] = FIGHTER_STATUSES): StatusProgress {
+const round1 = (n: number) => Math.round(n * 10) / 10
+const reaches = (s: FighterStatus, m: Measures) => m.hours >= s.minHours && m.techniques >= s.minTechniques && m.xp >= s.minXp
+
+export function fighterStatus(m: Measures, statuses: FighterStatus[] = FIGHTER_STATUSES): StatusProgress {
   let idx = 0
-  for (let k = 1; k < statuses.length; k++) { if (reaches(statuses[k], x)) idx = k; else break }
+  for (let k = 1; k < statuses.length; k++) { if (reaches(statuses[k], m)) idx = k; else break }
   const current = statuses[idx]
   const next = statuses[idx + 1] ?? null
-  if (!next) return { current, next: null, remaining: 0, progress: 1, needs: { total: 0, training: 0, technical: 0 }, blockedBy: null }
-  const needs = {
-    total: Math.max(0, next.minXp - x.total),
-    training: Math.max(0, next.minTraining - x.training),
-    technical: Math.max(0, next.minTechnical - x.technical),
-  }
-  const remaining = Math.max(needs.total, needs.training, needs.technical)
-  const span = next.minXp - current.minXp
-  const ratios = [Math.min(1, (x.total - current.minXp) / span)]
-  if (next.minTraining > 0) ratios.push(Math.min(1, x.training / next.minTraining))
-  if (next.minTechnical > 0) ratios.push(Math.min(1, x.technical / next.minTechnical))
-  const progress = Math.max(0, Math.min(...ratios))
-  const blockedBy = needs.total === 0 && (needs.training > 0 || needs.technical > 0)
-    ? { status: next.name, dimension: needs.technical >= needs.training ? 'technical' as const : 'training' as const, missing: Math.max(needs.training, needs.technical) }
-    : null
-  return { current, next, remaining, progress, needs, blockedBy }
+  if (!next) return { current, next: null, progress: 1, conditions: [], missing: [] }
+  const defs: [ConditionKey, string, number, number, number][] = [
+    ['hours', 'Heures d’entraînement', m.hours, next.minHours, current.minHours],
+    ['techniques', 'Techniques distinctes pratiquées', m.techniques, next.minTechniques, current.minTechniques],
+    ['xp', 'XP', m.xp, next.minXp, current.minXp],
+  ]
+  const conditions = defs.map(([key, label, value, target]) => ({ key, label, value: round1(value), target, remaining: round1(Math.max(0, target - value)), met: value >= target }))
+  const ratios = defs.map(([, , value, target, base]) => (target > base ? Math.min(1, Math.max(0, (value - base) / (target - base))) : 1))
+  const missing = conditions.filter((c) => !c.met)
+  const progress = missing.length ? Math.min(Math.min(...ratios), 0.999) : 1
+  return { current, next, progress, conditions, missing }
 }
 
 export function statusOf(xp: FighterXp): StatusProgress {
-  return fighterStatus({ total: xp.total, training: xp.training.xp, technical: xp.technical })
+  return fighterStatus({ hours: xp.training.minutes / 60, techniques: xp.capsules.count, xp: xp.total })
+}
+
+/** Statuts dont l'exigence de techniques distinctes dépasse le nombre de capsules disponibles. */
+export function libraryGaps(available: number, statuses: FighterStatus[] = FIGHTER_STATUSES): { status: string; required: number; missing: number }[] {
+  return statuses.filter((s) => s.minTechniques > available).map((s) => ({ status: s.name, required: s.minTechniques, missing: s.minTechniques - available }))
 }
