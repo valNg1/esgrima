@@ -30,11 +30,11 @@ const GLYPHS: Record<string, ReactNode> = {
 
 const RANK = new Map([...INTENSITY_LEVELS, ...TECHNIQUE_LEVELS].map((l) => [l.id, (INTENSITY_LEVELS.includes(l) ? INTENSITY_LEVELS : TECHNIQUE_LEVELS).indexOf(l)]))
 
-export default function PersonaAvatar({ level, className = 'h-20 w-20' }: { level: PersonaLevel | null; className?: string }) {
+export default function PersonaAvatar({ level, className = 'h-20 w-20', rank: rankOverride, label: labelOverride }: { level: PersonaLevel | null; className?: string; rank?: number; label?: string }) {
   const uid = useId().replace(/:/g, '')
   const tone = level ? TONES[level.tone] : '#4A443C'
-  const rank = level ? RANK.get(level.id) ?? 0 : -1
-  const label = level ? `Avatar ${level.name}` : 'Avatar non renseigné'
+  const rank = rankOverride ?? (level ? RANK.get(level.id) ?? 0 : -1)
+  const label = labelOverride ?? (level ? `Avatar ${level.name}` : 'Avatar non renseigné')
   return (
     <svg viewBox="0 0 120 120" role="img" aria-label={label} className={className} data-persona={level?.id ?? 'none'}>
       <defs>

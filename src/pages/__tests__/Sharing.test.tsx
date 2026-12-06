@@ -63,7 +63,7 @@ describe('DEC-015 — heures collectives', () => {
 describe('DEC-016 — bibliothèque partagée', () => {
   it('élève : les capsules du professeur sur l’accueil et dans le calendrier, jamais celles d’un autre élève', async () => {
     as('eleve', ELEVE, <Dashboard />)
-    expect(await screen.findByText(/2 techniques/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /capsules complétées/i })).toHaveTextContent('/ 2')
   })
   it('élève : calendrier des capsules partagées', async () => {
     as('eleve', ELEVE, <Library />, '/bibliotheque')
@@ -102,9 +102,9 @@ describe('DEC-017 — raccourci révision sur l’accueil', () => {
   it('élève : raccourci contextuel vers sa révision', async () => {
     db.experiences = [experience({ id: 'me1', technique_id: 'k', owner_id: ELEVE, rating: 2, experienced_on: '2026-12-01' })]
     as('eleve', ELEVE, <Dashboard />)
-    const card = await screen.findByRole('link', { name: /à réviser/i })
-    expect(card).toHaveAttribute('href', '/chief-of-staff')
-    expect(card).toHaveTextContent('Kimura')
+    const card = await screen.findByRole('link', { name: /consolider kimura/i })
+    expect(card).toHaveAttribute('href', '/capsule/k?onglet=experiences')
+    expect(card).toHaveTextContent(/\+10 XP/)
   })
   it('capsule ouverte directement sur Expériences depuis une recommandation', async () => {
     as('eleve', ELEVE, <Capsule />, '/capsule/k?onglet=experiences')
