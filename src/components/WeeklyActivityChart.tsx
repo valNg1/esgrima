@@ -3,7 +3,7 @@ import type { WeekRow } from '../lib/weeklyActivity'
 
 const fmt = (h: number) => `${h.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`
 
-export default function WeeklyActivityChart({ rows, onSaveHours }: { rows: WeekRow[]; onSaveHours?: (weekStart: string, hours: number) => Promise<void> }) {
+export default function WeeklyActivityChart({ rows, onSaveHours, className = 'space-y-2' }: { rows: WeekRow[]; onSaveHours?: (weekStart: string, hours: number) => Promise<void>; className?: string }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +23,7 @@ export default function WeeklyActivityChart({ rows, onSaveHours }: { rows: WeekR
   }
 
   return (
-    <ul className="space-y-2">
+    <ul className={className}>
       {rows.map((r) => (
         <li key={r.weekStart} aria-label={`${r.label} ${r.period}`} className="rounded-xl px-1 py-1">
           <div className="flex items-center gap-3">

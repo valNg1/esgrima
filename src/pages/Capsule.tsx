@@ -113,7 +113,7 @@ export default function Capsule() {
   }
 
   return (
-    <article className="-mx-4 -mt-4 sm:mx-0 sm:mt-0" onTouchStart={(e) => { const p = e.touches[0]; if (p) touch.current = { x: p.clientX, y: p.clientY } }} onTouchEnd={onTouchEnd}>
+    <article className="-mx-4 -mt-4 sm:mx-0 sm:mt-0 lg:mx-auto lg:max-w-5xl" onTouchStart={(e) => { const p = e.touches[0]; if (p) touch.current = { x: p.clientX, y: p.clientY } }} onTouchEnd={onTouchEnd}>
       <header className="relative">
         <Visual src={heroVideo ? `https://i.ytimg.com/vi/${heroVideo}/hqdefault.jpg` : familyVisual(t.category) ?? visualUrl('capsule-cover')} alt={heroVideo ? `Vidéo : ${t.name}` : ''} emblem={String(box!.number)} className="h-60 sm:h-72 sm:rounded-3xl">
           <div className="flex h-full flex-col justify-between p-4">

@@ -69,7 +69,7 @@ export default function Culture() {
         </div>
         <button type="button" onClick={surprise} className="gold shrink-0 rounded-full px-4 py-2 text-sm font-semibold">🎲 Surprends-moi</button>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
         {rest.map((g) => {
           const m = categoryMeta(g.category)
           return (

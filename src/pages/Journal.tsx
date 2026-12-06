@@ -1,12 +1,13 @@
 import { useStaffIds } from '../hooks/useStaffIds'
 import { libraryTechniques } from '../lib/sharing'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
 import { deleteRow, insertRow, updateRow } from '../lib/api'
 import { journalStats } from '../lib/journal'
 import { formatDateFr, todayIso } from '../lib/dates'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import SessionHours from '../components/SessionHours'
 import type { Experience, GiMode, SessionType, Technique, TrainingSession } from '../types'
 import { contextLabel } from '../lib/experiences'
 import { experienceDisplay } from '../lib/ratings'
@@ -29,7 +30,14 @@ export default function Journal() {
   const experiences = useRows<Experience>('experiences', 'created_at')
   const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState(false)
+  const [params] = useSearchParams()
+  const { hash } = useLocation()
+  const [open, setOpen] = useState(params.get('nouvelle') === '1')
+  const loaded = !sessions.loading
+  useEffect(() => {
+    if (!loaded || !hash.startsWith('#seance-')) return
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [loaded, hash])
   if (!member) return null
   const mine = sessions.rows.filter((s) => s.owner_id === member.user_id)
   const myTech = libraryTechniques(techniques.rows, member.user_id, staff)
@@ -85,10 +93,10 @@ export default function Journal() {
         </Card>
       )}
       {sessions.loading ? <Loading /> : mine.length ? (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 xl:grid-cols-2">
           {mine.map((s) => (
-            <li key={s.id}>
-              <Card>
+            <li key={s.id} id={`seance-${s.id}`} className={`scroll-mt-24 rounded-2xl ${hash === `#seance-${s.id}` ? 'ring-2 ring-gold/70' : ''}`}>
+              <Card className="h-full">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">{formatDateFr(s.session_date)} · {TYPES[s.session_type]}</p>
                   <div className="flex items-center gap-2 text-xs text-stone-500">
@@ -102,6 +110,7 @@ export default function Journal() {
                 {s.technique_ids.length > 0 && <p className="mt-2 flex flex-wrap gap-1">{s.technique_ids.map((id) => <Badge key={id} tone="accent">{names.get(id) ?? 'technique supprimée'}</Badge>)}</p>}
                 {s.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{s.notes}</p>}
                 <SessionRating rating={s.rating ?? null} comment={s.rating_comment ?? null} onSave={(p) => rateSession(s, p)} />
+                <SessionHours minutes={s.duration_min} onSave={async (m) => { await updateRow('sessions', s.id, { duration_min: m }); await sessions.reload() }} />
                 {experiences.rows.some((e) => e.session_id === s.id) && (
                   <ul aria-label="Expériences de la séance" className="mt-3 space-y-1 border-t border-sand-dark pt-2">
                     {experiences.rows.filter((e) => e.session_id === s.id).map((e) => (

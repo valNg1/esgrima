@@ -21,6 +21,7 @@ vi.mock('../../lib/api', () => ({
 vi.mock('../../components/GiftProvider', () => ({ useGifts: () => ({ offer: vi.fn() }) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-05' }))
 import Dashboard from '../Dashboard'
+import IntensityPage from '../IntensityPage'
 import Library from '../Library'
 import Capsule from '../Capsule'
 
@@ -43,9 +44,10 @@ function as(role: Role, user: string, ui: React.ReactNode, path = '/') {
   return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={[path]}><Routes><Route path="*" element={ui} /><Route path="/capsule/:id" element={<Capsule />} /></Routes></MemoryRouter></SessionContext.Provider>)
 }
 
+// Sprint UX : le volume collectif a quitté l'accueil pour la vue détaillée Intensité (/intensite).
 describe('DEC-015 — heures collectives', () => {
   it('élève : voit les heures saisies par l’Admin, sans saisie ni modification', async () => {
-    as('eleve', ELEVE, <Dashboard />)
+    as('eleve', ELEVE, <IntensityPage />)
     const row = await screen.findByRole('listitem', { name: /S49/ })
     expect(row).toHaveTextContent('8 h')
     expect(row).toHaveTextContent('2 capsules')
@@ -53,7 +55,7 @@ describe('DEC-015 — heures collectives', () => {
     expect(screen.queryByText(/heures à renseigner/i)).toBeNull()
   })
   it('admin : garde la saisie des heures', async () => {
-    as('admin', ADMIN, <Dashboard />)
+    as('admin', ADMIN, <IntensityPage />)
     expect(await screen.findByRole('button', { name: /modifier les heures S49/i })).toHaveTextContent('8 h')
   })
 })

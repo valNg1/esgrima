@@ -59,8 +59,8 @@ export default function Layout() {
           </nav>
         )}
       </aside>
-      <main className="flex-1 px-4 pb-28 pt-4 sm:px-8 lg:py-10">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:py-8 xl:px-10 2xl:px-14">
+        <div className="mx-auto w-full max-w-[1760px]">
           {current && current.links.length > 1 && (
             <>
               <h1 className="mb-3 font-display text-3xl text-bone lg:hidden">{current.label}</h1>

@@ -62,3 +62,9 @@ export function youtubeId(raw: string): string | null {
   const e = youtubeEmbedUrl(raw)
   return e ? e.split('/embed/')[1]?.split('?')[0] ?? null : null
 }
+
+export function youtubeThumbnail(raw: string | null | undefined): string | null {
+  const embed = raw ? youtubeEmbedUrl(raw) : null
+  const id = embed?.match(/\/embed\/([A-Za-z0-9_-]+)/)?.[1]
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null
+}

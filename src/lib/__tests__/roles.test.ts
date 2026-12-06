@@ -50,3 +50,11 @@ describe('DEC-017 — navigation à 4 entrées', () => {
     expect(sectionFor('/admin')).toBeNull()
   })
 })
+
+describe('Sprint UX — vues détaillées rattachées à l’Accueil', () => {
+  it('/intensite et /bagage restent dans Accueil sans ajouter d’entrée', () => {
+    expect(sectionFor('/intensite')?.label).toBe('Accueil')
+    expect(sectionFor('/bagage')?.label).toBe('Accueil')
+    expect(SECTIONS).toHaveLength(4)
+  })
+})

@@ -42,7 +42,7 @@ export default function SeasonPage() {
       <PageHeader title="Pilotage de la saison" subtitle="Objectifs, compétitions, passages de grade et stages sur une même ligne de temps." />
       <ErrorText error={error} />
       {seasons.loading ? <Loading /> : !season ? (
-        <Card className="max-w-xl">
+        <Card className="max-w-3xl">
           <CardTitle>Créer la saison</CardTitle>
           <form onSubmit={addSeason} className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><Field label="Libellé"><input className="input" value={sd.label} onChange={(e) => setSd({ ...sd, label: e.target.value })} /></Field></div>

@@ -52,3 +52,22 @@ describe('Journal — expériences par séance', () => {
     expect(offer).not.toHaveBeenCalled()
   })
 })
+
+describe('Sprint UX — heures personnelles depuis le journal', () => {
+  it('renseigner la durée d’une séance lors de son évaluation', async () => {
+    db.sessions = [session({ id: 's3', session_date: '2026-12-04', duration_min: null })]
+    updateRow.mockClear()
+    renderJournal()
+    const box = await screen.findByRole('group', { name: /durée de la séance/i })
+    await userEvent.click(within(box).getByRole('button', { name: '2 h' }))
+    expect(updateRow).toHaveBeenCalledWith('sessions', 's3', { duration_min: 120 })
+  })
+  it('lien direct : ancre par séance et ?nouvelle=1 ouvre le formulaire', async () => {
+    db.sessions = [session({ id: 's4', session_date: '2026-12-04' })]
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'V' }, refresh: async () => {} }
+    const { container } = render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/journal?nouvelle=1']}><Journal /></MemoryRouter></SessionContext.Provider>)
+    expect(await screen.findByRole('button', { name: /enregistrer la séance/i })).toBeInTheDocument()
+    await screen.findByRole('group', { name: /durée de la séance/i })
+    expect(container.querySelector('#seance-s4')).not.toBeNull()
+  })
+})

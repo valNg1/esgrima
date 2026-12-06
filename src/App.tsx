@@ -19,6 +19,8 @@ import Chains from './pages/Chains'
 import Admin from './pages/Admin'
 import Capsule from './pages/Capsule'
 import Resources from './pages/Resources'
+import IntensityPage from './pages/IntensityPage'
+import BaggagePage from './pages/BaggagePage'
 
 export default function App() {
   return (
@@ -28,6 +30,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route element={<AccessGate><GiftProvider><Layout /></GiftProvider></AccessGate>}>
             <Route index element={<Dashboard />} />
+            <Route path="intensite" element={<IntensityPage />} />
+            <Route path="bagage" element={<BaggagePage />} />
             <Route path="chief-of-staff" element={<ChiefOfStaff />} />
             <Route path="bibliotheque" element={<Library />} />
             <Route path="capsule/:id" element={<Capsule />} />

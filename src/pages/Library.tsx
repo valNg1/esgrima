@@ -120,11 +120,11 @@ export default function Library() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={uncertainOnly} onChange={(e) => toggleUncertain(e.target.checked)} /> À valider uniquement</label>
       </div>
       {techniques.loading ? <Loading /> : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div>
             <p className="mb-2 text-xs text-stone-500">{list.length} / {mine.length} fiches</p>
             {list.length ? (
-              <ul className="max-h-[75vh] divide-y divide-stone-100 overflow-auto rounded-xl border border-stone-200 bg-white">
+              <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
                 {list.map((t) => (
                   <li key={t.id}>
                     <button className={`w-full px-4 py-3 text-left hover:bg-stone-50 ${selected === t.id ? 'bg-accent/5' : ''}`} onClick={() => select(t.id)}>
@@ -142,7 +142,7 @@ export default function Library() {
               </ul>
             ) : <Empty>{mine.length ? 'Aucun résultat.' : 'Bibliothèque vide — crée une fiche ou importe tes notes (Administration).'}</Empty>}
           </div>
-          <div id="fiche" className="scroll-mt-4">
+          <div id="fiche" className="scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
             {current ? (
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-2">

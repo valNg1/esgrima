@@ -73,7 +73,7 @@ export default function Presentes() {
         <h1 className="flex items-center gap-3 font-display text-4xl text-bone"><span className="text-gold"><IconGift className="h-8 w-8" /></span>Presentes</h1>
         <p className="mt-1 text-sm text-ash">Ouvre tes cadeaux et laisse-toi surprendre.</p>
       </header>
-      <section className="mb-8">
+      <section className="mx-auto mb-8 max-w-xl">
         <h2 className="sr-only">À découvrir ({todo.length})</h2>
         <GiftBox state={opening ? 'opening' : 'idle'} dim={todo.length === 0} className="h-64 w-64" />
         {todo.length > 0 ? (
@@ -107,7 +107,7 @@ export default function Presentes() {
           </div>
         )}
         {filter.kind === 'fav' && opened.length === 0 && <p className="text-sm text-stone-500">Touche ♡ sur un cadeau pour le retrouver ici.</p>}
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
           {opened.map(({ ev, g }) => {
             const m = categoryMeta(g.category)
             const fav = favorites.has(g.id)

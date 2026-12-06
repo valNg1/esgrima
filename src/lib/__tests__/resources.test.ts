@@ -47,3 +47,15 @@ describe('youtubeSearchUrl / isHttpUrl', () => {
     expect(isHttpUrl('nope')).toBe(false)
   })
 })
+
+import { youtubeThumbnail } from '../resources'
+describe('youtubeThumbnail', () => {
+  it('vignette officielle YouTube depuis une URL vidéo', () => {
+    expect(youtubeThumbnail('https://youtu.be/abcdefghijk')).toBe('https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg')
+    expect(youtubeThumbnail('https://www.youtube.com/watch?v=abcdefghijk&t=30')).toBe('https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg')
+  })
+  it('null hors YouTube', () => {
+    expect(youtubeThumbnail('https://example.org/x.mp4')).toBeNull()
+    expect(youtubeThumbnail(null)).toBeNull()
+  })
+})
