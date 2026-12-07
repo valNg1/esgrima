@@ -101,14 +101,16 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
                   {st?.status === 'error' && <p role="alert" className="text-xs text-red-400">Non enregistré : {st.error}</p>}
                 </div>
               ) : (<>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link to={`/capsule/${t.id}`} className="min-w-0 flex-1 truncate font-semibold text-bone hover:text-gold-light">{t.name}</Link>
+              <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+                  <Link to={`/capsule/${t.id}`} className="min-w-0 break-words font-semibold leading-snug text-bone hover:text-gold-light sm:flex-1 sm:truncate">{t.name}</Link>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <StarRating value={shown[t.id]?.efficacy ?? null} label="Efficacité" labels={EFFICACY_LABELS} onChange={(n) => void rate(t.id, 'efficacy', n)} />
                   <span className="w-24 text-right text-xs" aria-live="polite">
                     {st?.status === 'saving' && <span className="text-ash">Enregistrement…</span>}
                     {st?.status === 'saved' && <span className="text-emerald-400">Enregistré ✓</span>}
                   </span>
                   {!compact && <button type="button" className="text-xs text-gold-light underline-offset-2 hover:underline" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>Difficulté et préférence</button>}
+                  </div>
                 </div>
                 {st?.status === 'error' && <p role="alert" className="mt-1 text-xs text-red-400">Non enregistré : {st.error}</p>}
                 {(compact || open === t.id) && (
