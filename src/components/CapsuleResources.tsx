@@ -50,7 +50,7 @@ export default function CapsuleResources(p: CapsuleResourcesProps) {
             <ResourceCard key={r.id} r={r} techniqueName={p.techniqueName} getFileUrl={p.getFileUrl}
               onRate={(n, c) => cardAction(() => p.onRate(r.id, n, c))}
               onUnlink={() => void cardAction(() => p.onUnlink(r.id))}
-              onDelete={() => { if (window.confirm(`Supprimer définitivement « ${resourceLabel(r)} » de toutes tes capsules ?`)) void cardAction(() => p.onDelete(r)) }} />
+              onDelete={() => { if (window.confirm(`Supprimer définitivement « ${resourceLabel(r)} » de toutes tes techniques ?`)) void cardAction(() => p.onDelete(r)) }} />
           ))}
         </ul>
       ) : (
@@ -88,7 +88,7 @@ function AddSheet({ mode, setMode, p, error, setError, onDone }: { mode: Exclude
   function saveLink() {
     const clean = extractUrl(url)
     if (!clean) { setError('Aucun lien trouvé. Colle l’adresse de la vidéo (YouTube, Instagram, Drive…).'); return }
-    void run(() => p.onAddLink(clean), youtubeEmbedUrl(clean) ? 'Vidéo ajoutée à la capsule.' : 'Lien ajouté à la capsule.')
+    void run(() => p.onAddLink(clean), youtubeEmbedUrl(clean) ? 'Vidéo ajoutée à la technique.' : 'Lien ajouté à la technique.')
   }
   function upload(files: FileList | null) {
     const f = files?.[0]
@@ -156,7 +156,7 @@ function AddSheet({ mode, setMode, p, error, setError, onDone }: { mode: Exclude
             {p.attachable.map((r) => (
               <li key={r.id}>
                 <button type="button" className="w-full rounded-xl bg-white px-4 py-3 text-left text-sm ring-1 ring-sand-dark" disabled={busy}
-                  onClick={() => void run(() => p.onAttach(r.id), 'Ressource associée à la capsule.')}>{resourceLabel(r)}</button>
+                  onClick={() => void run(() => p.onAttach(r.id), 'Ressource associée à la technique.')}>{resourceLabel(r)}</button>
               </li>
             ))}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -210,7 +210,7 @@ function ResourceCard({ r, techniqueName, getFileUrl, onRate, onUnlink, onDelete
             <button type="button" aria-label={`Options : ${label}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-full px-2 text-xl leading-none text-stone-400">⋯</button>
             {menu && (
               <div className="absolute right-0 z-10 mt-1 w-56 rounded-xl bg-white p-1 text-sm shadow-lg ring-1 ring-sand-dark">
-                <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-sand" onClick={() => { setMenu(false); onUnlink() }}>Retirer de cette capsule</button>
+                <button type="button" className="block w-full rounded-lg px-3 py-2 text-left hover:bg-sand" onClick={() => { setMenu(false); onUnlink() }}>Retirer de cette technique</button>
                 <button type="button" className="block w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-sand" onClick={() => { setMenu(false); onDelete() }}>Supprimer définitivement</button>
               </div>
             )}

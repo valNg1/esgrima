@@ -34,7 +34,7 @@ describe('Mes ressources', () => {
     const item = (await screen.findByText('Figure-quatre')).closest('li')!
     expect(item).toHaveTextContent('Kimura')
     expect(item).toHaveTextContent('Americana')
-    expect(screen.getByText('Schéma').closest('li')).toHaveTextContent(/aucune capsule/i)
+    expect(screen.getByText('Schéma').closest('li')).toHaveTextContent(/aucune technique/i)
   })
   it('supprime une ressource et son fichier', async () => {
     renderPage()

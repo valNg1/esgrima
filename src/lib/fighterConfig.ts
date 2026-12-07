@@ -48,16 +48,16 @@ export const GARRA_LIMITS: Record<keyof GarraGoals, { min: number; max: number; 
   consolidations: { min: 0, max: 5, label: 'Consolidations', one: 'consolidation', many: 'consolidations' },
 }
 
-/** Conquistas : distinctions (sans bonus XP dans cette version). */
+/** Conquistas (« Mes accomplissements ») : distinctions sans bonus XP. Sprint 1 UX 2.0 : noms affichés en français (identifiants inchangés, à valider PO). */
 export type ConquistaId = 'casca-grossa' | 'cem-horas' | 'arsenal' | 'especialista' | 'a-volta' | 'centuriao'
 export interface ConquistaDef { id: ConquistaId; name: string; meaning: string; condition: string; target: number; unit: string }
 export const CONQUISTAS: ConquistaDef[] = [
-  { id: 'casca-grossa', name: 'Casca Grossa', meaning: 'La ténacité', condition: '4 semaines consécutives avec au moins un entraînement', target: 4, unit: 'semaines' },
-  { id: 'cem-horas', name: 'Cem Horas', meaning: 'Les cent heures', condition: '100 heures d’entraînement personnel cumulées', target: 100, unit: 'heures' },
+  { id: 'casca-grossa', name: 'Ténacité', meaning: 'La régularité dans la durée', condition: '4 semaines consécutives avec au moins un entraînement', target: 4, unit: 'semaines' },
+  { id: 'cem-horas', name: 'Cent heures', meaning: 'Le volume d’entraînement', condition: '100 heures d’entraînement personnel cumulées', target: 100, unit: 'heures' },
   { id: 'arsenal', name: 'Arsenal', meaning: 'La diversité technique', condition: '25 techniques distinctes pratiquées', target: 25, unit: 'techniques' },
-  { id: 'especialista', name: 'Especialista', meaning: 'La spécialisation', condition: '10 dates de pratique d’une même technique', target: 10, unit: 'dates' },
-  { id: 'a-volta', name: 'A Volta', meaning: 'Le retour', condition: 'Reprendre l’entraînement après au moins 30 jours d’interruption', target: 1, unit: 'reprise' },
-  { id: 'centuriao', name: 'Centurião', meaning: 'L’expérience', condition: '100 séances réalisées', target: 100, unit: 'séances' },
+  { id: 'especialista', name: 'Spécialiste', meaning: 'La spécialisation', condition: '10 dates de pratique d’une même technique', target: 10, unit: 'dates' },
+  { id: 'a-volta', name: 'Le retour', meaning: 'La reprise après une pause', condition: 'Reprendre l’entraînement après au moins 30 jours d’interruption', target: 1, unit: 'reprise' },
+  { id: 'centuriao', name: 'Centurion', meaning: 'L’expérience', condition: '100 séances réalisées', target: 100, unit: 'séances' },
 ]
 /** Nombre minimal de jours SANS séance pour qu'une reprise compte comme « A Volta ». */
 export const A_VOLTA_GAP_DAYS = 30

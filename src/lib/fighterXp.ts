@@ -79,7 +79,7 @@ export function fighterStatus(m: Measures, statuses: FighterStatus[] = FIGHTER_S
   const defs: [ConditionKey, string, number, number, number][] = [
     ['hours', 'Heures d’entraînement', m.hours, next.minHours, current.minHours],
     ['techniques', 'Techniques distinctes pratiquées', m.techniques, next.minTechniques, current.minTechniques],
-    ['xp', 'XP', m.xp, next.minXp, current.minXp],
+    ['xp', 'Points d’expérience', m.xp, next.minXp, current.minXp],
   ]
   const conditions = defs.map(([key, label, value, target]) => ({ key, label, value: round1(value), target, remaining: round1(Math.max(0, target - value)), met: value >= target }))
   const ratios = defs.map(([, , value, target, base]) => (target > base ? Math.min(1, Math.max(0, (value - base) / (target - base))) : 1))

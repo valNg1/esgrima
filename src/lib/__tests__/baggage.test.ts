@@ -15,7 +15,7 @@ describe('Bagage technique', () => {
     const b = technicalBaggage({ techniques: library, experiences: [], me: 'u1' })
     expect(b.count).toBe(0)
     expect(b.taught).toHaveLength(4)
-    expect(b.level.name).toBe('Explorer')
+    expect(b.level.name).toBe('Premiers pas')
   })
   it('compte les capsules distinctes évaluées par MOI, sans doublon', () => {
     const b = technicalBaggage({ techniques: library, me: 'u1', experiences: [
@@ -53,8 +53,8 @@ describe('Bagage technique', () => {
   it('niveau et progression', () => {
     const many = Array.from({ length: 12 }, (_, i) => tech({ id: `c${i}`, name: `C${i}`, owner_id: STAFF }))
     const b = technicalBaggage({ techniques: many, me: 'u1', experiences: many.map((t, i) => experience({ id: String(i), technique_id: t.id, rating: 3 })) })
-    expect(b.level.name).toBe('Technician')
-    expect(b.progress.next?.name).toBe('Strategist')
+    expect(b.level.name).toBe('Boîte à outils')
+    expect(b.progress.next?.name).toBe('Répertoire')
     expect(b.progress.remaining).toBe(13)
   })
 })

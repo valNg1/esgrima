@@ -29,7 +29,7 @@ export default function ProgressionPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <header className="carbon rounded-3xl border border-gold/30 p-5 sm:p-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">ESGRIMA — Cada treino conta</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">ESGRIMA — Chaque entraînement compte</p>
         <h1 className="font-fight mt-1 text-4xl text-bone sm:text-6xl">Comprendre ma progression</h1>
         <p className="mt-2 max-w-3xl text-sm text-ash">Ton parcours martial se construit séance après séance. Voici, simplement, comment ESGRIMA le mesure — et ce qu’il ne prétend pas mesurer.</p>
       </header>
@@ -40,7 +40,7 @@ export default function ProgressionPage() {
       </Block>
 
       <section className="card p-4 sm:p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Minha Jornada</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon statut ESGRIMA</p>
         <h2 className="font-display text-2xl text-bone">Les six statuts, de Rookie à Mastermind</h2>
         <ol aria-label="Parcours martial" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {FIGHTER_STATUSES.map((s, i) => (
@@ -52,7 +52,7 @@ export default function ProgressionPage() {
               <dl className="mt-2 grid w-full grid-cols-3 gap-1 text-[11px]">
                 <div><dt className="text-ash">Heures</dt><dd className="font-semibold text-bone">{nf(s.minHours)} h</dd></div>
                 <div><dt className="text-ash">Techniques</dt><dd className="font-semibold text-bone">{s.minTechniques} techniques</dd></div>
-                <div><dt className="text-ash">XP</dt><dd className="font-semibold text-bone">{nf(s.minXp)} XP</dd></div>
+                <div><dt className="text-ash">Points</dt><dd className="font-semibold text-bone">{nf(s.minXp)} pts</dd></div>
               </dl>
               <p className="mt-2 text-[11px] text-ash">≈ {s.minHours ? `${nf(Math.round((s.minHours / HOURS_PER_YEAR) * 10) / 10)} an${s.minHours / HOURS_PER_YEAR >= 2 ? 's' : ''} de pratique régulière` : 'premier jour'}</p>
             </li>
@@ -62,17 +62,17 @@ export default function ProgressionPage() {
       </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Block kicker="XP" title="Comment gagner des XP">
+        <Block kicker="Points d’expérience" title="Comment gagner des points d’expérience">
           <ul className="space-y-1.5">
-            <li><strong className="text-gold-light">+{XP_RULES.perHour} XP</strong> par heure d’entraînement personnel renseignée dans ton Journal (1 h 30 = 15 XP).</li>
-            <li><strong className="text-gold-light">+{XP_RULES.perCapsule} XP</strong> la première fois que tu pratiques une technique et que tu notes ton expérience.</li>
-            <li><strong className="text-gold-light">+{XP_RULES.perConsolidation} XP</strong> pour chaque nouvelle date de pratique d’une technique déjà pratiquée (consolidation).</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perHour} points</strong> par heure d’entraînement personnel renseignée dans ton Journal (1 h 30 = 15 points).</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perCapsule} points</strong> la première fois que tu pratiques une technique et que tu notes ton expérience.</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perConsolidation} points</strong> pour chaque nouvelle date de pratique d’une technique déjà pratiquée (consolidation).</li>
           </ul>
-          <p>Ne rapportent aucun XP : la simple consultation d’une capsule, les heures collectives du club, une même technique notée plusieurs fois le même jour. Tout est recalculé à partir de tes données : corriger une séance corrige tes XP.</p>
+          <p>Ne rapportent aucun point : la simple consultation d’une technique, les heures collectives du club, une même technique notée plusieurs fois le même jour. Tout est recalculé à partir de tes données : corriger une séance corrige tes points.</p>
         </Block>
 
         <Block kicker="Passage de statut" title="Les conditions de passage">
-          <p>Chaque statut exige <strong className="text-bone">trois conditions réunies</strong> : un volume d’heures, un nombre de techniques distinctes pratiquées et un total d’XP. Consolider sans cesse les mêmes techniques ne remplace jamais la découverte de nouvelles techniques.</p>
+          <p>Chaque statut exige <strong className="text-bone">trois conditions réunies</strong> : un volume d’heures, un nombre de techniques distinctes pratiquées et un total de points d’expérience. Consolider sans cesse les mêmes techniques ne remplace jamais la découverte de nouvelles techniques.</p>
           {p.status.next ? (
             <ul className="mt-1 space-y-1">
               {p.status.conditions.map((c) => <li key={c.key}>{c.met ? '✅' : '⬜'} {c.label} : <strong className="text-bone">{nf(c.value)} / {nf(c.target)}</strong>{c.met ? '' : ` — encore ${nf(c.remaining)}`}</li>)}
@@ -83,19 +83,19 @@ export default function ProgressionPage() {
 
       <Block kicker="Rationnel" title="Pourquoi ces volumes horaires">
         <p>Hypothèse de référence : {PRACTICE_ASSUMPTION.sessionsPerWeek} entraînements de 1 h 30 par semaine, {PRACTICE_ASSUMPTION.weeksPerYear} semaines par an, soit environ <strong className="text-bone">{nf(HOURS_PER_YEAR)} heures par an</strong>. À ce rythme, Practitioner arrive après environ six mois, Fighter après un peu plus de deux ans, et Mastermind après une douzaine d’années — la temporalité réelle d’un parcours de JJB. Avec moins de disponibilité, le chemin est simplement plus long : rien n’est perdu.</p>
-        <p>La bibliothèque compte aujourd’hui <strong className="text-bone">{p.library.length} techniques disponibles</strong>.{gaps.length ? ` Les statuts ${joinFr(gaps.map((g) => g.status))} exigent davantage de techniques distinctes : ils deviendront atteignables à mesure que de nouvelles capsules seront publiées. Les exigences ne sont pas réduites.` : ' Elle permet d’atteindre tous les statuts.'}</p>
+        <p>La bibliothèque compte aujourd’hui <strong className="text-bone">{p.library.length} techniques disponibles</strong>.{gaps.length ? ` Les statuts ${joinFr(gaps.map((g) => g.status))} exigent davantage de techniques distinctes : ils deviendront atteignables à mesure que de nouvelles techniques seront publiées. Les exigences ne sont pas réduites.` : ' Elle permet d’atteindre tous les statuts.'}</p>
       </Block>
 
-      <Block kicker="Trois horizons" title="XP, Garra et Conquistas">
+      <Block kicker="Trois horizons" title="Statut, engagement et accomplissements">
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><p className="font-display text-lg text-bone">Minha Jornada</p><p className="text-xs text-gold-light">Long terme</p><p className="mt-1 text-xs">Tes XP et ton statut : acquis, cumulés tout au long de ton parcours.</p></div>
-          <div className="rounded-2xl border border-blood/40 bg-blood/10 p-3"><p className="font-display text-lg text-bone">Garra</p><p className="text-xs text-gold-light">Court terme</p><p className="mt-1 text-xs">Ton challenge de la semaine : par défaut {GARRA_DEFAULT_GOALS.sessions} entraînements, {GARRA_DEFAULT_GOALS.newTechniques} nouvelle technique et {GARRA_DEFAULT_GOALS.consolidations} consolidation, chaque action valant {Math.round(100 / garraTotal)} %. Ajustable à ta disponibilité, mise en pause pendant une semaine de repos, remise à zéro chaque lundi.</p></div>
-          <div className="rounded-2xl border border-gold/40 bg-gold/5 p-3"><p className="font-display text-lg text-bone">Conquistas</p><p className="text-xs text-gold-light">Moyen terme</p><p className="mt-1 text-xs">Des distinctions qui célèbrent des réalisations concrètes. Elles ne donnent pas d’XP supplémentaires.</p></div>
+          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><p className="font-display text-lg text-bone">Mon statut</p><p className="text-xs text-gold-light">Long terme</p><p className="mt-1 text-xs">Tes points d’expérience et ton statut : acquis, cumulés tout au long de ton parcours.</p></div>
+          <div className="rounded-2xl border border-blood/40 bg-blood/10 p-3"><p className="font-display text-lg text-bone">Mon engagement</p><p className="text-xs text-gold-light">Court terme</p><p className="mt-1 text-xs">Ton challenge de la semaine : par défaut {GARRA_DEFAULT_GOALS.sessions} entraînements, {GARRA_DEFAULT_GOALS.newTechniques} nouvelle technique et {GARRA_DEFAULT_GOALS.consolidations} consolidation, chaque action valant {Math.round(100 / garraTotal)} %. Ajustable à ta disponibilité, mise en pause pendant une semaine de repos, remise à zéro chaque lundi.</p></div>
+          <div className="rounded-2xl border border-gold/40 bg-gold/5 p-3"><p className="font-display text-lg text-bone">Mes accomplissements</p><p className="text-xs text-gold-light">Moyen terme</p><p className="mt-1 text-xs">Des distinctions qui célèbrent des réalisations concrètes. Elles ne donnent pas de points supplémentaires.</p></div>
         </div>
       </Block>
 
       <section className="card p-4 sm:p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Conquistas</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mes accomplissements</p>
         <h2 className="font-display text-2xl text-bone">Comment obtenir les distinctions</h2>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {CONQUISTAS.map((c) => (
@@ -108,8 +108,8 @@ export default function ProgressionPage() {
         <Link to="/conquistas" className="mt-3 inline-block text-sm font-semibold text-gold-light">Voir ma collection →</Link>
       </section>
 
-      <Block kicker="Bora treinar!" title="Le rôle du Chief of Staff">
-        <p>Le Chief of Staff lit tes données réelles et te propose au maximum trois missions : celles qui te rapprochent le plus vite d’un objectif — terminer ta Garra, débloquer une Conquista, enrichir ton jeu technique ou atteindre ton prochain statut. Chaque mission annonce son bénéfice exact ; aucune promesse n’est faite sans calcul.</p>
+      <Block kicker="Mes objectifs" title="Les recommandations de progression">
+        <p>ESGRIMA lit tes données réelles et te propose au maximum trois objectifs : ceux qui te rapprochent le plus vite d’un cap — compléter ton engagement de la semaine, débloquer un accomplissement, enrichir ton jeu technique ou atteindre ton prochain statut. Chaque objectif annonce son bénéfice exact ; aucune promesse n’est faite sans calcul.</p>
       </Block>
 
       <p className="text-center text-xs text-ash">ESGRIMA accompagne ta progression martiale mais ne délivre aucun grade officiel.</p>

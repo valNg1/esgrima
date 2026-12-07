@@ -9,7 +9,7 @@ import MissionList from '../components/MissionList'
 import { Chevron } from '../components/Icons'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
-const COND_LABEL = { hours: 'Heures', techniques: 'Techniques', xp: 'XP' } as const
+const COND_LABEL = { hours: 'Heures', techniques: 'Techniques', xp: 'Points' } as const
 
 export default function Dashboard() {
   const p = useProgression()
@@ -20,18 +20,23 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* 01 — MINHA JORNADA */}
+      {/* Sprint 1 UX 2.0 : action principale, un clic vers le formulaire existant du Journal. */}
+      <Link to="/journal?nouvelle=1" className="gold flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl px-6 font-display text-xl sm:inline-flex sm:w-auto">
+        <span aria-hidden="true">+</span>Enregistrer un entraînement
+      </Link>
+
+      {/* MON PROFIL DE COMBATTANT */}
       <section data-home="jornada" aria-labelledby="jornada-title" className="relative overflow-hidden rounded-3xl border border-gold/30">
         <div className="absolute inset-0" aria-hidden="true"><Visual src={visualUrl('home-hero')} alt="" className="h-full w-full" /></div>
         <div className="relative grid gap-5 p-4 sm:p-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:p-9">
           <div className="flex min-w-0 items-center gap-4 sm:gap-7">
             <FighterMedallion status={status.current} className="h-24 w-24 shrink-0 drop-shadow-[0_12px_30px_rgba(0,0,0,.7)] sm:h-40 sm:w-40 2xl:h-52 2xl:w-52" />
             <div className="min-w-0">
-              <p id="jornada-title" className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">01 · Minha Jornada</p>
+              <h2 id="jornada-title" className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon profil de combattant</h2>
               <p className="mt-0.5 truncate text-base text-stone-700 sm:text-lg">{name}</p>
               <h1 className="font-fight mt-0.5 break-words text-[2rem] text-bone sm:text-5xl 2xl:text-6xl">{status.current.name}</h1>
               <span className="brush mt-1 block h-2.5 w-28 sm:w-40" aria-hidden="true" />
-              <p className="font-fight mt-2 text-3xl text-gold-light not-italic sm:mt-3 sm:text-4xl">{nf(xp.total)} <span className="text-xl sm:text-2xl">XP</span></p>
+              <p className="font-fight mt-2 text-3xl text-gold-light not-italic sm:mt-3 sm:text-4xl">{nf(xp.total)} <span className="text-xl sm:text-2xl">points d’expérience</span></p>
               <p className="mt-1 hidden text-sm text-ash sm:block">{status.current.tagline}</p>
             </div>
           </div>
@@ -62,13 +67,12 @@ export default function Dashboard() {
       </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        {/* 02 — GARRA */}
+        {/* MON ENGAGEMENT */}
         <GarraCard garra={garra} settings={p.settings} onChange={p.setSettings} />
 
-        {/* 03 — CONQUISTAS */}
+        {/* MES ACCOMPLISSEMENTS */}
         <section data-home="conquistas" aria-labelledby="conquistas-title" className="carbon flex min-w-0 flex-col rounded-3xl border border-line p-4 sm:p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">03 · Mes accomplissements</p>
-          <h2 id="conquistas-title" className="font-fight text-4xl text-bone sm:text-5xl">Conquistas</h2>
+          <h2 id="conquistas-title" className="font-fight text-4xl text-bone sm:text-5xl">Mes accomplissements</h2>
           {next ? (
             <div className="mt-4 flex items-center gap-4">
               <ConquistaMedallion id={next.id} name={next.name} state={next.state} progress={next.progress} className="h-24 w-24 shrink-0 sm:h-28 sm:w-28" />
@@ -90,14 +94,13 @@ export default function Dashboard() {
         </section>
       </div>
 
-      {/* 04 — BORA TREINAR! */}
+      {/* MES OBJECTIFS */}
       <section data-home="bora-treinar" aria-labelledby="bora-title">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">04 · Mes prochaines missions</p>
-        <h2 id="bora-title" className="font-fight mb-3 text-4xl text-bone sm:text-5xl">Bora treinar!</h2>
+        <h2 id="bora-title" className="font-fight mb-3 text-4xl text-bone sm:text-5xl">Mes objectifs</h2>
         <MissionList missions={missions} />
       </section>
 
-      <p className="pb-2 text-center text-xs tracking-[0.2em] text-ash">ESGRIMA — <span className="text-gold">Cada treino conta.</span> Chaque entraînement compte.</p>
+      <p className="pb-2 text-center text-xs tracking-[0.2em] text-ash">ESGRIMA — <span className="text-gold">Chaque entraînement compte.</span></p>
     </div>
   )
 }

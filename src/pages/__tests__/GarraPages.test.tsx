@@ -31,12 +31,12 @@ describe('Comprendre ma progression', () => {
     expect(items[2]).toHaveTextContent(/Bleue/)
     expect(items[2]).toHaveTextContent(/450 h/)
     expect(items[2]).toHaveTextContent(/30 techniques/)
-    expect(items[2]).toHaveTextContent(/5 100 XP/)
+    expect(items[2]).toHaveTextContent(/5 100 pts/)
   })
   it('explique XP, Garra, Conquistas, Chief of Staff, hypothèse horaire, absence de grade officiel', async () => {
     renderAs(<ProgressionPage />)
     await screen.findByRole('list', { name: /parcours martial/i })
-    for (const h of [/philosophie/i, /comment gagner des xp/i, /xp, garra et conquistas/i, /chief of staff/i, /volumes horaires/i]) expect(screen.getByRole('heading', { name: h })).toBeInTheDocument()
+    for (const h of [/philosophie/i, /comment gagner des points d’expérience/i, /statut, engagement et accomplissements/i, /recommandations de progression/i, /volumes horaires/i]) expect(screen.getByRole('heading', { name: h })).toBeInTheDocument()
     expect(screen.getByText(/3 entraînements de 1 h 30/)).toBeInTheDocument()
     expect(screen.getAllByText(/aucun grade officiel/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/professeur reste seul responsable/i)).toBeInTheDocument()
@@ -54,12 +54,12 @@ describe('Collection des Conquistas', () => {
     const list = await screen.findByRole('list', { name: /collection/i })
     const items = within(list).getAllByRole('listitem')
     expect(items).toHaveLength(6)
-    const esp = items.find((li) => li.textContent?.includes('Especialista'))!
+    const esp = items.find((li) => li.textContent?.includes('Spécialiste'))!
     expect(esp).toHaveTextContent(/La spécialisation/)
     expect(esp).toHaveTextContent(/Débloquée le 10 nov\. 2026/)
-    const volta = items.find((li) => li.textContent?.includes('A Volta'))!
+    const volta = items.find((li) => li.textContent?.includes('Le retour'))!
     expect(volta).toHaveTextContent(/Débloquée le 15 oct\. 2026/)
-    const cem = items.find((li) => li.textContent?.includes('Cem Horas'))!
+    const cem = items.find((li) => li.textContent?.includes('Cent heures'))!
     expect(cem).toHaveTextContent(/3 \/ 100 heures/)
     expect(screen.getByText(/2 \/ 6 débloquées/)).toBeInTheDocument()
   })

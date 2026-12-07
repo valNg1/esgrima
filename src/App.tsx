@@ -23,6 +23,7 @@ import IntensityPage from './pages/IntensityPage'
 import BaggagePage from './pages/BaggagePage'
 import ProgressionPage from './pages/ProgressionPage'
 import ConquistasPage from './pages/ConquistasPage'
+import Inspiration from './pages/Inspiration'
 
 export default function App() {
   return (
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="capsule/:id" element={<Capsule />} />
             <Route path="ressources" element={<Resources />} />
             <Route path="presentes" element={<Presentes />} />
+            <Route path="inspiration" element={<Inspiration />} />
             <Route path="culture" element={<Culture />} />
             <Route path="planning" element={<Planning />} />
             <Route path="referentiel" element={<Reference />} />

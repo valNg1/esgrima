@@ -20,52 +20,28 @@ describe('roles', () => {
   })
 })
 
-describe('DEC-017 — navigation à 4 entrées', () => {
-  it('exactement Accueil, Techniques, Mon parcours, Découvrir', () => {
-    expect(SECTIONS.map((s) => s.label)).toEqual(['Accueil', 'Techniques', 'Mon parcours', 'Découvrir'])
+describe('Sprint 1 UX 2.0 — navigation à 5 entrées', () => {
+  it('exactement Accueil, Techniques, Progression, Entraînement, Inspiration', () => {
+    expect(SECTIONS.map((s) => s.label)).toEqual(['Accueil', 'Techniques', 'Progression', 'Entraînement', 'Inspiration'])
   })
-  it('aucune fonctionnalité perdue : chaque page est rangée dans un univers ou le menu profil', () => {
+  it('aucune fonctionnalité perdue : chaque page est rangée sous une entrée ou dans le menu profil', () => {
     const inSections = SECTIONS.flatMap((s) => s.links.map((l) => l.to))
     const inProfile = profileLinks('admin').map((l) => l.to)
-    for (const p of ['/', '/bibliotheque', '/enchainements', '/correspondances', '/referentiel', '/journal', '/chief-of-staff', '/ressources', '/saison', '/culture', '/presentes']) expect(inSections).toContain(p)
+    for (const p of ['/', '/bibliotheque', '/bagage', '/enchainements', '/correspondances', '/referentiel', '/journal', '/intensite', '/chief-of-staff', '/ressources', '/saison', '/culture', '/presentes', '/planning', '/progression', '/conquistas']) expect(inSections).toContain(p)
     expect(inProfile).toEqual(['/cours', '/admin'])
-  })
-  it('Techniques : référentiel et correspondances en second niveau, accessibles aux élèves', () => {
-    expect(SECTIONS[1].links.map((l) => l.to)).toEqual(['/bibliotheque', '/enchainements', '/correspondances', '/referentiel'])
-  })
-  it('Mon parcours : Chief of Staff et Mes ressources', () => {
-    expect(SECTIONS[2].links.map((l) => l.to)).toEqual(expect.arrayContaining(['/chief-of-staff', '/ressources', '/journal', '/saison']))
   })
   it('Cours et Administration : menu profil Admin/Dirigeant uniquement', () => {
     expect(profileLinks('eleve')).toEqual([])
   })
-  it('univers actif selon la page', () => {
+  it('entrée active selon la page', () => {
     expect(sectionFor('/')?.label).toBe('Accueil')
     expect(sectionFor('/capsule/abc')?.label).toBe('Techniques')
-    expect(sectionFor('/referentiel')?.label).toBe('Techniques')
-    expect(sectionFor('/ressources')?.label).toBe('Mon parcours')
-    expect(sectionFor('/chief-of-staff')?.label).toBe('Mon parcours')
-    expect(sectionFor('/presentes')?.label).toBe('Découvrir')
-    expect(sectionFor('/planning')?.label).toBe('Découvrir')
+    expect(sectionFor('/referentiel')?.label).toBe('Progression')
+    expect(sectionFor('/ressources')?.label).toBe('Techniques')
+    expect(sectionFor('/chief-of-staff')?.label).toBe('Progression')
+    expect(sectionFor('/presentes')?.label).toBe('Inspiration')
+    expect(sectionFor('/planning')?.label).toBe('Entraînement')
     expect(sectionFor('/admin')).toBeNull()
-  })
-})
-
-describe('Sprint UX — vues détaillées rattachées à l’Accueil', () => {
-  it('/intensite et /bagage restent dans Accueil sans ajouter d’entrée', () => {
-    expect(sectionFor('/intensite')?.label).toBe('Accueil')
-    expect(sectionFor('/bagage')?.label).toBe('Accueil')
-    expect(SECTIONS).toHaveLength(4)
-  })
-})
-
-describe('Sprint GARRA — navigation', () => {
-  it('pages de progression rattachées à l’Accueil, toujours 4 entrées', () => {
-    expect(sectionFor('/progression')?.label).toBe('Accueil')
-    expect(sectionFor('/conquistas')?.label).toBe('Accueil')
-    expect(SECTIONS).toHaveLength(4)
-  })
-  it('vie du club en navigation secondaire : Culture JJB, Presentes, Planning', () => {
-    expect(SECTIONS[3].links.map((l) => l.to)).toEqual(['/culture', '/presentes', '/planning'])
+    expect(sectionFor('/cours')).toBeNull()
   })
 })

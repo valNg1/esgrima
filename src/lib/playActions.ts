@@ -68,7 +68,7 @@ export function buildPlayActions(i: PlayInput): PlayAction[] {
   }
 
   const unopened = i.gifts.filter((g) => g.owner_id === i.me && g.gift_id && !g.opened_at).length
-  if (unopened) out.push({ key: 'gifts', kind: 'gift', title: `${plural(unopened, 'cadeau', 'cadeaux')} à ouvrir`, detail: 'Um presente pra você', to: '/presentes' })
+  if (unopened) out.push({ key: 'gifts', kind: 'gift', title: `${plural(unopened, 'cadeau', 'cadeaux')} à ouvrir`, detail: 'Un cadeau pour toi', to: '/presentes' })
 
   const pending = i.actions.filter((a) => a.owner_id === i.me && !a.done)
     .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))

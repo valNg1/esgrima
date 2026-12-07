@@ -11,7 +11,7 @@ function Ring({ score }: { score: number }) {
   const r = 52
   const c = 2 * Math.PI * r
   return (
-    <div role="meter" aria-label="Garra de la semaine" aria-valuemin={0} aria-valuemax={100} aria-valuenow={score} className="relative h-36 w-36 shrink-0 sm:h-44 sm:w-44">
+    <div role="meter" aria-label="Mon engagement de la semaine" aria-valuemin={0} aria-valuemax={100} aria-valuenow={score} className="relative h-36 w-36 shrink-0 sm:h-44 sm:w-44">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="60" cy="60" r={r} fill="none" stroke="#1D1A17" strokeWidth="10" />
         <circle cx="60" cy="60" r={r} fill="none" stroke="url(#garraGrad)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * score) / 100} ${c}`} className="transition-[stroke-dasharray] duration-700" />
@@ -19,7 +19,7 @@ function Ring({ score }: { score: number }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="font-fight text-5xl leading-none text-bone sm:text-6xl">{score}<span className="text-2xl text-gold-light">%</span></span>
-        <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">Garra</span>
+        <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">Engagement</span>
       </div>
     </div>
   )
@@ -36,8 +36,8 @@ export default function GarraCard({ garra, settings, onChange }: { garra: GarraW
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-16 h-64 w-64 rounded-full bg-blood/20 blur-3xl" />
       <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">02 · Mon engagement de la semaine</p>
-          <h2 id="garra-title" className="font-fight text-4xl text-bone sm:text-5xl">Garra</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Cette semaine</p>
+          <h2 id="garra-title" className="font-fight text-4xl text-bone sm:text-5xl">Mon engagement</h2>
           <p className="text-xs text-ash">Du {formatDateFr(garra.weekStart)} au {formatDateFr(garra.weekEnd)} · remise à zéro chaque lundi</p>
         </div>
         <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-bone hover:border-gold/60">{editing ? 'Terminé' : 'Ajuster'}</button>
@@ -46,7 +46,7 @@ export default function GarraCard({ garra, settings, onChange }: { garra: GarraW
       {garra.rest ? (
         <div className="relative mt-4 rounded-2xl border border-line bg-carbon/60 p-4">
           <p className="font-display text-xl text-bone">Semaine de repos 🌙</p>
-          <p className="mt-1 text-sm text-ash">Récupération, vacances ou blessure : ta Garra est en pause. Tes XP, ton statut et tes Conquistas restent acquis, et ta série Casca Grossa n’est pas interrompue.</p>
+          <p className="mt-1 text-sm text-ash">Récupération, vacances ou blessure : ton engagement est en pause. Tes points d’expérience, ton statut et tes accomplissements restent acquis, et ta série Ténacité n’est pas interrompue.</p>
         </div>
       ) : (
         <div className="relative mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
@@ -65,7 +65,7 @@ export default function GarraCard({ garra, settings, onChange }: { garra: GarraW
                 )
               })}
             </ul>
-            <p className="mt-3 text-sm font-semibold text-gold-light">{garra.complete ? 'Garra complète. Obrigado pela garra ! 🔥' : `Encore ${remainingText} pour compléter ta semaine.`}</p>
+            <p className="mt-3 text-sm font-semibold text-gold-light">{garra.complete ? 'Engagement de la semaine complet. Bravo ! 🔥' : `Encore ${remainingText} pour compléter ta semaine.`}</p>
           </div>
         </div>
       )}

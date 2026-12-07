@@ -3,10 +3,10 @@ import { INTENSITY_LEVELS, TECHNIQUE_LEVELS, levelFor, PERSONA_CONFIG } from '..
 
 describe('Personas ESGRIMA — seuils configurables', () => {
   it('5 niveaux d’intensité aux seuils PO (h/semaine)', () => {
-    expect(INTENSITY_LEVELS.map((l) => [l.name, l.min])).toEqual([['Rookie', 0], ['Practitioner', 2], ['Fighter', 4], ['Warrior', 6], ['Gladiator', 8]])
+    expect(INTENSITY_LEVELS.map((l) => [l.name, l.min])).toEqual([['Découverte', 0], ['Régulier', 2], ['Assidu', 4], ['Intensif', 6], ['Très intensif', 8]])
   })
   it('5 niveaux de bagage technique aux seuils PO (techniques)', () => {
-    expect(TECHNIQUE_LEVELS.map((l) => [l.name, l.min])).toEqual([['Explorer', 0], ['Technician', 10], ['Strategist', 25], ['Architect', 50], ['Mastermind', 100]])
+    expect(TECHNIQUE_LEVELS.map((l) => [l.name, l.min])).toEqual([['Premiers pas', 0], ['Boîte à outils', 10], ['Répertoire', 25], ['Système de jeu', 50], ['Arsenal étendu', 100]])
   })
   it('10 personas distincts, chacun avec description', () => {
     const all = [...INTENSITY_LEVELS, ...TECHNIQUE_LEVELS]
@@ -14,22 +14,22 @@ describe('Personas ESGRIMA — seuils configurables', () => {
     for (const l of all) expect(l.description.length).toBeGreaterThan(10)
   })
   it('bornes : moins de 2 h = Rookie, 2 h = Practitioner, 7,9 h = Warrior, 8 h = Gladiator', () => {
-    expect(levelFor(INTENSITY_LEVELS, 1.9).level.name).toBe('Rookie')
-    expect(levelFor(INTENSITY_LEVELS, 2).level.name).toBe('Practitioner')
-    expect(levelFor(INTENSITY_LEVELS, 7.9).level.name).toBe('Warrior')
-    expect(levelFor(INTENSITY_LEVELS, 8).level.name).toBe('Gladiator')
-    expect(levelFor(INTENSITY_LEVELS, 0).level.name).toBe('Rookie')
+    expect(levelFor(INTENSITY_LEVELS, 1.9).level.name).toBe('Découverte')
+    expect(levelFor(INTENSITY_LEVELS, 2).level.name).toBe('Régulier')
+    expect(levelFor(INTENSITY_LEVELS, 7.9).level.name).toBe('Intensif')
+    expect(levelFor(INTENSITY_LEVELS, 8).level.name).toBe('Très intensif')
+    expect(levelFor(INTENSITY_LEVELS, 0).level.name).toBe('Découverte')
   })
   it('bornes bagage : 9 Explorer, 10 Technician, 49 Strategist, 50 Architect, 100 Mastermind', () => {
-    expect(levelFor(TECHNIQUE_LEVELS, 9).level.name).toBe('Explorer')
-    expect(levelFor(TECHNIQUE_LEVELS, 10).level.name).toBe('Technician')
-    expect(levelFor(TECHNIQUE_LEVELS, 49).level.name).toBe('Strategist')
-    expect(levelFor(TECHNIQUE_LEVELS, 50).level.name).toBe('Architect')
-    expect(levelFor(TECHNIQUE_LEVELS, 140).level.name).toBe('Mastermind')
+    expect(levelFor(TECHNIQUE_LEVELS, 9).level.name).toBe('Premiers pas')
+    expect(levelFor(TECHNIQUE_LEVELS, 10).level.name).toBe('Boîte à outils')
+    expect(levelFor(TECHNIQUE_LEVELS, 49).level.name).toBe('Répertoire')
+    expect(levelFor(TECHNIQUE_LEVELS, 50).level.name).toBe('Système de jeu')
+    expect(levelFor(TECHNIQUE_LEVELS, 140).level.name).toBe('Arsenal étendu')
   })
   it('progression vers le niveau suivant', () => {
     const p = levelFor(TECHNIQUE_LEVELS, 15)
-    expect(p.next?.name).toBe('Strategist')
+    expect(p.next?.name).toBe('Répertoire')
     expect(p.remaining).toBe(10)
     expect(p.progress).toBeCloseTo(5 / 15)
   })

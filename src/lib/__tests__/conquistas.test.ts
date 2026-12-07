@@ -12,10 +12,10 @@ const byId = (list: ReturnType<typeof computeConquistas>) => Object.fromEntries(
 const weekly = (dates: string[], minutes = 90) => dates.map((d, i) => session({ id: `w${i}`, owner_id: ME, session_date: d, duration_min: minutes }))
 
 describe('Conquistas — référentiel', () => {
-  it('six distinctions, nom portugais + explication française', () => {
+  it('six distinctions, noms français (Sprint 1 UX 2.0) + explication, identifiants inchangés', () => {
     expect(CONQUISTAS.map((c) => [c.id, c.name, c.target])).toEqual([
-      ['casca-grossa', 'Casca Grossa', 4], ['cem-horas', 'Cem Horas', 100], ['arsenal', 'Arsenal', 25],
-      ['especialista', 'Especialista', 10], ['a-volta', 'A Volta', 1], ['centuriao', 'Centurião', 100],
+      ['casca-grossa', 'Ténacité', 4], ['cem-horas', 'Cent heures', 100], ['arsenal', 'Arsenal', 25],
+      ['especialista', 'Spécialiste', 10], ['a-volta', 'Le retour', 1], ['centuriao', 'Centurion', 100],
     ])
     for (const c of CONQUISTAS) { expect(c.meaning.length).toBeGreaterThan(3); expect(c.condition.length).toBeGreaterThan(10) }
   })

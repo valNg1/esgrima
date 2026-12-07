@@ -51,7 +51,7 @@ describe('Vue détaillée Intensité', () => {
     expect(await screen.findByText('8 h')).toBeInTheDocument()
     const levels = screen.getByRole('list', { name: /niveaux d’intensité/i })
     expect(within(levels).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(levels).getByText('Fighter').closest('li')).toHaveAttribute('aria-current', 'true')
+    expect(within(levels).getByText('Assidu').closest('li')).toHaveAttribute('aria-current', 'true')
     expect(screen.getByText(/ne correspondent pas aux ceintures/i)).toBeInTheDocument()
   })
   it('élève : lecture seule du volume collectif ; staff : saisie conservée', async () => {
@@ -100,5 +100,14 @@ describe('Vue détaillée Bagage technique', () => {
     const box = (await screen.findByRole('heading', { name: /mes évaluations/i })).closest('section')!
     expect(box).toHaveTextContent('Kimura')
     expect(box).toHaveTextContent('Randori')
+  })
+})
+
+describe('Sprint 1 UX 2.0 — Entraînement › Mon activité sportive', () => {
+  it('« Mon engagement » (ancienne Garra) est accessible depuis Entraînement, avec le composant existant', async () => {
+    renderAs(<IntensityPage />)
+    const box = await screen.findByRole('region', { name: 'Mon engagement' })
+    expect(within(box).getByRole('meter', { name: /mon engagement de la semaine/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
   })
 })

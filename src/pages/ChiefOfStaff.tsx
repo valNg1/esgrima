@@ -52,8 +52,8 @@ export default function ChiefOfStaff() {
     <>
       <ErrorText error={error} />
       <section aria-labelledby="missions-title" className="mb-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Chief of Staff · moteur de motivation</p>
-        <h2 id="missions-title" className="font-fight mb-3 text-3xl text-bone sm:text-4xl">Bora treinar!</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Recommandations de progression</p>
+        <h2 id="missions-title" className="font-fight mb-3 text-3xl text-bone sm:text-4xl">Mes objectifs</h2>
         <MissionList missions={progression.missions} />
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -61,7 +61,7 @@ export default function ChiefOfStaff() {
           <div className="flex items-center gap-4 rounded-2xl border border-line bg-panel p-4">
             <span className="gold flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl" aria-hidden="true">🥋</span>
             <div>
-              <h1 className="font-display text-2xl leading-none text-bone">Chief of Staff</h1>
+              <h1 className="font-display text-2xl leading-none text-bone">Mes révisions</h1>
               <p className="mt-1 text-xs text-ash">{plan.length ? `Tes ${plan.length} priorité${plan.length > 1 ? 's' : ''} de révision, selon tes expériences.` : b.headline}</p>
             </div>
           </div>

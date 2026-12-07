@@ -57,7 +57,7 @@ export default function Capsule() {
   const getFileUrl = useCallback((p: string) => signedFileUrl(p), [])
 
   if (techniques.loading || staff === null) return <Loading />
-  if (!t || !member) return <p className="p-6 text-stone-600">Capsule introuvable. <Link className="underline" to="/bibliotheque">Retour à la bibliothèque</Link></p>
+  if (!t || !member) return <p className="p-6 text-stone-600">Technique introuvable. <Link className="underline" to="/bibliotheque">Retour à la bibliothèque</Link></p>
 
   const color = familyColor(t.category)
   const myExp = experiences.rows.filter((e) => e.technique_id === t.id && e.owner_id === member.user_id)
@@ -141,7 +141,7 @@ export default function Capsule() {
         </div>
       </header>
 
-      <nav role="tablist" aria-label="Espaces de la capsule" className="sticky top-14 z-10 -mx-0 mt-4 flex gap-2 overflow-x-auto bg-carbon/90 px-4 py-2 backdrop-blur sm:px-0 lg:top-0">
+      <nav role="tablist" aria-label="Espaces de la technique" className="sticky top-14 z-10 -mx-0 mt-4 flex gap-2 overflow-x-auto bg-carbon/90 px-4 py-2 backdrop-blur sm:px-0 lg:top-16">
         {TABS.map(({ name, icon }) => {
           const count = name === 'Ressources' ? linked.length + teacherRes.length : name === 'Expériences' || name === 'Progression' ? myExp.length : 0
           return (
@@ -202,9 +202,9 @@ export default function Capsule() {
       </section>
 
       <footer className="grid grid-cols-2 gap-3 px-4 pb-4 sm:px-0">
-        {prev ? <Link to={`/capsule/${prev.id}`} aria-label={`Capsule précédente : ${prev.name}`} className="rounded-2xl bg-white p-3 text-sm ring-1 ring-sand-dark active:scale-[0.98]"><span className="block text-xs text-stone-400">← Précédente</span><span className="line-clamp-1 font-medium">{prev.name}</span></Link> : <span />}
-        {next ? <Link to={`/capsule/${next.id}`} aria-label={`Capsule suivante : ${next.name}`} className="rounded-2xl bg-white p-3 text-right text-sm ring-1 ring-sand-dark active:scale-[0.98]"><span className="block text-xs text-stone-400">Suivante →</span><span className="line-clamp-1 font-medium">{next.name}</span></Link> : <span />}
-        <p className="col-span-2 text-center text-[11px] text-stone-400 sm:hidden">Glisse vers la gauche ou la droite pour changer de capsule</p>
+        {prev ? <Link to={`/capsule/${prev.id}`} aria-label={`Technique précédente : ${prev.name}`} className="rounded-2xl bg-white p-3 text-sm ring-1 ring-sand-dark active:scale-[0.98]"><span className="block text-xs text-stone-400">← Précédente</span><span className="line-clamp-1 font-medium">{prev.name}</span></Link> : <span />}
+        {next ? <Link to={`/capsule/${next.id}`} aria-label={`Technique suivante : ${next.name}`} className="rounded-2xl bg-white p-3 text-right text-sm ring-1 ring-sand-dark active:scale-[0.98]"><span className="block text-xs text-stone-400">Suivante →</span><span className="line-clamp-1 font-medium">{next.name}</span></Link> : <span />}
+        <p className="col-span-2 text-center text-[11px] text-stone-400 sm:hidden">Glisse vers la gauche ou la droite pour changer de technique</p>
       </footer>
     </article>
   )

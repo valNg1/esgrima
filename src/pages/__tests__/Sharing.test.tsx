@@ -50,7 +50,7 @@ describe('DEC-015 — heures collectives', () => {
     as('eleve', ELEVE, <IntensityPage />)
     const row = await screen.findByRole('listitem', { name: /S49/ })
     expect(row).toHaveTextContent('8 h')
-    expect(row).toHaveTextContent('2 capsules')
+    expect(row).toHaveTextContent('2 techniques ajoutées')
     expect(screen.queryByRole('button', { name: /modifier les heures/i })).toBeNull()
     expect(screen.queryByText(/heures à renseigner/i)).toBeNull()
   })
@@ -64,7 +64,7 @@ describe('DEC-016 — bibliothèque partagée', () => {
   it('élève : les capsules du professeur sur l’accueil et dans le calendrier, jamais celles d’un autre élève', async () => {
     // Sprint GARRA : l'accueil propose des missions sur la bibliothèque partagée, jamais sur la capsule d'un autre élève.
     as('eleve', ELEVE, <Dashboard />)
-    const box = await screen.findByRole('region', { name: /bora treinar/i })
+    const box = await screen.findByRole('region', { name: /mes objectifs/i })
     expect(within(box).getAllByRole('link').some((l) => /\/capsule\/(k|t)\b/.test(l.getAttribute('href') ?? ''))).toBe(true)
     expect(box).not.toHaveTextContent(/autre élève/)
   })
@@ -75,7 +75,7 @@ describe('DEC-016 — bibliothèque partagée', () => {
   })
   it('élève : fiche en lecture seule, sans la maîtrise de l’Admin', async () => {
     as('eleve', ELEVE, <Library />, '/bibliotheque?t=k')
-    expect(await screen.findByRole('button', { name: /ouvrir la capsule/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /ouvrir la technique/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^modifier$/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /^supprimer$/i })).toBeNull()
     expect(screen.queryByText('Maîtrise')).toBeNull()
@@ -119,9 +119,9 @@ describe('Planning du club', () => {
   // Sprint GARRA : la vie du club (Planning, Culture JJB, Presentes) passe en navigation secondaire « Découvrir ».
   it('accessible par la navigation secondaire, plus sur l’accueil', async () => {
     const { SECTIONS } = await import('../../lib/roles')
-    expect(SECTIONS.find((x) => x.label === 'Découvrir')!.links.some((l) => l.to === '/planning')).toBe(true)
+    expect(SECTIONS.find((x) => x.label === 'Entraînement')!.links.some((l) => l.to === '/planning')).toBe(true)
     as('eleve', ELEVE, <Dashboard />)
-    await screen.findByRole('region', { name: /minha jornada/i })
+    await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(screen.queryByRole('link', { name: /planning du club/i })).toBeNull()
   })
 })

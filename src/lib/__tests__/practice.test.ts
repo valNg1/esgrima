@@ -47,15 +47,15 @@ describe('Synthèse intensité', () => {
     ], me: 'u1', today: TODAY })
     expect(s.average.weeks).toBe(2)
     expect(s.average.hours).toBe(4)
-    expect(s.persona?.name).toBe('Fighter')
-    expect(s.week.level?.name).toBe('Fighter')
+    expect(s.persona?.name).toBe('Assidu')
+    expect(s.week.level?.name).toBe('Assidu')
     expect(s.status).toBe('ok')
   })
   it('une seule semaine renseignée : moyenne insuffisante, niveau de la semaine seul', () => {
     const s = intensitySummary({ sessions: [session({ id: 'a', session_date: '2026-12-02', duration_min: 540 })], me: 'u1', today: TODAY })
     expect(s.average.hours).toBeNull()
     expect(s.status).toBe('insuffisant')
-    expect(s.week.level?.name).toBe('Gladiator')
+    expect(s.week.level?.name).toBe('Très intensif')
     expect(s.persona).toBeNull()
   })
   it('semaines anciennes hors fenêtre de 4 semaines exclues de la moyenne', () => {
@@ -79,6 +79,6 @@ describe('Synthèse intensité', () => {
       session({ id: 'a', session_date: '2026-10-01', duration_min: 420 }),
       session({ id: 'b', session_date: '2026-10-15', duration_min: 60 }),
     ], me: 'u1', today: TODAY })
-    expect(s.best?.name).toBe('Warrior')
+    expect(s.best?.name).toBe('Intensif')
   })
 })

@@ -87,7 +87,7 @@ export default function Admin() {
           <NotesImport existing={mine} onImport={importNotes} />
         </Card>
         <Card>
-          <CardTitle>Référentiel Culture JJB &amp; Presentes</CardTitle>
+          <CardTitle>Référentiel Culture JJB &amp; cadeaux</CardTitle>
           <p className="mb-3 text-sm text-stone-600">Ajout ou enrichissement des contenus par le DT, sans développement : une clé <code>external_key</code> existante met à jour le contenu, une nouvelle clé l’ajoute. Seuls les contenus « valide » sont visibles et offerts.</p>
           <GiftImport onImport={importGifts} />
         </Card>

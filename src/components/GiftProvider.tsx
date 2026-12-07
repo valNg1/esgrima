@@ -41,9 +41,9 @@ export default function GiftProvider({ children }: { children: ReactNode }) {
     <GiftsContext.Provider value={{ offer }}>
       {children}
       {pending && (
-        <div role="status" aria-label="Presente" className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md animate-[esg-pop_.35s_ease-out] items-center gap-3 rounded-2xl border border-gold/50 bg-panel p-3 text-bone shadow-2xl shadow-black sm:bottom-6">
+        <div role="status" aria-label="Cadeau reçu" className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md animate-[esg-pop_.35s_ease-out] items-center gap-3 rounded-2xl border border-gold/50 bg-panel p-3 text-bone shadow-2xl shadow-black sm:bottom-6">
           <span className="gift-idle text-3xl" aria-hidden>🎁</span>
-          <p className="flex-1 text-sm"><strong className="block font-display text-lg text-gold-light">Um presente pra você !</strong>Merci pour ta contribution.</p>
+          <p className="flex-1 text-sm"><strong className="block font-display text-lg text-gold-light">Un cadeau pour toi !</strong>Merci pour ta contribution.</p>
           <button type="button" onClick={() => void openNow()} className="gold rounded-full px-4 py-2 text-sm font-semibold">Ouvrir</button>
           <button type="button" onClick={() => setPending(null)} className="text-xs text-ash underline">Plus tard</button>
         </div>

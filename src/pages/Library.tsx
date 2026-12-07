@@ -142,7 +142,7 @@ export default function Library() {
               </ul>
             ) : <Empty>{mine.length ? 'Aucun résultat.' : 'Bibliothèque vide — crée une fiche ou importe tes notes (Administration).'}</Empty>}
           </div>
-          <div id="fiche" className="scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
+          <div id="fiche" className="scroll-mt-4 lg:sticky lg:top-24 lg:self-start">
             {current ? (
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -158,7 +158,7 @@ export default function Library() {
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button className="btn-primary" onClick={() => navigate(`/capsule/${current.id}`)}>Ouvrir la capsule</button>
+                    <button className="btn-primary" onClick={() => navigate(`/capsule/${current.id}`)}>Ouvrir la technique</button>
                     {own(current) && <button className="btn-secondary" onClick={() => setEditing(current)}>Modifier</button>}
                     {own(current) && <button className="btn-secondary text-red-700" onClick={() => { if (window.confirm(`Supprimer « ${current.name} » ?`)) void run(async () => { await deleteRow('techniques', current.id); select(null); await techniques.reload() }) }}>Supprimer</button>}
                   </div>

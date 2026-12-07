@@ -42,7 +42,7 @@ export default function WeeklyActivityChart({ rows, onSaveHours, className = 'sp
               <span className={`w-12 shrink-0 text-right text-sm tabular-nums ${r.hours != null ? 'font-semibold' : 'text-stone-300'}`}>{r.hours != null ? fmt(r.hours) : '—'}</span>
             )}
             <span className={`flex w-9 shrink-0 items-center justify-end gap-1 text-xs tabular-nums ${r.capsules ? 'font-semibold text-ink' : 'text-stone-300'}`}>
-              <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow" aria-hidden="true" />{r.capsules}<span className="sr-only"> capsule{r.capsules > 1 ? 's' : ''}</span>
+              <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow" aria-hidden="true" />{r.capsules}<span className="sr-only"> technique{r.capsules > 1 ? 's' : ''} ajoutée{r.capsules > 1 ? 's' : ''}</span>
             </span>
           </div>
           {editing === r.weekStart && (

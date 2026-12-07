@@ -57,7 +57,7 @@ describe('Sprint GARRA — Chief of Staff moteur de motivation', () => {
   it('3 missions maximum, calculées sur les données de l’élève, avec bénéfice', async () => {
     localStorage.clear()
     as('eleve', 'me')
-    const box = (await screen.findByRole('heading', { name: /bora treinar/i })).closest('section')!
+    const box = (await screen.findByRole('heading', { name: /mes objectifs/i })).closest('section')!
     const links = await within(box).findAllByRole('link')
     expect(links.length).toBeGreaterThan(0)
     expect(links.length).toBeLessThanOrEqual(3)

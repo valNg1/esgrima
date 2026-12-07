@@ -130,7 +130,7 @@ describe('Capsule', () => {
 
   it('capsule introuvable', async () => {
     renderCapsule('zzz')
-    expect(await screen.findByText(/capsule introuvable/i)).toBeInTheDocument()
+    expect(await screen.findByText(/technique introuvable/i)).toBeInTheDocument()
   })
 })
 

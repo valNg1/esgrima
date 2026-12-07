@@ -33,7 +33,7 @@ export default function Resources() {
     else if (r.storage_path) window.open(await signedFileUrl(r.storage_path), '_blank', 'noopener')
   }
   async function remove(r: Resource) {
-    if (!window.confirm(`Supprimer définitivement « ${resourceLabel(r)} » de toutes tes capsules ?`)) return
+    if (!window.confirm(`Supprimer définitivement « ${resourceLabel(r)} » de toutes tes techniques ?`)) return
     try {
       setError(null)
       await deleteRow('resources', r.id)
@@ -44,7 +44,7 @@ export default function Resources() {
 
   return (
     <>
-      <PageHeader title="Mes ressources" subtitle="Vidéos, liens, photos, PDF et notes. Une même ressource peut nourrir plusieurs capsules." />
+      <PageHeader title="Mes ressources" subtitle="Vidéos, liens, photos, PDF et notes. Une même ressource peut nourrir plusieurs techniques." />
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {FILTERS.map((f, i) => (
           <button key={f.label} type="button" onClick={() => setFilter(i)} aria-pressed={filter === i}
@@ -63,7 +63,7 @@ export default function Resources() {
                 <div className="min-w-0 flex-1">
                   {r.kind === 'note' ? <p className="text-sm font-medium">{label}</p> : <button type="button" className="text-left text-sm font-medium text-brand-blue underline" onClick={() => void open(r)}>{label}</button>}
                   <p className="mt-1 flex flex-wrap gap-1 text-xs">
-                    {caps.length ? caps.map((c) => <Link key={c.id} to={`/capsule/${c.id}`} className="rounded-full bg-brand-green/10 px-2 py-0.5 text-brand-green">{c.name}</Link>) : <span className="text-stone-400">Aucune capsule associée</span>}
+                    {caps.length ? caps.map((c) => <Link key={c.id} to={`/capsule/${c.id}`} className="rounded-full bg-brand-green/10 px-2 py-0.5 text-brand-green">{c.name}</Link>) : <span className="text-stone-400">Aucune technique associée</span>}
                   </p>
                 </div>
                 <button type="button" className="text-xs text-stone-400 underline hover:text-red-700" onClick={() => void remove(r)} aria-label={`Supprimer : ${label}`}>Supprimer</button>
@@ -71,7 +71,7 @@ export default function Resources() {
             )
           })}
         </ul>
-      ) : <Empty>Aucune ressource. Ajoute-en depuis l'onglet Ressources d'une capsule.</Empty>}
+      ) : <Empty>Aucune ressource. Ajoute-en depuis l'onglet Ressources d'une technique.</Empty>}
     </>
   )
 }

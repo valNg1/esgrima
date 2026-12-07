@@ -28,7 +28,7 @@ export default function MissionList({ missions }: { missions: Mission[] }) {
                 </span>
                 <span className="mt-auto flex flex-wrap gap-1.5">
                   {m.benefits.map((b) => (
-                    <span key={b} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${/XP/.test(b) ? 'gold' : 'border border-gold/40 text-gold-light'}`}>
+                    <span key={b} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${/pts/.test(b) ? 'gold' : 'border border-gold/40 text-gold-light'}`}>
                       {b}
                     </span>
                   ))}

@@ -12,15 +12,15 @@ function renderAs(state: Partial<SessionState>, path = '/') {
   return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={[path]}><Layout /></MemoryRouter></SessionContext.Provider>)
 }
 
-describe('Layout — DEC-017', () => {
-  it('4 entrées principales en mobile', () => {
+describe('Layout — Sprint 1 UX 2.0', () => {
+  it('5 entrées principales en mobile', () => {
     renderAs({ member: { user_id: 'u1', role: 'eleve', display_name: 'E' } })
     const nav = screen.getByRole('navigation', { name: /navigation mobile/i })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent?.replace(/^\W+/u, '').trim())).toEqual(['Accueil', 'Techniques', 'Mon parcours', 'Découvrir'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Accueil', 'Techniques', 'Progression', 'Entraînement', 'Inspiration'])
   })
-  it('second niveau de l’univers courant (Techniques)', () => {
+  it('second niveau de l’entrée courante (Progression › Référentiel)', () => {
     renderAs({ member: { user_id: 'u1', role: 'eleve', display_name: 'E' } }, '/referentiel')
-    const sub = screen.getByRole('navigation', { name: /techniques/i })
+    const sub = screen.getByRole('navigation', { name: 'Progression' })
     expect(within(sub).getByRole('link', { name: 'Référentiel' })).toHaveAttribute('aria-current', 'page')
     expect(within(sub).getByRole('link', { name: 'Correspondances' })).toBeInTheDocument()
   })

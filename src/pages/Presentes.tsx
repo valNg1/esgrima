@@ -70,7 +70,7 @@ export default function Presentes() {
   return (
     <div>
       <header className="mb-2">
-        <h1 className="flex items-center gap-3 font-display text-4xl text-bone"><span className="text-gold"><IconGift className="h-8 w-8" /></span>Presentes</h1>
+        <h1 className="flex items-center gap-3 font-display text-4xl text-bone"><span className="text-gold"><IconGift className="h-8 w-8" /></span>Mes cadeaux</h1>
         <p className="mt-1 text-sm text-ash">Ouvre tes cadeaux et laisse-toi surprendre.</p>
       </header>
       <section className="mx-auto mb-8 max-w-xl">
@@ -85,7 +85,7 @@ export default function Presentes() {
             <p className="mt-2 text-center text-xs text-ash">{todo.length > 1 ? `${todo.length} cadeaux à découvrir — ouvre-les maintenant ou plus tard.` : 'Ouvre-le maintenant ou garde-le pour plus tard.'}</p>
           </>
         ) : (
-          <p className="mt-4 rounded-2xl border border-line bg-panel p-4 text-center text-sm text-ash">{loaded && events.length === 0 ? 'Ajoute une expérience, une ressource ou une capsule : ton premier presente t’attend.' : 'Tous tes cadeaux sont ouverts. Ta prochaine contribution t’en offrira un nouveau.'}</p>
+          <p className="mt-4 rounded-2xl border border-line bg-panel p-4 text-center text-sm text-ash">{loaded && events.length === 0 ? 'Ajoute une expérience, une ressource ou une technique : ton premier cadeau t’attend.' : 'Tous tes cadeaux sont ouverts. Ta prochaine contribution t’en offrira un nouveau.'}</p>
         )}
         <a href="#collection" className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5">
           <span className="text-gold"><IconGift /></span>

@@ -81,12 +81,12 @@ export default function BaggagePage() {
       <header className="carbon flex flex-col gap-4 rounded-3xl border border-line p-5 sm:flex-row sm:items-center lg:p-7">
         <PersonaAvatar level={b.level} className="h-28 w-28 shrink-0 self-center sm:self-auto lg:h-36 lg:w-36" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Bagage technique</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Mon arsenal technique</p>
           <h1 className="font-fight mt-1 break-words text-[2.5rem] text-bone sm:text-5xl">{b.level.name}</h1>
           <p className="mt-1 max-w-2xl text-sm text-ash">{b.level.description}</p>
           <p className="mt-2 text-sm text-bone">{b.count} technique{b.count > 1 ? 's' : ''} explorée{b.count > 1 ? 's' : ''}{b.progress.next ? ` · encore ${b.progress.remaining} pour ${b.progress.next.name}` : ''}</p>
         </div>
-        <ol aria-label="Niveaux de bagage technique" className="flex gap-1.5 self-center">
+        <ol aria-label="Niveaux de couverture technique" className="flex gap-1.5 self-center">
           {TECHNIQUE_LEVELS.map((l) => (
             <li key={l.id} title={`${l.name} · dès ${l.min} technique${l.min > 1 ? 's' : ''}`} aria-current={l.id === b.level.id ? 'true' : undefined}>
               <PersonaAvatar level={l} className={`h-10 w-10 ${b.count >= l.min ? '' : 'opacity-35 grayscale'}`} />
@@ -95,9 +95,9 @@ export default function BaggagePage() {
         </ol>
       </header>
 
-      <p className="text-xs text-ash">Les étoiles traduisent ton ressenti personnel lors de la pratique : elles ne certifient aucune maîtrise technique. Une capsule compte dans ton bagage dès que tu l’as explorée et évaluée.</p>
+      <p className="text-xs text-ash">Les étoiles traduisent ton ressenti personnel lors de la pratique : elles ne certifient aucune maîtrise technique. Une technique compte dans ton arsenal dès que tu l’as explorée et évaluée.</p>
 
-      <div role="tablist" aria-label="Vues du bagage technique" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div role="tablist" aria-label="Vues de mon arsenal technique" className="flex flex-wrap gap-2">
         {tabs.map(([k, label]) => (
           <button key={k} role="tab" type="button" aria-selected={view === k} onClick={() => setView(k)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${view === k ? 'gold' : 'border border-line bg-panel text-bone hover:border-gold/60'}`}>{label} · {tiles[k].length}</button>
@@ -105,10 +105,10 @@ export default function BaggagePage() {
       </div>
 
       {tiles[view].length ? (
-        <ul aria-label="Galerie des capsules" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+        <ul aria-label="Galerie des techniques" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
           {tiles[view].map((t) => <CapsuleTile key={t.technique.id} tile={t} />)}
         </ul>
-      ) : <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ash">{view === 'explorees' ? 'Ouvre une capsule et touche une étoile pour commencer ton bagage.' : 'Aucune capsule dans cette vue pour l’instant.'}</p>}
+      ) : <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ash">{view === 'explorees' ? 'Ouvre une technique et touche une étoile pour commencer ton arsenal.' : 'Aucune technique dans cette vue pour l’instant.'}</p>}
 
       <section className="card p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between">
@@ -130,7 +130,7 @@ export default function BaggagePage() {
               </li>
             ))}
           </ul>
-        ) : <p className="py-2 text-sm text-ash">Ouvre une capsule et touche une étoile pour noter ta pratique.</p>}
+        ) : <p className="py-2 text-sm text-ash">Ouvre une technique et touche une étoile pour noter ta pratique.</p>}
       </section>
     </div>
   )

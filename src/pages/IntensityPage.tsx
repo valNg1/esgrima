@@ -14,6 +14,8 @@ import type { Season, Technique, TrainingSession, WeeklyVolume } from '../types'
 import PersonaAvatar from '../components/PersonaAvatar'
 import PracticeBars from '../components/PracticeBars'
 import WeeklyActivityChart from '../components/WeeklyActivityChart'
+import GarraCard from '../components/GarraCard'
+import { useProgression } from '../hooks/useProgression'
 
 export default function IntensityPage() {
   const { member } = useSession()
@@ -23,6 +25,7 @@ export default function IntensityPage() {
   const volumes = useRows<WeeklyVolume>('weeklyVolume')
   const techniques = useRows<Technique>('techniques')
   const staff = useStaffIds()
+  const progression = useProgression()
   if (!member) return null
   const me = member.user_id
   const season = currentSeason(seasons.rows.filter((s) => s.owner_id === me), today)
@@ -36,12 +39,15 @@ export default function IntensityPage() {
       <header className="carbon flex flex-col gap-4 rounded-3xl border border-line p-5 sm:flex-row sm:items-center lg:p-7">
         <PersonaAvatar level={s.persona} className="h-28 w-28 shrink-0 self-center sm:self-auto lg:h-36 lg:w-36" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Intensité de pratique</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Mon activité sportive</p>
           <h1 className="font-fight mt-1 break-words text-[2.5rem] text-bone sm:text-5xl">{s.persona?.name ?? 'Non renseigné'}</h1>
           <p className="mt-1 max-w-2xl text-sm text-ash">{s.persona ? s.persona.description : `Ton profil apparaît dès ${PERSONA_CONFIG.minWeeksForAverage} semaines renseignées sur les ${PERSONA_CONFIG.averageWindowWeeks} dernières.`}</p>
         </div>
         <Link to="/journal?nouvelle=1" className="gold flex min-h-12 items-center justify-center rounded-2xl px-5 font-display text-lg">+ Ajouter une séance</Link>
       </header>
+
+      {/* Sprint 1 UX 2.0 : « Mon engagement » (ex-Garra) rattaché à Entraînement, composant existant réutilisé. */}
+      <GarraCard garra={progression.garra} settings={progression.settings} onChange={progression.setSettings} />
 
       <div className="grid grid-cols-3 gap-3">
         {[
@@ -65,7 +71,7 @@ export default function IntensityPage() {
         </section>
 
         <section className="card p-4 sm:p-5">
-          <h2 className="font-display text-xl text-bone">Niveaux ESGRIMA</h2>
+          <h2 className="font-display text-xl text-bone">Niveaux d’activité</h2>
           <ul aria-label="Niveaux d’intensité" className="mt-3 space-y-2">
             {INTENSITY_LEVELS.map((l, i) => {
               const next = INTENSITY_LEVELS[i + 1]
@@ -88,7 +94,7 @@ export default function IntensityPage() {
 
       <section className="card p-4 sm:p-5">
         <h2 className="font-display text-xl text-bone">Volume collectif du club</h2>
-        <p className="mb-3 text-xs text-ash">Heures d’entraînement proposées par le club, saisies par l’équipe. Elles ne sont pas comptées dans tes heures personnelles. <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow align-middle" /> capsules créées.</p>
+        <p className="mb-3 text-xs text-ash">Heures d’entraînement proposées par le club, saisies par l’équipe. Elles ne sont pas comptées dans tes heures personnelles. <span className="inline-block h-2 w-2 rounded-sm bg-brand-yellow align-middle" /> techniques ajoutées.</p>
         {manage && <p className="mb-2 text-xs text-ash">Touche les heures pour les saisir.</p>}
         <WeeklyActivityChart className="grid gap-2 xl:grid-cols-2 xl:gap-x-12" rows={club} onSaveHours={manage ? async (w, h) => { await saveWeeklyHours(w, h); await volumes.reload() } : undefined} />
       </section>

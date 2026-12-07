@@ -13,12 +13,12 @@ export default function ConquistasPage() {
   return (
     <div className="space-y-5">
       <header className="carbon rounded-3xl border border-gold/30 p-5 sm:p-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mes accomplissements</p>
-        <h1 className="font-fight mt-1 text-5xl text-bone sm:text-6xl">Conquistas</h1>
-        <p className="mt-2 text-sm text-ash"><strong className="text-gold-light">{unlocked} / {p.conquistas.length} débloquées</strong> · calculées à partir de ton Journal et de tes expériences. Elles ne donnent pas d’XP supplémentaires.</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Progression</p>
+        <h1 className="font-fight mt-1 text-5xl text-bone sm:text-6xl">Mes accomplissements</h1>
+        <p className="mt-2 text-sm text-ash"><strong className="text-gold-light">{unlocked} / {p.conquistas.length} débloquées</strong> · calculées à partir de ton Journal et de tes expériences. Ils ne donnent pas de points d’expérience supplémentaires.</p>
       </header>
 
-      <ul aria-label="Collection des Conquistas" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul aria-label="Collection des accomplissements" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {p.conquistas.map((c) => (
           <li key={c.id} className={`flex gap-4 rounded-3xl border p-4 sm:p-5 ${c.state === 'unlocked' ? 'border-gold/60 bg-gradient-to-br from-gold/10 via-panel to-blood/10' : 'border-line bg-panel'}`}>
             <ConquistaMedallion id={c.id} name={c.name} state={c.state} progress={c.progress} className="h-24 w-24 shrink-0" />

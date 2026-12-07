@@ -9,12 +9,12 @@ const rows = [
 ]
 
 describe('WeeklyActivityChart', () => {
-  it('une ligne par semaine : période, barre horizontale, heures, capsules créées', () => {
+  it('une ligne par semaine : période, barre horizontale, heures, techniques ajoutées', () => {
     render(<WeeklyActivityChart rows={rows} onSaveHours={vi.fn()} />)
     const row = screen.getByRole('listitem', { name: /S49/ })
     expect(row).toHaveTextContent('30 nov. – 6 déc.')
     expect(row).toHaveTextContent('4,5 h')
-    expect(row).toHaveTextContent('39 capsules')
+    expect(row).toHaveTextContent('39 techniques ajoutées')
     expect(within(row).getByRole('meter')).toHaveAttribute('aria-valuenow', '4.5')
     expect(screen.getByRole('listitem', { name: /S48/ })).toHaveTextContent(/à renseigner/i)
   })

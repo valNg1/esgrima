@@ -27,38 +27,38 @@ describe('Chief of Staff — moteur de motivation (BORA TREINAR!)', () => {
     for (const x of m) {
       expect(x.to).toMatch(/^\//)
       expect(x.benefits.length).toBeGreaterThan(0)
-      expect(x.benefits.join(' ')).toMatch(/XP|Garra|Conquista|Practitioner/)
+      expect(x.benefits.join(' ')).toMatch(/pts|engagement|Accomplissement|Practitioner/)
     }
   })
   it('« Consolide Kimura et termine ta Garra de la semaine » quand seule la consolidation manque', () => {
     const sessions = [session({ id: 'a', owner_id: ME, session_date: '2026-12-01' }), session({ id: 'b', owner_id: ME, session_date: '2026-12-03' })]
     const exps = [experience({ id: '1', owner_id: ME, technique_id: 't0', experienced_on: '2026-11-10', rating: 2 }), experience({ id: '2', owner_id: ME, technique_id: 't5', experienced_on: '2026-12-02' })]
     const m = run(sessions, exps)
-    expect(m[0].title).toBe('Consolide Kimura et termine ta Garra de la semaine')
-    expect(m[0].benefits).toEqual(expect.arrayContaining(['+10 XP', '+25 % Garra']))
+    expect(m[0].title).toBe('Consolide Kimura et complète ton engagement de la semaine')
+    expect(m[0].benefits).toEqual(expect.arrayContaining(['+10 pts', '+25 % d’engagement']))
     expect(m[0].to).toBe('/capsule/t0?onglet=experiences')
   })
-  it('« Encore 3 heures pour débloquer Cem Horas » calculé sur les heures réelles', () => {
+  it('« Encore 3 heures pour débloquer Cent heures » calculé sur les heures réelles', () => {
     const sessions = Array.from({ length: 65 }, (_, i) => session({ id: `s${i}`, owner_id: ME, session_date: '2026-11-0' + (1 + (i % 9)), duration_min: 90 }))
     const m = run(sessions, [], { rest: true })
-    const cem = m.find((x) => x.goal === 'conquista' && /Cem Horas/.test(x.title))
-    expect(cem?.title).toBe('Encore 2,5 heures pour débloquer Cem Horas')
+    const cem = m.find((x) => x.goal === 'conquista' && /Cent heures/.test(x.title))
+    expect(cem?.title).toBe('Encore 2,5 heures pour débloquer Cent heures')
   })
   it('nouvelle technique : « Découvre … pour enrichir ton Arsenal » avec +20 XP', () => {
     const m = run([session({ id: 'a', owner_id: ME, session_date: '2026-12-01' }), session({ id: 'b', owner_id: ME, session_date: '2026-12-02' })])
     const d = m.find((x) => x.to.startsWith('/capsule/'))!
     expect(d.title).toMatch(/^Découvre .+ pour enrichir ton Arsenal$/)
-    expect(d.benefits).toContain('+20 XP')
+    expect(d.benefits).toContain('+20 pts')
   })
   it('semaine de repos : aucune mission Garra, aucune injonction', () => {
     const m = run([], [], { rest: true })
     expect(m.some((x) => x.goal === 'garra')).toBe(false)
-    expect(m.map((x) => x.title).join(' ')).not.toMatch(/Garra/)
+    expect(m.map((x) => x.title).join(' ')).not.toMatch(/engagement/)
   })
   it('séance sans durée : la renseigner fait progresser (XP par heure réellement saisie)', () => {
     const m = run([session({ id: 'x', owner_id: ME, session_date: '2026-12-04', duration_min: null })])
     expect(m[0]).toMatchObject({ to: '/journal#seance-x' })
-    expect(m[0].benefits).toContain('+10 XP / heure')
+    expect(m[0].benefits).toContain('+10 pts / heure')
   })
   it('statut : conditions restantes réelles vers le prochain statut', () => {
     const exps = lib.slice(0, 9).map((t, i) => experience({ id: `e${i}`, owner_id: ME, technique_id: t.id, experienced_on: '2026-11-20' }))

@@ -39,7 +39,7 @@ export default function GiftReveal({ gift, onClose, animate = true }: { gift: Gi
             {gift.source_label && (gift.source_url
               ? <a className="block text-sm text-stone-500 underline" href={gift.source_url} target="_blank" rel="noreferrer">Source : {gift.source_label}</a>
               : <p className="text-sm text-stone-500">Source : {gift.source_label}</p>)}
-            <button type="button" onClick={onClose} className="gold w-full rounded-2xl py-3 font-display text-lg">Obrigado !</button>
+            <button type="button" onClick={onClose} className="gold w-full rounded-2xl py-3 font-display text-lg">Merci !</button>
           </div>
         </div>
       </div>

@@ -115,7 +115,7 @@ describe('CapsuleResources', () => {
   it('retire de la capsule ou supprime via le menu de la carte', async () => {
     const p = setup({ linked: [resource({ id: 'n', kind: 'note', url: null, note_text: 'Coudes serrés' })] })
     await userEvent.click(screen.getByRole('button', { name: /options.*coudes serrés/i }))
-    await userEvent.click(screen.getByRole('button', { name: /retirer de cette capsule/i }))
+    await userEvent.click(screen.getByRole('button', { name: /retirer de cette technique/i }))
     expect(p.onUnlink).toHaveBeenCalledWith('n')
     await userEvent.click(screen.getByRole('button', { name: /options.*coudes serrés/i }))
     await userEvent.click(screen.getByRole('button', { name: /supprimer définitivement/i }))
