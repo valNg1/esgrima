@@ -7,6 +7,7 @@ import { tech, experience, resource } from '../../test/fixtures'
 
 const db: Record<string, unknown[]> = {}
 const assessTechnique = vi.fn().mockResolvedValue(undefined)
+const saveAssessment = vi.fn()
 const insertRow = vi.fn()
 const updateRow = vi.fn()
 // Hors autoévaluation (P0 07/12) : la fiche affiche aussi les étoiles de « Mon autoévaluation ».
@@ -18,6 +19,7 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1']),
   insertRow: (...a: unknown[]) => insertRow(...a),
   updateRow: (...a: unknown[]) => updateRow(...a),
   assessTechnique: (...a: unknown[]) => assessTechnique(...a),
+  saveAssessment: (...a: unknown[]) => saveAssessment(...a),
   deleteRow: vi.fn(), deleteWhere: vi.fn(), uploadFile: vi.fn(), removeFile: vi.fn(), signedFileUrl: vi.fn().mockResolvedValue('https://s'),
 }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-05' }))
@@ -168,5 +170,33 @@ describe('P0 07/12 — autoévaluation synchronisée avec le profil', () => {
     await userEvent.click(within(group).getByRole('radio', { name: /^5 étoiles/ }))
     expect(assessTechnique).toHaveBeenCalledWith('k', 'efficacy', 5)
     expect(await within(box).findByText(/enregistré ✓/i)).toBeInTheDocument()
+  })
+})
+
+
+describe('ESG-0055 — bouton Enregistrer sur la fiche', () => {
+  it('enregistre les trois notes, confirme après relecture de la base, sans créer d’expérience', async () => {
+    db.assessments = [{ user_id: 'u1', technique_id: 'k', efficacy: 4, difficulty: 2, preference: 5, updated_at: '2026-12-07T19:00:00Z' }]
+    saveAssessment.mockResolvedValueOnce({ efficacy: 4, difficulty: 2, preference: 5 })
+    renderCapsule()
+    const box = await screen.findByRole('region', { name: /mon autoévaluation/i })
+    await userEvent.click(await within(box).findByRole('button', { name: 'Enregistrer' }))
+    expect(saveAssessment).toHaveBeenCalledWith('k', { efficacy: 4, difficulty: 2, preference: 5 })
+    expect(await within(box).findByText('Évaluation enregistrée ✓')).toBeInTheDocument()
+    expect(insertRow.mock.calls.filter(([k]) => k === 'experiences')).toHaveLength(0)
+  })
+
+  it('première évaluation d’une fiche : la confirmation reste affichée après le rechargement des notes', async () => {
+    db.assessments = []
+    assessTechnique.mockImplementation(async () => { db.assessments = [{ user_id: 'u1', technique_id: 'k', efficacy: 5, difficulty: null, preference: null, updated_at: 'x' }] })
+    saveAssessment.mockResolvedValueOnce({ efficacy: 5, difficulty: null, preference: null })
+    renderCapsule()
+    const box = await screen.findByRole('region', { name: /mon autoévaluation/i })
+    await userEvent.click(within(await within(box).findByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^5 étoiles/ }))
+    await userEvent.click(within(box).getByRole('button', { name: 'Enregistrer' }))
+    expect(await within(box).findByText('Évaluation enregistrée ✓')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(within(box).getByText('Évaluation enregistrée ✓')).toBeInTheDocument()
+    assessTechnique.mockReset(); assessTechnique.mockResolvedValue(undefined)
   })
 })

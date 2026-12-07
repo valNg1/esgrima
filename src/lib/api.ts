@@ -169,3 +169,16 @@ export async function assessTechnique(techniqueId: string, field: 'efficacy' | '
   fail(error)
   if (!data) throw new Error('Note non enregistrée')
 }
+
+/** ESG-0055 : enregistre les trois notes (champ par champ, atomique) puis relit la ligne en base pour confirmer. */
+export async function saveAssessment(techniqueId: string, values: Partial<Record<'efficacy' | 'difficulty' | 'preference', number | null>>): Promise<Record<'efficacy' | 'difficulty' | 'preference', number | null>> {
+  for (const field of ['efficacy', 'difficulty', 'preference'] as const) {
+    const v = values[field]
+    if (v != null) await assessTechnique(techniqueId, field, v)
+  }
+  const { data, error } = await supabase.from(TABLES.assessments).select('efficacy, difficulty, preference').eq('technique_id', techniqueId).maybeSingle()
+  fail(error)
+  if (!data) throw new Error('Évaluation introuvable après enregistrement')
+  const row = data as Record<string, number | null>
+  return { efficacy: row.efficacy ?? null, difficulty: row.difficulty ?? null, preference: row.preference ?? null }
+}

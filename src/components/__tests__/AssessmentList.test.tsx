@@ -76,4 +76,63 @@ describe('Liste de notation', () => {
     setup()
     expect(within(row('Technique 4')).getByRole('link', { name: 'Technique 4' })).toHaveAttribute('href', '/capsule/t4')
   })
+
+})
+
+describe('ESG-0055 — bouton « Enregistrer » sur la fiche (mode compact)', () => {
+  const one = [tech({ id: 'k', name: 'Kimura' })]
+  const renderCompact = (saveAll: (id: string, a: Assessment) => Promise<Assessment>, initial: Record<string, Assessment> = {}, save = vi.fn().mockResolvedValue(undefined)) => {
+    render(<MemoryRouter><AssessmentList compact techniques={one} assessments={initial} save={save} saveAll={saveAll} /></MemoryRouter>)
+    return save
+  }
+  const s = (group: string, n: number) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name: new RegExp(`^${n} étoile`) })
+
+  it('les trois notes sont visibles d’emblée ; la sauvegarde automatique reste active', async () => {
+    const save = renderCompact(vi.fn())
+    expect(screen.getByRole('radiogroup', { name: 'Difficulté' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Préférence' })).toBeInTheDocument()
+    await userEvent.click(s('Efficacité', 4))
+    expect(save).toHaveBeenCalledWith('k', { efficacy: 4 })
+  })
+  it('« Enregistrer » envoie les trois notes et confirme uniquement après réponse de la base', async () => {
+    let resolve!: (a: Assessment) => void
+    const saveAll = vi.fn(() => new Promise<Assessment>((r) => { resolve = r }))
+    renderCompact(saveAll, { k: { efficacy: 4, difficulty: 2, preference: 5 } })
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(saveAll).toHaveBeenCalledWith('k', { efficacy: 4, difficulty: 2, preference: 5 })
+    expect(screen.queryByText('Évaluation enregistrée ✓')).toBeNull()
+    expect(screen.getByRole('button', { name: /enregistrement/i })).toBeDisabled()
+    await act(async () => resolve({ efficacy: 4, difficulty: 2, preference: 5 }))
+    expect(screen.getByText('Évaluation enregistrée ✓')).toBeInTheDocument()
+  })
+  it('valeurs relues différentes de celles envoyées : pas de confirmation, message explicite', async () => {
+    renderCompact(vi.fn().mockResolvedValue({ efficacy: 4, difficulty: null, preference: 5 }), { k: { efficacy: 4, difficulty: 2, preference: 5 } })
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/n’a pas été confirmée/i)
+    expect(screen.queryByText('Évaluation enregistrée ✓')).toBeNull()
+  })
+  it('échec : message explicite et « Réessayer » relance l’enregistrement', async () => {
+    const saveAll = vi.fn().mockRejectedValueOnce(new Error('Réseau indisponible')).mockResolvedValueOnce({ efficacy: 3, difficulty: null, preference: null })
+    renderCompact(saveAll, { k: { efficacy: 3 } })
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Réseau indisponible')
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(saveAll).toHaveBeenCalledTimes(2)
+    expect(await screen.findByText('Évaluation enregistrée ✓')).toBeInTheDocument()
+  })
+  it('aucune note : bouton désactivé', () => {
+    renderCompact(vi.fn())
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+  it('une nouvelle note après confirmation retire la confirmation', async () => {
+    renderCompact(vi.fn().mockResolvedValue({ efficacy: 4, difficulty: null, preference: null }), { k: { efficacy: 4 } })
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await screen.findByText('Évaluation enregistrée ✓')
+    await userEvent.click(s('Préférence', 5))
+    expect(screen.queryByText('Évaluation enregistrée ✓')).toBeNull()
+  })
+  it('liste du profil (non compacte) : pas de bouton, notation rapide inchangée', () => {
+    render(<MemoryRouter><AssessmentList techniques={one} assessments={{}} save={vi.fn()} /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull()
+  })
 })

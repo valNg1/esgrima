@@ -38,7 +38,7 @@ vi.mock('../supabase', () => ({
 
 vi.mock('../practitioner', () => ({ asPractitioner: (r: unknown) => Promise.resolve(r) }))
 
-import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES, uploadFile, removeFile, signedFileUrl, deleteWhere, saveWeeklyHours } from '../api'
+import { saveAssessment, listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES, uploadFile, removeFile, signedFileUrl, deleteWhere, saveWeeklyHours } from '../api'
 
 beforeEach(() => {
   calls.ops = []
@@ -127,5 +127,31 @@ describe('api — volume hebdomadaire', () => {
     await saveWeeklyHours('2026-11-23', 3.5)
     expect(calls.table).toBe('esg_weekly_volume')
     expect(calls.ops[0]).toEqual(['upsert', { week_start: '2026-11-23', hours: 3.5, updated_at: expect.any(String) }, { onConflict: 'owner_id,week_start' }])
+  })
+})
+
+
+describe('ESG-0055 — saveAssessment', () => {
+  it('écrit chaque note renseignée via la fonction atomique puis relit la ligne en base', async () => {
+    result = { data: { technique_id: 'k', efficacy: 4, difficulty: 2, preference: 5 }, error: null }
+    const r = await saveAssessment('k', { efficacy: 4, difficulty: 2, preference: 5 })
+    const rpcs = calls.ops.filter((o) => o[0] === 'rpc').map((o) => o[2])
+    expect(rpcs).toEqual([
+      { p_technique: 'k', p_field: 'efficacy', p_value: 4 },
+      { p_technique: 'k', p_field: 'difficulty', p_value: 2 },
+      { p_technique: 'k', p_field: 'preference', p_value: 5 },
+    ])
+    expect(calls.table).toBe('esg_technique_assessments')
+    expect(calls.ops).toContainEqual(['eq', 'technique_id', 'k'])
+    expect(r).toEqual({ efficacy: 4, difficulty: 2, preference: 5 })
+  })
+  it('notes vides non envoyées ; erreur de la base propagée', async () => {
+    result = { data: null, error: { message: 'permission denied' } }
+    await expect(saveAssessment('k', { efficacy: 3, difficulty: null, preference: null })).rejects.toThrow('permission denied')
+    expect(calls.ops.filter((o) => o[0] === 'rpc')).toHaveLength(1)
+  })
+  it('relecture sans notes : valeurs nulles renvoyées (la fiche ne confirme pas)', async () => {
+    result = { data: {}, error: null }
+    expect(await saveAssessment('k', { efficacy: 3 })).toEqual({ efficacy: null, difficulty: null, preference: null })
   })
 })
