@@ -11,6 +11,10 @@ const ELEVE = 'eleve-id'
 const db: Record<string, unknown[]> = {}
 const insertRow = vi.fn()
 const saveWeeklyHours = vi.fn()
+// Hors autoévaluation (P0 07/12) : la fiche affiche aussi les étoiles de « Mon autoévaluation ».
+const radioOutside = (name: RegExp) => screen.getAllByRole('radio', { name }).filter((r) => !r.closest('[aria-label="Mon autoévaluation"]'))[0]
+const findRadioOutside = async (name: RegExp) => { await screen.findAllByRole('radio', { name }); return radioOutside(name) }
+
 vi.mock('../../lib/api', () => ({
   listRows: (k: string) => Promise.resolve([...(db[k] ?? [])]),
   fetchStaffIds: () => Promise.resolve([ADMIN]),
@@ -97,7 +101,7 @@ describe('DEC-016 — bibliothèque partagée', () => {
     await userEvent.click(screen.getByRole('tab', { name: /expériences/i }))
     expect(screen.queryByText(/note perso admin/)).toBeNull()
     await userEvent.click(screen.getByRole('radio', { name: 'Drill' }))
-    await userEvent.click(screen.getByRole('radio', { name: /3 étoiles/i }))
+    await userEvent.click(radioOutside(/3 étoiles/i))
     expect(insertRow).toHaveBeenCalledWith('experiences', expect.objectContaining({ technique_id: 'k', efficacy: 3 }))
   })
 })

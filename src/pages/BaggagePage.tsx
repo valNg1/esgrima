@@ -13,7 +13,9 @@ import { youtubeThumbnail } from '../lib/resources'
 import { familyVisual } from '../lib/visuals'
 import { contextLabel, recentExperiences } from '../lib/experiences'
 import { experienceDisplay } from '../lib/ratings'
-import type { Experience, Technique, TrainingSession } from '../types'
+import type { Experience, Technique, TechniqueAssessment, TrainingSession } from '../types'
+import AssessmentList, { type Assessment } from '../components/AssessmentList'
+import { assessTechnique } from '../lib/api'
 import PersonaAvatar from '../components/PersonaAvatar'
 import StarRating from '../components/StarRating'
 import Visual from '../components/Visual'
@@ -58,6 +60,7 @@ export default function BaggagePage() {
   const techniques = useRows<Technique>('techniques')
   const experiences = useRows<Experience>('experiences')
   const sessions = useRows<TrainingSession>('sessions')
+  const assessments = useRows<TechniqueAssessment>('assessments')
   const staff = useStaffIds()
   const [view, setView] = useState<View>('explorees')
   if (!member) return null
@@ -96,6 +99,18 @@ export default function BaggagePage() {
           ))}
         </ol>
       </header>
+
+      <section aria-labelledby="noter-titre" className="card p-4 sm:p-6">
+        <h2 id="noter-titre" className="font-display text-2xl text-bone">Noter mes techniques</h2>
+        <p className="mt-1 text-sm text-ash">Un clic sur une étoile enregistre ton efficacité. Cette autoévaluation ne crée aucune expérience et ne rapporte aucun point.</p>
+        <div className="mt-3">
+          {assessments.loading || techniques.loading ? <p className="text-sm text-ash">Chargement…</p> : assessments.error ? <p role="alert" className="text-sm text-red-400">Notes indisponibles : {assessments.error}</p> : (
+            <AssessmentList key={assessments.rows.length} techniques={myTech}
+              assessments={Object.fromEntries(assessments.rows.map((a) => [a.technique_id, { efficacy: a.efficacy, difficulty: a.difficulty, preference: a.preference } satisfies Assessment]))}
+              save={async (id, patch) => { const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]; await assessTechnique(id, field, value) }} />
+          )}
+        </div>
+      </section>
 
       <p className="text-xs text-ash">Les étoiles traduisent ton ressenti personnel lors de la pratique : elles ne certifient aucune maîtrise technique. Une technique compte dans ton arsenal dès que tu l’as explorée et évaluée.</p>
 

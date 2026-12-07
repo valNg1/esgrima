@@ -12,8 +12,10 @@ const db: Record<string, unknown[]> = {
     session({ id: 'imp', session_date: '2026-10-02', duration_min: 90, notes: 'Import Excel', technique_ids: ['k', 't'] }),
     session({ id: 'x', session_date: '2026-10-02', duration_min: 90, owner_id: 'autre', technique_ids: ['o'] }),
   ],
+  assessments: [{ user_id: 'u1', technique_id: 'k', efficacy: 5, difficulty: null, preference: 4, updated_at: '2026-12-07T19:00:00Z' }],
 }
-vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []) }))
+const assessTechnique = vi.fn().mockResolvedValue({})
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), assessTechnique: (...a: unknown[]) => assessTechnique(...a) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-07' }))
 import BaggagePage from '../BaggagePage'
 
@@ -27,5 +29,34 @@ describe('Bagage — capsules pratiquées en séance (imports compris)', () => {
     expect(within(gallery).getByText('Triangle')).toBeInTheDocument()
     expect(within(gallery).queryByText('Kimura')).toBeNull()
     expect(within(gallery).queryByText('Omoplata')).toBeNull()
+  })
+})
+
+
+describe('P0 07/12 — notation rapide dans Mon arsenal technique', () => {
+  const renderPage = () => {
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'Val' }, refresh: async () => {} }
+    render(<SessionContext.Provider value={value}><MemoryRouter><BaggagePage /></MemoryRouter></SessionContext.Provider>)
+  }
+  it('une ligne par technique de la bibliothèque, notes persistées restituées', async () => {
+    renderPage()
+    const box = await screen.findByRole('region', { name: /noter mes techniques/i })
+    await within(box).findByRole('listitem', { name: 'Kimura' })
+    expect(within(box).getAllByRole('listitem')).toHaveLength(3)
+    const kim = within(box).getByRole('listitem', { name: 'Kimura' })
+    expect(within(within(kim).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^5 étoiles/ })).toBeChecked()
+  })
+  it('un clic écrit la note via la fonction atomique, confirmation après réponse', async () => {
+    renderPage()
+    const box = await screen.findByRole('region', { name: /noter mes techniques/i })
+    const tri = await within(box).findByRole('listitem', { name: 'Triangle' })
+    await userEvent.click(within(within(tri).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^4 étoiles/ }))
+    expect(assessTechnique).toHaveBeenCalledWith('t', 'efficacy', 4)
+    expect(await within(tri).findByText(/enregistré ✓/i)).toBeInTheDocument()
+  })
+  it('l’autoévaluation ne compte pas comme une technique évaluée par expérience (aucun point)', async () => {
+    renderPage()
+    await screen.findByRole('region', { name: /noter mes techniques/i })
+    expect(screen.getByRole('tab', { name: /explorées et évaluées · 1/i })).toBeInTheDocument()
   })
 })

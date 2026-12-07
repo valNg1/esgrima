@@ -13,7 +13,8 @@ type Filter = 'all' | 'todo' | 'confirmed'
 
 const FILTERS: [Filter, string][] = [['all', 'Toutes'], ['todo', 'À évaluer'], ['confirmed', 'Efficacité confirmée']]
 
-export default function AssessmentList({ techniques, assessments, save }: {
+export default function AssessmentList({ techniques, assessments, save, compact = false }: {
+  compact?: boolean
   techniques: Technique[]
   assessments: Record<string, Assessment>
   save: (techniqueId: string, patch: Assessment) => Promise<void>
@@ -48,12 +49,12 @@ export default function AssessmentList({ techniques, assessments, save }: {
 
   return (
     <div>
-      <div role="tablist" aria-label="Filtrer les techniques" className="mb-3 flex flex-wrap gap-2">
+      {!compact && <div role="tablist" aria-label="Filtrer les techniques" className="mb-3 flex flex-wrap gap-2">
         {FILTERS.map(([f, label]) => (
           <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
             className={`rounded-full px-3 py-1.5 text-sm font-semibold ${filter === f ? 'gold' : 'border border-line text-ash'}`}>{label}</button>
         ))}
-      </div>
+      </div>}
       <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
         {visible.map((t) => {
           const st = state[t.id]

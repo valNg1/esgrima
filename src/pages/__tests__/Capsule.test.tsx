@@ -6,12 +6,18 @@ import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, experience, resource } from '../../test/fixtures'
 
 const db: Record<string, unknown[]> = {}
+const assessTechnique = vi.fn().mockResolvedValue(undefined)
 const insertRow = vi.fn()
 const updateRow = vi.fn()
+// Hors autoévaluation (P0 07/12) : la fiche affiche aussi les étoiles de « Mon autoévaluation ».
+const radioOutside = (name: RegExp) => screen.getAllByRole('radio', { name }).filter((r) => !r.closest('[aria-label="Mon autoévaluation"]'))[0]
+const findRadioOutside = async (name: RegExp) => { await screen.findAllByRole('radio', { name }); return radioOutside(name) }
+
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1']),
   listRows: (key: string) => Promise.resolve([...(db[key] ?? [])]),
   insertRow: (...a: unknown[]) => insertRow(...a),
   updateRow: (...a: unknown[]) => updateRow(...a),
+  assessTechnique: (...a: unknown[]) => assessTechnique(...a),
   deleteRow: vi.fn(), deleteWhere: vi.fn(), uploadFile: vi.fn(), removeFile: vi.fn(), signedFileUrl: vi.fn().mockResolvedValue('https://s'),
 }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-05' }))
@@ -46,6 +52,7 @@ beforeEach(() => {
   db.experiences = [experience({ id: 'e1', technique_id: 'k', comment: 'bloqué en randori', feeling: 'difficulte' })]
   db.resources = []
   db.resourceLinks = []
+  db.assessments = []
 })
 
 describe('Capsule', () => {
@@ -63,7 +70,7 @@ describe('Capsule', () => {
     renderCapsule()
     await userEvent.click(await screen.findByRole('tab', { name: /expériences/i }))
     await userEvent.click(screen.getByRole('radio', { name: 'Cours' }))
-    await userEvent.click(screen.getByRole('radio', { name: /4 étoiles/i }))
+    await userEvent.click(radioOutside(/4 étoiles/i))
     expect(insertRow).toHaveBeenNthCalledWith(1, 'sessions', { session_date: '2026-12-05', session_type: 'cours', technique_ids: ['k'] })
     expect(insertRow).toHaveBeenNthCalledWith(2, 'experiences', { technique_id: 'k', session_id: 's-new', experienced_on: '2026-12-05', context: 'cours', feeling: 'reussi', efficacy: 4, comment: null })
     expect(offer).toHaveBeenCalledWith('experience:e-new')
@@ -97,7 +104,7 @@ describe('Capsule', () => {
     updateRow.mockResolvedValue({})
     renderCapsule()
     await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
-    await userEvent.click(await screen.findByRole('radio', { name: /5 étoiles/i }))
+    await userEvent.click(await findRadioOutside(/5 étoiles/i))
     expect(updateRow).toHaveBeenCalledWith('resources', 'v', { rating: 5, rating_comment: null, rated_at: expect.any(String) })
     expect(offer).toHaveBeenCalledWith('video_rating:v')
   })
@@ -108,7 +115,7 @@ describe('Capsule', () => {
     updateRow.mockResolvedValue({})
     renderCapsule()
     await userEvent.click(await screen.findByRole('tab', { name: /ressources/i }))
-    await userEvent.click(await screen.findByRole('radio', { name: /5 étoiles/i }))
+    await userEvent.click(await findRadioOutside(/5 étoiles/i))
     expect(updateRow).toHaveBeenCalled()
     expect(offer).not.toHaveBeenCalled()
   })
@@ -141,11 +148,25 @@ describe('Capsule — modification d’une évaluation (DT)', () => {
     renderCapsule()
     await userEvent.click(await screen.findByRole('tab', { name: /expériences/i }))
     await userEvent.click(screen.getByRole('radio', { name: 'Cours' }))
-    await userEvent.click(screen.getByRole('radio', { name: /2 étoiles/i }))
+    await userEvent.click(radioOutside(/2 étoiles/i))
     await screen.findByRole('status')
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /5 étoiles/i }))
+    await userEvent.click(radioOutside(/5 étoiles/i))
     expect(insertRow.mock.calls.filter(([k]) => k === 'experiences')).toHaveLength(1)
     expect(updateRow).toHaveBeenCalledWith('experiences', 'e-new', { efficacy: 5, feeling: 'reussi' })
     expect(offer).toHaveBeenCalledTimes(1)
+  })
+})
+
+
+describe('P0 07/12 — autoévaluation synchronisée avec le profil', () => {
+  it('la fiche affiche la note enregistrée depuis le profil et permet de la modifier', async () => {
+    db.assessments = [{ user_id: 'u1', technique_id: 'k', efficacy: 3, difficulty: null, preference: null, updated_at: '2026-12-07T19:00:00Z' }]
+    renderCapsule()
+    const box = await screen.findByRole('region', { name: /mon autoévaluation/i })
+    const group = await within(box).findByRole('radiogroup', { name: 'Efficacité' })
+    expect(within(group).getByRole('radio', { name: /^3 étoiles/ })).toBeChecked()
+    await userEvent.click(within(group).getByRole('radio', { name: /^5 étoiles/ }))
+    expect(assessTechnique).toHaveBeenCalledWith('k', 'efficacy', 5)
+    expect(await within(box).findByText(/enregistré ✓/i)).toBeInTheDocument()
   })
 })

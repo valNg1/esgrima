@@ -7,14 +7,15 @@ import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
 import { useGifts } from '../components/GiftProvider'
 import { giftEventKey } from '../lib/gifts'
-import { deleteRow, deleteWhere, insertRow, removeFile, signedFileUrl, updateRow, uploadFile } from '../lib/api'
+import { assessTechnique, deleteRow, deleteWhere, insertRow, removeFile, signedFileUrl, updateRow, uploadFile } from '../lib/api'
 import { buildSeasonCalendar, familyColor } from '../lib/seasonCalendar'
 import { planExperienceSession } from '../lib/experiences'
 import { attachableResources, classifyUrl, resourcesOf, storagePath } from '../lib/resourceLibrary'
 import { youtubeId, youtubeSearchUrl } from '../lib/resources'
 import { formatDateFr, todayIso } from '../lib/dates'
 import { giLabel, kindLabel } from '../lib/labels'
-import type { Experience, Resource, ResourceLink, Technique, TrainingSession } from '../types'
+import type { Experience, Resource, ResourceLink, Technique, TechniqueAssessment, TrainingSession } from '../types'
+import AssessmentList, { type Assessment } from '../components/AssessmentList'
 import ExperienceRating, { type ExperiencePatch, type NewExperience } from '../components/ExperienceRating'
 import CapsuleResources from '../components/CapsuleResources'
 import CapsuleProgress from '../components/CapsuleProgress'
@@ -37,6 +38,7 @@ export default function Capsule() {
   const today = todayIso()
   const techniques = useRows<Technique>('techniques')
   const sessions = useRows<TrainingSession>('sessions')
+  const assessments = useRows<TechniqueAssessment>('assessments')
   const experiences = useRows<Experience>('experiences')
   const resources = useRows<Resource>('resources')
   const links = useRows<ResourceLink>('resourceLinks')
@@ -140,6 +142,17 @@ export default function Capsule() {
           <p className="mt-1 text-xs text-stone-400">{t.learned_on ? `Appris le ${formatDateFr(t.learned_on)}` : 'Date non renseignée'}{t.teacher ? ` · ${t.teacher}` : ''}</p>
         </div>
       </header>
+
+      <section aria-label="Mon autoévaluation" className="mt-4 px-4 sm:px-0">
+        {!assessments.loading && !assessments.error && (() => {
+          const mine = assessments.rows.find((a) => a.technique_id === t.id)
+          return (
+            <AssessmentList key={`${t.id}-${assessments.rows.length}`} compact techniques={[t]}
+              assessments={mine ? { [t.id]: { efficacy: mine.efficacy, difficulty: mine.difficulty, preference: mine.preference } satisfies Assessment } : {}}
+              save={async (id, patch) => { const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]; await assessTechnique(id, field, value); await assessments.reload() }} />
+          )
+        })()}
+      </section>
 
       <nav role="tablist" aria-label="Espaces de la technique" className="sticky top-14 z-10 -mx-0 mt-4 flex gap-2 overflow-x-auto bg-carbon/90 px-4 py-2 backdrop-blur sm:px-0 lg:top-16">
         {TABS.map(({ name, icon }) => {

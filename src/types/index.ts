@@ -198,6 +198,16 @@ export interface ResourceLink {
 export type ExperienceContext = 'cours' | 'drill' | 'randori' | 'competition'
 export type ExperienceFeeling = 'reussi' | 'partiel' | 'difficulte'
 
+/** P0 07/12 : autoévaluation d'une technique (profil), distincte des expériences : aucun point. */
+export interface TechniqueAssessment {
+  user_id: string
+  technique_id: string
+  efficacy: number | null
+  difficulty: number | null
+  preference: number | null
+  updated_at: string
+}
+
 export interface Experience {
   id: string
   owner_id: string

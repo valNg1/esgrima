@@ -23,6 +23,7 @@ export const TABLES = {
   giftCatalog: 'esg_gift_catalog',
   giftEvents: 'esg_gift_events',
   giftMarks: 'esg_gift_marks',
+  assessments: 'esg_technique_assessments',
 } as const
 
 const BUCKET = 'esgrima'
@@ -160,4 +161,11 @@ export async function setGiftFavorite(giftId: string, favorite: boolean): Promis
 export async function markGiftViewed(giftId: string): Promise<void> {
   const { error } = await supabase.from(TABLES.giftMarks).upsert({ gift_id: giftId, viewed_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: 'owner_id,gift_id' })
   fail(error)
+}
+
+/** P0 07/12 : autoévaluation depuis le profil — un champ écrit atomiquement (RPC esg_assess_technique, RLS appliquée). */
+export async function assessTechnique(techniqueId: string, field: 'efficacy' | 'difficulty' | 'preference', value: number): Promise<void> {
+  const { data, error } = await supabase.rpc('esg_assess_technique', { p_technique: techniqueId, p_field: field, p_value: value })
+  fail(error)
+  if (!data) throw new Error('Note non enregistrée')
 }
