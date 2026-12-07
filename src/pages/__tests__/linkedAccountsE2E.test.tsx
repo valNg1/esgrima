@@ -1,7 +1,7 @@
 // P0 réouvert (recette PO 07/12 sur 6443a44) : chaîne complète Supabase (RLS émulée) > api.listRows >
 // fusion des comptes liés > useProgression > moteur XP > affichage Accueil. Seul le client Supabase est simulé.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, session } from '../../test/fixtures'
@@ -58,8 +58,9 @@ async function homeHours(uid: string, role: Role) {
   const value: SessionState = { loading: false, userId: uid, email: `${uid}@x`, member: { user_id: uid, role, display_name: 'Val' }, refresh: async () => {} }
   const r = render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
   const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-  await within(box).findByText(/\d+ \/ \d+ h/)
-  const txt = within(box).getByText(/\d+ \/ \d+ h/).textContent ?? ''
+  const stat = within(box).getByTestId('stat-hours')
+  await waitFor(() => expect(stat.textContent).not.toMatch(/^0 h/))
+  const txt = stat.textContent ?? ''
   r.unmount()
   return txt
 }
@@ -67,16 +68,16 @@ beforeEach(() => { rpcShape = 'scalars' })
 
 describe('Comptes liés — de la base à l’accueil', () => {
   it('Élève : 61 h affichées (séances Admin + Élève), pas 2,5 h', async () => {
-    expect(await homeHours(ELEVE, 'eleve')).toMatch(/^61 \//)
+    expect(await homeHours(ELEVE, 'eleve')).toMatch(/^61 h/)
   })
   it('Admin : 61 h affichées, mêmes données', async () => {
-    expect(await homeHours(ADMIN, 'admin')).toMatch(/^61 \//)
+    expect(await homeHours(ADMIN, 'admin')).toMatch(/^61 h/)
   })
   it('réponse RPC sous forme d’objets : même résultat', async () => {
     rpcShape = 'objects'
-    expect(await homeHours(ELEVE, 'eleve')).toMatch(/^61 \//)
+    expect(await homeHours(ELEVE, 'eleve')).toMatch(/^61 h/)
   })
   it('autre pratiquant isolé : uniquement ses 10 h', async () => {
-    expect(await homeHours(AUTRE, 'eleve')).toMatch(/^10 \//)
+    expect(await homeHours(AUTRE, 'eleve')).toMatch(/^10 h/)
   })
 })

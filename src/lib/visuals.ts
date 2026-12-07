@@ -7,6 +7,7 @@ export const VISUAL_SLOTS = {
   'culture-cover': null,
   'presentes-cover': null,
   'login-hero': null,
+  'inspiration-cover': null,
 } as const satisfies Record<string, string | null>
 
 export type VisualSlot = keyof typeof VISUAL_SLOTS

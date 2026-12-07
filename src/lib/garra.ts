@@ -56,3 +56,27 @@ export function garraWeek(i: { sessions: TrainingSession[]; experiences: Experie
     remaining: items.filter((it) => it.done < it.goal).map((it) => ({ key: it.key, count: it.goal - it.done })),
   }
 }
+
+export interface GarraObjective { id: string; label: string; weight: number; done: boolean }
+
+const ORDINAL = ['Premier', 'Deuxième', 'Troisième', 'Quatrième', 'Cinquième', 'Sixième', 'Septième']
+const UNIT_LABEL: Record<keyof GarraGoals, (n: number) => string> = {
+  sessions: (n) => `${ORDINAL[n] ?? `${n + 1}e`} entraînement`,
+  newTechniques: (n) => (n === 0 ? 'Apprendre une nouvelle technique' : `Apprendre une ${n + 1}e nouvelle technique`),
+  consolidations: (n) => (n === 0 ? 'Consolider une technique connue' : `Consolider une ${n + 1}e technique connue`),
+}
+
+/** Sprint 2 (DEC-UX2-08) : objectifs élémentaires de la semaine, chacun de même poids (25 % avec la règle initiale). */
+export function garraObjectives(w: GarraWeek): { objectives: GarraObjective[]; custom: boolean; explanation: string } {
+  const objectives: GarraObjective[] = []
+  for (const it of w.items) for (let n = 0; n < it.goal; n++) objectives.push({ id: `${it.key}-${n}`, label: UNIT_LABEL[it.key](n), weight: 0, done: n < it.done })
+  const weight = objectives.length ? 100 / objectives.length : 0
+  for (const o of objectives) o.weight = weight
+  const goalOf = (k: keyof GarraGoals) => w.items.find((i) => i.key === k)?.goal ?? 0
+  const custom = !(goalOf('sessions') === 2 && goalOf('newTechniques') === 1 && goalOf('consolidations') === 1)
+  const pct = Number.isInteger(weight) ? `${weight} %` : `environ ${Math.round(weight)} %`
+  const explanation = custom
+    ? `Objectifs personnalisés : ${objectives.length} objectifs cette semaine, chacun vaut ${pct} de ton engagement.`
+    : 'Règle initiale : 4 objectifs de 25 % chacun — deux entraînements, une nouvelle technique et une consolidation.'
+  return { objectives, custom, explanation }
+}

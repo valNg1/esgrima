@@ -71,3 +71,17 @@ describe('Sprint UX — heures personnelles depuis le journal', () => {
     expect(container.querySelector('#seance-s4')).not.toBeNull()
   })
 })
+
+describe('Sprint 2 — engagement hebdomadaire dans Entraînement', () => {
+  it('bloc « Mon engagement » avec les objectifs individuels et l’explication du calcul', async () => {
+    localStorage.clear()
+    renderJournal()
+    const box = await screen.findByRole('region', { name: /mon engagement/i })
+    const list = within(box).getByRole('list', { name: /objectifs de la semaine/i })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+    expect(list).toHaveTextContent(/Premier entraînement/)
+    expect(list).toHaveTextContent(/Consolider une technique connue/)
+    expect(box).toHaveTextContent(/25 %/)
+    expect(within(box).getByRole('button', { name: /ajuster/i })).toBeInTheDocument()
+  })
+})

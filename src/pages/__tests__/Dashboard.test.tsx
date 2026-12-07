@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, experience, session, giftEvent, gift } from '../../test/fixtures'
@@ -37,84 +36,76 @@ function renderDash(role: Role = 'eleve') {
 }
 beforeEach(() => { localStorage.clear(); seed() })
 
-describe('Accueil GARRA — expérience de motivation', () => {
-  it('ordre strict : 01 Minha Jornada, 02 Garra, 03 Conquistas, 04 Bora treinar!', async () => {
+describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
+  it('ordre : profil, enregistrer, progression, mon jeu, mes inspirations', async () => {
     const { container } = renderDash()
     await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['jornada', 'garra', 'conquistas', 'bora-treinar'])
+    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'enregistrer', 'progression', 'jeu', 'inspirations'])
   })
-  it('01 : statut, médaillon, XP réels, prochain statut, conditions restantes, lien pédagogique', async () => {
+  it('profil : nom, emblème, statut, heures, techniques, points, accès au profil détaillé ; ni rôle ni e-mail', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(within(box).getByRole('img', { name: /médaillon rookie/i })).toBeInTheDocument()
+    expect(within(box).getByText('Val')).toBeInTheDocument()
+    expect(within(box).getByRole('img', { name: 'Emblème Rookie' })).toBeInTheDocument()
     expect(within(box).getByRole('heading', { name: 'Rookie' })).toBeInTheDocument()
-    // 3 h = 30 XP ; 2 techniques = 40 XP ; 0 consolidation
-    expect(box).toHaveTextContent('70 points d’expérience')
+    expect(within(box).getByTestId('stat-hours')).toHaveTextContent('3 h')
+    expect(within(box).getByTestId('stat-techniques')).toHaveTextContent('2')
+    expect(within(box).getByTestId('stat-xp')).toHaveTextContent('70')
+    expect(within(box).getByRole('link', { name: /mon profil détaillé/i })).toHaveAttribute('href', '/progression')
+    expect(box).not.toHaveTextContent(/Élève|@|ceinture/i)
+  })
+  it('enregistrer : action principale, formulaire existant', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /enregistrer un entraînement/i })
+    expect(within(box).getByRole('link', { name: 'Enregistrer un entraînement' })).toHaveAttribute('href', '/journal?nouvelle=1')
+  })
+  it('progression : prochain statut, barre, conditions restantes, techniques ≠ maîtrise', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /ma progression/i })
     expect(box).toHaveTextContent(/Prochain statut\s*:\s*Practitioner/)
-    expect(within(box).getByText(/3 \/ 100 h/)).toBeInTheDocument()
-    expect(within(box).getByText(/2 \/ 10/)).toBeInTheDocument()
-    expect(within(box).getByRole('link', { name: /comprendre ma progression/i })).toHaveAttribute('href', '/progression')
     expect(within(box).getByRole('progressbar', { name: /practitioner/i })).toHaveAttribute('aria-valuenow', '3')
+    expect(box).toHaveTextContent(/Encore 97 heures/)
+    expect(box).toHaveTextContent(/Encore 8 techniques/)
+    expect(box).toHaveTextContent(/ne mesure pas leur maîtrise/i)
+    expect(within(box).getByRole('link', { name: /mes accomplissements/i })).toHaveAttribute('href', '/conquistas')
   })
-  it('02 : Garra hebdomadaire, score, accompli et effort restant', async () => {
+  it('progression : avance sur les seuils techniques des statuts suivants, arsenal non plafonné', async () => {
+    db = { ...db, techniques: Array.from({ length: 31 }, (_, i) => tech({ id: `x${i}`, name: `T${i}`, owner_id: 'prof' })), experiences: [], sessions: [session({ id: 's', session_date: '2026-12-01', duration_min: 60, technique_ids: Array.from({ length: 31 }, (_, i) => `x${i}`) })] }
     renderDash()
-    const box = await screen.findByRole('region', { name: /mon engagement/i })
-    // 1 séance /2, 1 nouvelle technique (Triangle) /1, 0 consolidation /1 → 50 %
-    expect(within(box).getByRole('meter', { name: /mon engagement de la semaine/i })).toHaveAttribute('aria-valuenow', '50')
-    expect(box).toHaveTextContent('1/2')
-    expect(box).toHaveTextContent(/Encore 1 entraînement et 1 consolidation/)
+    const box = await screen.findByRole('region', { name: /ma progression/i })
+    expect(box).toHaveTextContent(/31 techniques travaillées/)
+    expect(box).toHaveTextContent(/Seuil Fighter de 30 techniques déjà dépassé/)
+    expect(box).not.toHaveTextContent(/Seuil Warrior/)
   })
-  it('02 : semaine de repos sans culpabilité, réglage des objectifs', async () => {
+  it('mon jeu : aucune note historique transformée en préférence, état vide avec accès à l’arsenal', async () => {
     renderDash()
-    const box = await screen.findByRole('region', { name: /mon engagement/i })
-    await userEvent.click(within(box).getByRole('button', { name: /ajuster/i }))
-    await userEvent.click(within(box).getByRole('button', { name: /retirer un entraînement/i }))
-    expect(within(box).getByRole('meter', { name: /mon engagement de la semaine/i })).toHaveAttribute('aria-valuenow', '67')
-    await userEvent.click(within(box).getByRole('checkbox', { name: /semaine de repos/i }))
-    expect(within(box).queryByRole('meter')).toBeNull()
-    expect(box).toHaveTextContent(/repos/i)
+    const box = await screen.findByRole('region', { name: /mon jeu/i })
+    expect(box).not.toHaveTextContent(/Kimura|Triangle/)
+    expect(within(box).getByRole('link', { name: /mon arsenal/i })).toHaveAttribute('href', '/bagage')
   })
-  it('03 : prochaine distinction et accès à la collection', async () => {
+  it('mes inspirations : aucun combattant ni vidéo inventés, ajout et accès à l’espace Inspiration', async () => {
     renderDash()
-    const box = await screen.findByRole('region', { name: /mes accomplissements/i })
-    expect(within(box).getByRole('link', { name: /voir la collection/i })).toHaveAttribute('href', '/conquistas')
-    expect(box).toHaveTextContent(/Ténacité/)
-    expect(box).toHaveTextContent(/La régularité dans la durée/)
+    const box = await screen.findByRole('region', { name: /mes inspirations/i })
+    expect(box).toHaveTextContent(/aucun combattant suivi/i)
+    expect(within(box).getByRole('link', { name: /ajouter un combattant/i })).toHaveAttribute('href', '/inspiration')
+    expect(within(box).getByRole('link', { name: /espace inspiration/i })).toHaveAttribute('href', '/inspiration')
   })
-  it('04 : trois missions maximum, cliquables, avec bénéfice', async () => {
-    renderDash()
-    const box = await screen.findByRole('region', { name: /mes objectifs/i })
-    const links = within(box).getAllByRole('link')
-    expect(links.length).toBeGreaterThan(0)
-    expect(links.length).toBeLessThanOrEqual(3)
-    for (const l of links) expect(l.textContent).toMatch(/pts|engagement|Accomplissement|Statut/)
-  })
-  it('anciens indicateurs absents de l’accueil (intensité, collectif, bagage, évaluations, vie du club)', async () => {
+  it('engagement hebdomadaire et missions déplacés hors de l’accueil', async () => {
     renderDash()
     await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(screen.queryByText(/Temps sur le tatami|Capsules complétées|Volume collectif|Mes évaluations|Vie du Fighting Club|Planning du club/i)).toBeNull()
-    expect(screen.queryByText('12 h')).toBeNull()
-    expect(screen.queryByText(/verbatim secret|angle trop fermé/)).toBeNull()
+    expect(screen.queryByRole('region', { name: /mon engagement/i })).toBeNull()
+    expect(screen.queryByRole('meter')).toBeNull()
   })
   it('isolation : les 15 h d’un autre membre ne comptent pas', async () => {
     renderDash('admin')
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(box).toHaveTextContent('70 points d’expérience')
+    expect(within(box).getByTestId('stat-xp')).toHaveTextContent('70')
   })
-  it('membre sans historique : Rookie, 0 XP, rien d’imposé', async () => {
+  it('membre sans historique : Rookie, 0 point', async () => {
     db = { ...db, sessions: [], experiences: [] }
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(box).toHaveTextContent('0 points d’expérience')
-    expect(within(await screen.findByRole('region', { name: /mon engagement/i })).getByRole('meter', { name: /mon engagement/i })).toHaveAttribute('aria-valuenow', '0')
-  })
-})
-
-describe('P0 07/12 — compte actif identifiable (deux comptes nommés « Val »)', () => {
-  it('l’accueil affiche le rôle et l’e-mail du compte connecté', async () => {
-    const value: SessionState = { loading: false, userId: 'u1', email: 'val@exemple.fr', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
-    render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
-    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(within(box).getByTestId('active-account')).toHaveTextContent(/Val · Admin · val@exemple\.fr/)
+    expect(within(box).getByTestId('stat-xp')).toHaveTextContent('0')
+    expect(within(box).getByTestId('stat-hours')).toHaveTextContent('0 h')
   })
 })

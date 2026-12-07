@@ -16,6 +16,7 @@ import SessionRating, { type SessionRatingPatch } from '../components/SessionRat
 import { useGifts } from '../components/GiftProvider'
 import { giftEventKey } from '../lib/gifts'
 import TechniquePicker from '../components/TechniquePicker'
+import WeeklyEngagement from '../components/WeeklyEngagement'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
 
 const TYPES: Record<SessionType, string> = { cours: 'Cours', open_mat: 'Open mat', competition: 'Compétition', prive: 'Cours privé', preparation: 'Préparation physique' }
@@ -69,6 +70,7 @@ export default function Journal() {
   return (
     <>
       <PageHeader title="Journal des entraînements" subtitle="Chaque séance, ce qui a été travaillé, ce qu'il faut retenir." action={<button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Nouvelle séance'}</button>} />
+      {!open && <div className="mb-6"><WeeklyEngagement /></div>}
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
         <Stat label="Séances" value={stats.total} />
         <Stat label="30 derniers jours" value={stats.last30} />
@@ -92,6 +94,7 @@ export default function Journal() {
           </form>
         </Card>
       )}
+      {open && <div className="mb-6"><WeeklyEngagement /></div>}
       {sessions.loading ? <Loading /> : mine.length ? (
         <ul className="grid gap-3 xl:grid-cols-2">
           {mine.map((s) => (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { GARRA_LIMITS, type GarraGoals } from '../lib/fighterConfig'
-import type { GarraWeek } from '../lib/garra'
+import { garraObjectives, type GarraWeek } from '../lib/garra'
 import type { GarraSettings } from '../lib/garraSettings'
 import { formatDateFr } from '../lib/dates'
 
@@ -29,10 +29,11 @@ export default function GarraCard({ garra, settings, onChange }: { garra: GarraW
   const [editing, setEditing] = useState(false)
   const setGoal = (k: keyof GarraGoals, d: number) => onChange({ ...settings, goals: { ...settings.goals, [k]: settings.goals[k] + d } })
   const toggleRest = () => onChange({ ...settings, restWeeks: garra.rest ? settings.restWeeks.filter((w) => w !== garra.weekStart) : [...settings.restWeeks, garra.weekStart] })
+  const obj = garraObjectives(garra)
   const remainingText = garra.remaining.map((r) => plural(r.count, r.key)).join(' et ')
 
   return (
-    <section data-home="garra" aria-labelledby="garra-title" className="relative overflow-hidden rounded-3xl border border-blood/40 bg-gradient-to-br from-blood/20 via-panel to-carbon p-4 sm:p-6">
+    <section data-block="engagement" aria-labelledby="garra-title" className="relative overflow-hidden rounded-3xl border border-blood/40 bg-gradient-to-br from-blood/20 via-panel to-carbon p-4 sm:p-6">
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-16 h-64 w-64 rounded-full bg-blood/20 blur-3xl" />
       <div className="relative flex items-start justify-between gap-3">
         <div>
@@ -52,19 +53,16 @@ export default function GarraCard({ garra, settings, onChange }: { garra: GarraW
         <div className="relative mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
           <Ring score={garra.score ?? 0} />
           <div className="w-full min-w-0 flex-1">
-            <ul className="grid gap-2">
-              {garra.items.map((it) => {
-                const done = it.done >= it.goal
-                return (
-                  <li key={it.key} className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${done ? 'border-gold/60 bg-gold/10' : 'border-line bg-carbon/50'}`}>
-                    <span aria-hidden="true" className="text-lg">{done ? '✅' : ICON[it.key]}</span>
-                    <span className="flex-1 text-sm text-bone">{it.label}</span>
-                    <span className="flex gap-1" aria-hidden="true">{Array.from({ length: it.goal }, (_, k) => <span key={k} className={`h-2.5 w-5 rounded-full ${k < it.done ? 'bg-gold' : 'bg-line'}`} />)}</span>
-                    <span className="w-9 text-right font-display text-lg tabular-nums text-bone">{Math.min(it.done, it.goal)}/{it.goal}</span>
-                  </li>
-                )
-              })}
+            <ul className="grid gap-2" aria-label="Objectifs de la semaine">
+              {obj.objectives.map((o) => (
+                <li key={o.id} className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${o.done ? 'border-gold/60 bg-gold/10' : 'border-line bg-carbon/50'}`}>
+                  <span aria-hidden="true" className="text-lg">{o.done ? '✅' : ICON[o.id.split('-')[0] as keyof GarraGoals]}</span>
+                  <span className="flex-1 text-sm text-bone">{o.label}<span className="sr-only">{o.done ? ' : réalisé' : ' : à faire'}</span></span>
+                  <span className="font-display text-base tabular-nums text-ash">{Number.isInteger(o.weight) ? o.weight : `≈ ${Math.round(o.weight)}`} %</span>
+                </li>
+              ))}
             </ul>
+            <p className="mt-2 text-xs text-ash">{obj.explanation} Calcul automatique à partir de ton Journal. Une semaine incomplète n’entraîne aucune pénalité.</p>
             <p className="mt-3 text-sm font-semibold text-gold-light">{garra.complete ? 'Engagement de la semaine complet. Bravo ! 🔥' : `Encore ${remainingText} pour compléter ta semaine.`}</p>
           </div>
         </div>

@@ -20,6 +20,7 @@ vi.mock('../../lib/api', () => ({
 }))
 vi.mock('../../components/GiftProvider', () => ({ useGifts: () => ({ offer: vi.fn() }) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-05' }))
+import WeeklyEngagement from '../../components/WeeklyEngagement'
 import Dashboard from '../Dashboard'
 import IntensityPage from '../IntensityPage'
 import Library from '../Library'
@@ -61,9 +62,9 @@ describe('DEC-015 — heures collectives', () => {
 })
 
 describe('DEC-016 — bibliothèque partagée', () => {
-  it('élève : les capsules du professeur sur l’accueil et dans le calendrier, jamais celles d’un autre élève', async () => {
+  it('élève : les capsules du professeur dans les objectifs (Entraînement, Sprint 2) et dans le calendrier, jamais celles d’un autre élève', async () => {
     // Sprint GARRA : l'accueil propose des missions sur la bibliothèque partagée, jamais sur la capsule d'un autre élève.
-    as('eleve', ELEVE, <Dashboard />)
+    as('eleve', ELEVE, <WeeklyEngagement />)
     const box = await screen.findByRole('region', { name: /mes objectifs/i })
     expect(within(box).getAllByRole('link').some((l) => /\/capsule\/(k|t)\b/.test(l.getAttribute('href') ?? ''))).toBe(true)
     expect(box).not.toHaveTextContent(/autre élève/)
@@ -101,10 +102,10 @@ describe('DEC-016 — bibliothèque partagée', () => {
   })
 })
 
-describe('DEC-017 — raccourci révision sur l’accueil', () => {
+describe('DEC-017 — raccourci révision (objectifs dans Entraînement depuis le Sprint 2)', () => {
   it('élève : raccourci contextuel vers sa révision', async () => {
     db.experiences = [experience({ id: 'me1', technique_id: 'k', owner_id: ELEVE, rating: 2, experienced_on: '2026-12-01' })]
-    as('eleve', ELEVE, <Dashboard />)
+    as('eleve', ELEVE, <WeeklyEngagement />)
     const card = await screen.findByRole('link', { name: /consolide kimura/i })
     expect(card).toHaveAttribute('href', '/capsule/k?onglet=experiences')
     expect(card).toHaveTextContent(/\+10 XP/)
