@@ -72,16 +72,15 @@ describe('Sprint UX — heures personnelles depuis le journal', () => {
   })
 })
 
-describe('Sprint 2 — engagement hebdomadaire dans Entraînement', () => {
-  it('bloc « Mon engagement » avec les objectifs individuels et l’explication du calcul', async () => {
+describe('Revue PO 07/12 — Mon rythme d’entraînement dans Entraînement', () => {
+  it('quatre indicateurs automatiques, aucune saisie d’objectif, aucune jauge, aucun bouton Ajuster', async () => {
     localStorage.clear()
     renderJournal()
-    const box = await screen.findByRole('region', { name: /mon engagement/i })
-    const list = within(box).getByRole('list', { name: /objectifs de la semaine/i })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(4)
-    expect(list).toHaveTextContent(/Premier entraînement/)
-    expect(list).toHaveTextContent(/Consolider une technique connue/)
-    expect(box).toHaveTextContent(/25 %/)
-    expect(within(box).getByRole('button', { name: /ajuster/i })).toBeInTheDocument()
+    const box = await screen.findByRole('region', { name: 'Mon rythme d’entraînement' })
+    expect(within(box).getAllByRole('listitem').map((l) => l.querySelector('p')?.textContent)).toEqual(['Volume', 'Séances', 'Techniques acquises', 'Consolidations réussies'])
+    expect(screen.queryByRole('region', { name: /mon engagement/i })).toBeNull()
+    expect(screen.queryByRole('meter')).toBeNull()
+    expect(screen.queryByRole('button', { name: /ajuster/i })).toBeNull()
+    expect(screen.queryByRole('list', { name: /objectifs de la semaine/i })).toBeNull()
   })
 })

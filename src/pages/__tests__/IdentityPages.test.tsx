@@ -104,10 +104,12 @@ describe('Vue détaillée Bagage technique', () => {
 })
 
 describe('Sprint 1 UX 2.0 — Entraînement › Mon activité sportive', () => {
-  it('« Mon engagement » (ancienne Garra) est accessible depuis Entraînement, avec le composant existant', async () => {
+  it('revue PO 07/12 : « Mon rythme d’entraînement » remplace « Mon engagement » (ni jauge ni réglage)', async () => {
     renderAs(<IntensityPage />)
-    const box = await screen.findByRole('region', { name: 'Mon engagement' })
-    expect(within(box).getByRole('meter', { name: /mon engagement de la semaine/i })).toBeInTheDocument()
+    const box = await screen.findByRole('region', { name: 'Mon rythme d’entraînement' })
+    expect(within(box).getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.queryByRole('region', { name: 'Mon engagement' })).toBeNull()
+    expect(screen.queryByRole('meter', { name: /engagement/i })).toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
   })
 })

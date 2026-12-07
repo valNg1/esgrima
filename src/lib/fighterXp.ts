@@ -23,6 +23,34 @@ export interface FighterXp {
 
 const hasVideo = (t: Technique) => typeof t.video_url === 'string' && t.video_url.trim() !== ''
 
+type TechInput = { experiences: Experience[]; techniques: Technique[]; me: string; today: string }
+
+/** Dates de réussite (efficacité ≥ 4, à partir de la bascule) par technique acquérable (fiche + vidéo). */
+function successDatesOf(i: TechInput): Map<string, Set<string>> {
+  const byId = new Map(i.techniques.map((t) => [t.id, t]))
+  const out = new Map<string, Set<string>>()
+  for (const e of i.experiences) {
+    if (e.owner_id !== i.me || e.experienced_on > i.today || e.experienced_on < SWITCH_DATE) continue
+    const t = byId.get(e.technique_id)
+    if (!t || !hasVideo(t) || (e.efficacy ?? 0) < XP_RULES.minEfficacy) continue
+    if (!out.has(t.id)) out.set(t.id, new Set())
+    out.get(t.id)!.add(e.experienced_on)
+  }
+  return out
+}
+
+/** Événements techniques datés (ARB-01) : une acquisition par technique (première date), puis les consolidations réussies. */
+export function technicalEvents(i: TechInput): { acquisitions: { id: string; date: string }[]; consolidations: { id: string; date: string }[] } {
+  const acquisitions: { id: string; date: string }[] = []
+  const consolidations: { id: string; date: string }[] = []
+  for (const [id, set] of successDatesOf(i)) {
+    const [first, ...rest] = [...set].sort()
+    acquisitions.push({ id, date: first })
+    for (const d of rest) consolidations.push({ id, date: d })
+  }
+  return { acquisitions, consolidations }
+}
+
 export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: Experience[]; techniques: Technique[]; me: string; today: string }): FighterXp {
   let minutes = 0
   let counted = 0
@@ -50,16 +78,7 @@ export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: 
   }
   const historicalXp = histFirst * HISTORICAL_RULES.perFirstPractice + histCons * HISTORICAL_RULES.perConsolidation
 
-  // Acquisition et consolidations réussies : expériences réelles datées à partir de la bascule.
-  const byId = new Map(i.techniques.map((t) => [t.id, t]))
-  const successDates = new Map<string, Set<string>>()
-  for (const e of i.experiences) {
-    if (e.owner_id !== i.me || e.experienced_on > i.today || e.experienced_on < SWITCH_DATE) continue
-    const t = byId.get(e.technique_id)
-    if (!t || !hasVideo(t) || (e.efficacy ?? 0) < XP_RULES.minEfficacy) continue
-    if (!successDates.has(t.id)) successDates.set(t.id, new Set())
-    successDates.get(t.id)!.add(e.experienced_on)
-  }
+  const successDates = successDatesOf(i)
   const acquiredIds = [...successDates.keys()].sort()
   const acquiredXp = acquiredIds.reduce((n, id) => n + XP_RULES.perAcquired - (histCredited.has(id) ? HISTORICAL_RULES.perFirstPractice : 0), 0)
   const consolidations = [...successDates.values()].reduce((n, d) => n + d.size - 1, 0)

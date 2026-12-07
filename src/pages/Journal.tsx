@@ -17,6 +17,10 @@ import { useGifts } from '../components/GiftProvider'
 import { giftEventKey } from '../lib/gifts'
 import TechniquePicker from '../components/TechniquePicker'
 import WeeklyEngagement from '../components/WeeklyEngagement'
+import SessionSummary, { type SessionSummaryData } from '../components/SessionSummary'
+import { computeFighterXp } from '../lib/fighterXp'
+import { rankOf } from '../lib/rank'
+import { trainingRhythm } from '../lib/rhythm'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
 
 const TYPES: Record<SessionType, string> = { cours: 'Cours', open_mat: 'Open mat', competition: 'Compétition', prive: 'Cours privé', preparation: 'Préparation physique' }
@@ -31,6 +35,7 @@ export default function Journal() {
   const experiences = useRows<Experience>('experiences', 'created_at')
   const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
   const [error, setError] = useState<string | null>(null)
+  const [summary, setSummary] = useState<SessionSummaryData | null>(null)
   const [params] = useSearchParams()
   const { hash } = useLocation()
   const [open, setOpen] = useState(params.get('nouvelle') === '1')
@@ -56,10 +61,20 @@ export default function Journal() {
     e.preventDefault()
     try {
       setError(null)
-      await insertRow('sessions', {
+      const me = member!.user_id
+      const base = { experiences: experiences.rows, techniques: myTech, me, today }
+      const before = computeFighterXp({ ...base, sessions: sessions.rows })
+      const saved = await insertRow<TrainingSession>('sessions', {
         session_date: form.session_date, session_type: form.session_type, gi: form.gi,
         duration_min: form.duration_min ? Number(form.duration_min) : null, intensity: form.intensity ? Number(form.intensity) : null,
         rounds: form.rounds ? Number(form.rounds) : null, notes: form.notes || null, technique_ids: form.technique_ids,
+      })
+      const all = [...sessions.rows.filter((x) => x.id !== saved.id), saved]
+      const after = computeFighterXp({ ...base, sessions: all })
+      setSummary({
+        session: saved, gained: after.total - before.total,
+        acquired: after.acquired.count - before.acquired.count, consolidations: after.consolidations.count - before.consolidations.count,
+        rank: rankOf(after.total), rhythm: trainingRhythm({ ...base, sessions: all }),
       })
       setForm({ ...form, notes: '', rounds: '', technique_ids: [] })
       setOpen(false)
@@ -69,6 +84,7 @@ export default function Journal() {
 
   return (
     <>
+      {summary && <SessionSummary data={summary} onClose={() => setSummary(null)} />}
       <PageHeader title="Journal des entraînements" subtitle="Chaque séance, ce qui a été travaillé, ce qu'il faut retenir." action={<button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Nouvelle séance'}</button>} />
       {!open && <div className="mb-6"><WeeklyEngagement /></div>}
       <div className="mb-6 grid gap-4 sm:grid-cols-4">

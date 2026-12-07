@@ -1,4 +1,5 @@
 import { rankOf } from '../lib/rank'
+import { trainingRhythm } from '../lib/rhythm'
 import { useRows } from './useRows'
 import { useStaffIds } from './useStaffIds'
 import { useGarraSettings } from './useGarraSettings'
@@ -31,5 +32,6 @@ export function useProgression() {
   const missions = buildMissions({ ...base, xp, status, garra, conquistas })
   const loading = techniques.loading || sessions.loading || experiences.loading
   const rank = rankOf(xp.total)
-  return { member, today, library: myTech, xp, status, rank, garra, conquistas, next: nextConquista(conquistas), missions, settings, setSettings, loading }
+  const rhythm = trainingRhythm(base)
+  return { member, today, library: myTech, xp, status, rank, rhythm, garra, conquistas, next: nextConquista(conquistas), missions, settings, setSettings, loading }
 }

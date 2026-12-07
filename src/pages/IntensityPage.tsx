@@ -14,7 +14,7 @@ import type { Season, Technique, TrainingSession, WeeklyVolume } from '../types'
 import PersonaAvatar from '../components/PersonaAvatar'
 import PracticeBars from '../components/PracticeBars'
 import WeeklyActivityChart from '../components/WeeklyActivityChart'
-import GarraCard from '../components/GarraCard'
+import TrainingRhythmCard from '../components/TrainingRhythmCard'
 import { useProgression } from '../hooks/useProgression'
 
 export default function IntensityPage() {
@@ -46,8 +46,8 @@ export default function IntensityPage() {
         <Link to="/journal?nouvelle=1" className="gold flex min-h-12 items-center justify-center rounded-2xl px-5 font-display text-lg">+ Ajouter une séance</Link>
       </header>
 
-      {/* Sprint 1 UX 2.0 : « Mon engagement » (ex-Garra) rattaché à Entraînement, composant existant réutilisé. */}
-      <GarraCard garra={progression.garra} settings={progression.settings} onChange={progression.setSettings} />
+      {/* Revue PO 07/12/2026 : « Mon rythme d'entraînement » remplace « Mon engagement ». */}
+      <TrainingRhythmCard rhythm={progression.rhythm} />
 
       <div className="grid grid-cols-3 gap-3">
         {[
