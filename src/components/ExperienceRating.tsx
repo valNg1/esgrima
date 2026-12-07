@@ -107,7 +107,7 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
       <div className="mt-3 flex justify-center">
         <StarRating value={rating} onChange={rate} label="Efficacité" labels={EFFICACY_LABELS} size="lg" />
       </div>
-      <p className="mt-1 h-5 text-sm text-stone-500">{rating && !context ? <strong className="text-brand-green">👆 Dans quel contexte ?</strong> : rating ? EFFICACY_LABELS[rating - 1] : context ? 'Quelle efficacité ? Touche une étoile' : 'Choisis le contexte, puis note l’efficacité'}</p>
+      <p className="mt-1 min-h-5 text-sm text-stone-500">{rating && !context ? <strong className="text-brand-green">Note pas encore enregistrée : choisis le contexte pour l’enregistrer.</strong> : rating ? EFFICACY_LABELS[rating - 1] : context ? 'Quelle efficacité ? Touche une étoile' : 'Choisis le contexte, puis note l’efficacité'}</p>
       {savedId && (
         <div className="mt-3 grid gap-2 rounded-2xl bg-sand/40 p-3 text-sm sm:grid-cols-2">
           <div><p className="text-stone-600">Difficulté <span className="text-stone-400">(facultatif)</span></p><StarRating value={difficulty} onChange={(n) => rateExtra('difficulty', n)} label="Difficulté" labels={DIFFICULTY_LABELS} /></div>

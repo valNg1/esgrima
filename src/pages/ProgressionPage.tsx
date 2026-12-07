@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { SWITCH_DATE, CONQUISTAS, FIGHTER_STATUSES, GARRA_DEFAULT_GOALS, HOURS_PER_YEAR, PRACTICE_ASSUMPTION, XP_RULES } from '../lib/fighterConfig'
-import { RANKS, barretteThresholds, POINTS_PER_HOUR } from '../lib/rank'
+import { RANKS, barretteThresholds, POINTS_PER_HOUR, equivalenceSentence } from '../lib/rank'
 import { INTENSITY_LEVELS, TECHNIQUE_LEVELS } from '../lib/personas'
 import FighterMedallion from '../components/FighterMedallion'
 import ConquistaMedallion from '../components/ConquistaMedallion'
@@ -56,7 +56,7 @@ export default function ProgressionPage() {
             <div role="progressbar" aria-label={`Progression vers ${r.next.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(r.progress * 100)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
               <div className="h-full bg-gold" style={{ width: `${r.progress * 100}%` }} />
             </div>
-            <p className="mt-2 text-sm text-ash">Encore {plural(r.remaining, 'point', 'points')}, soit {plural(r.equivalent.hours, 'heure', 'heures')} ou {plural(r.equivalent.techniques, 'technique acquise', 'techniques acquises')}, ou une combinaison des deux.</p>
+            <p className="mt-2 text-sm text-ash">Encore {plural(r.remaining, 'point', 'points')}, {equivalenceSentence(r.equivalent, p.xp.historicalNotAcquired)}</p>
           </div>
         ) : <p className="mt-4 text-sm text-gold-light">Tu as atteint le statut le plus élevé.</p>}
         <p className="mt-4 text-sm text-ash">

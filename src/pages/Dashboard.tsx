@@ -5,6 +5,7 @@ import Visual from '../components/Visual'
 import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
 import RankUpCelebration from '../components/RankUpCelebration'
+import { equivalenceSentence } from '../lib/rank'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 const plural = (n: number, one: string, many: string) => `${nf(n)} ${n > 1 ? many : one}`
@@ -85,7 +86,7 @@ export default function Dashboard() {
                   <div className="h-full rounded-full bg-gradient-to-r from-blood via-gold to-gold-light transition-all duration-700" style={{ width: `${Math.max(2, rank.progress * 100)}%` }} />
                 </div>
                 <p className="mt-3 text-base text-bone"><strong className="font-display text-xl">Encore {plural(rank.remaining, 'point', 'points')}</strong></p>
-                <p className="mt-1 text-sm text-ash">soit {plural(rank.equivalent.hours, 'heure', 'heures')} ou {plural(rank.equivalent.techniques, 'technique acquise', 'techniques acquises')}, ou une combinaison des deux.</p>
+                <p className="mt-1 text-sm text-ash">{equivalenceSentence(rank.equivalent, xp.historicalNotAcquired)}</p>
                 {status.next && !rank.next.isStatus && <p className="mt-2 text-xs text-ash">Prochain statut : {status.next.name} à {nf(status.next.minXp)} points.</p>}
               </div>
             </div>

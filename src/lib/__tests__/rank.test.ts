@@ -41,11 +41,12 @@ describe('A3 — vingt barrettes, cinq étapes égales par intervalle', () => {
     expect(r.label).toBe('Prelim II')
     expect(r.next).toEqual({ label: 'Prelim III', at: 12600, isStatus: false })
     expect(r.remaining).toBe(1100)
-    expect(r.equivalent).toEqual({ hours: 110, techniques: 11 })
+    expect(r.equivalent).toEqual({ hours: 110, techniques: 11, historicalTechniques: 14 })
   })
-  it('cas PO : 1 400 points → Contender III, 200 points = 20 h ou 2 techniques acquises', () => {
-    const r = rankOf(1400)
-    expect([r.label, r.next?.label, r.remaining, r.equivalent.hours, r.equivalent.techniques]).toEqual(['Contender III', 'Contender IV', 200, 20, 2])
+  it('cas PO réel : 1 420 points → Contender III ; 180 points = 18 h, 2 nouvelles techniques acquises ou 3 techniques historiques acquises', () => {
+    const r = rankOf(1420)
+    expect([r.label, r.next?.label, r.remaining]).toEqual(['Contender III', 'Contender IV', 180])
+    expect(r.equivalent).toEqual({ hours: 18, techniques: 2, historicalTechniques: 3 })
   })
   it('barrette IV → le pas suivant est le changement de statut', () => {
     expect(rankOf(1700).next).toEqual({ label: 'Prospect', at: 2000, isStatus: true })

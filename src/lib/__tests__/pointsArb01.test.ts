@@ -122,3 +122,26 @@ describe('Reprise historique (avant le 07/12/2026)', () => {
     expect(x.total).toBe(610 + 790)
   })
 })
+
+describe('Intégrité de la reprise (ordre DT, 07/12 soir)', () => {
+  it('bascule réelle : mise en production du 07/12/2026 à 18:07:35 UTC', async () => {
+    const { SWITCH_AT } = await import('../fighterConfig')
+    expect(SWITCH_AT).toBe('2026-12-07T18:07:35Z')
+  })
+  it('séance antidatée saisie APRÈS la bascule : aucun point historique', () => {
+    const late = session({ id: 'late', owner_id: ME, session_date: '2026-11-15', duration_min: 60, technique_ids: ['a', 'b'], created_at: '2026-12-08T09:00:00Z' })
+    const x = run({ sessions: [late] })
+    expect(x.historical).toEqual({ firstPractices: 0, consolidations: 0, xp: 0 })
+    expect(x.total).toBe(10)
+  })
+  it('expérience antidatée saisie après la bascule : aucun point historique', () => {
+    const x = run({ experiences: [experience({ id: 'late', owner_id: ME, technique_id: 'a', experienced_on: '2026-11-20', created_at: '2026-12-09T10:00:00Z' })] })
+    expect(x.historical.xp).toBe(0)
+  })
+  it('données saisies avant la bascule : acquis conservés', () => {
+    const early = session({ id: 'e', owner_id: ME, session_date: '2026-12-07', duration_min: 0, technique_ids: ['a'], created_at: '2026-12-07T10:00:00Z' })
+    expect(run({ sessions: [early] }).historical.xp).toBe(0)
+    const before = session({ id: 'b', owner_id: ME, session_date: '2026-12-06', duration_min: 0, technique_ids: ['a'], created_at: '2026-12-07T10:00:00Z' })
+    expect(run({ sessions: [before] }).historical.xp).toBe(20)
+  })
+})

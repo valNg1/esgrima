@@ -2,7 +2,7 @@
 // Aucune donnée stockée : tout est recalculé, donc une séance modifiée ou supprimée met le total à jour,
 // et rien ne peut être compté deux fois. Les heures collectives du club ne sont jamais utilisées.
 import type { Experience, Technique, TrainingSession } from '../types'
-import { FIGHTER_STATUSES, HISTORICAL_RULES, SWITCH_DATE, XP_RULES, type FighterStatus } from './fighterConfig'
+import { FIGHTER_STATUSES, HISTORICAL_RULES, SWITCH_AT, SWITCH_DATE, XP_RULES, type FighterStatus } from './fighterConfig'
 import { practiceDays } from './practiceDates'
 
 export interface FighterXp {
@@ -15,6 +15,8 @@ export interface FighterXp {
   acquired: { count: number; xp: number; ids: string[] }
   /** Consolidations réussies depuis la bascule. */
   consolidations: { count: number; xp: number }
+  /** Techniques déjà créditées de points historiques et pas encore acquises (rapporteront +80). */
+  historicalNotAcquired: number
   technical: number
   total: number
 }
@@ -39,7 +41,10 @@ export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: 
   let histFirst = 0
   let histCons = 0
   const histCredited = new Set<string>()
-  for (const [id, dates] of days) {
+  const switchAt = Date.parse(SWITCH_AT)
+  const before = (created: string | undefined) => !created || Date.parse(created) < switchAt
+  const histDays = practiceDays({ ...i, experiences: i.experiences.filter((e) => before(e.created_at)), sessions: i.sessions.filter((s) => before(s.created_at)) })
+  for (const [id, dates] of histDays) {
     const before = dates.filter((d) => d < SWITCH_DATE)
     if (before.length) { histFirst++; histCredited.add(id); histCons += before.length - 1 }
   }
@@ -67,6 +72,7 @@ export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: 
     historical: { firstPractices: histFirst, consolidations: histCons, xp: historicalXp },
     acquired: { count: acquiredIds.length, xp: acquiredXp, ids: acquiredIds },
     consolidations: { count: consolidations, xp: consolidationXp },
+    historicalNotAcquired: [...histCredited].filter((id) => !successDates.has(id)).length,
     technical,
     total: trainingXp + technical,
   }

@@ -29,7 +29,7 @@ describe('Comprendre ma progression — mise à jour UX 2.0', () => {
     expect(box).toHaveTextContent('Contender I')
     expect(box).toHaveTextContent('605 points')
     expect(box).toHaveTextContent(/Prochaine barrette : Contender II/)
-    expect(box).toHaveTextContent(/Encore 195 points, soit 20 heures ou 2 techniques acquises/)
+    expect(box).toHaveTextContent(/Encore 195 points, soit 20 heures, 2 nouvelles techniques acquises ou 3 de tes techniques historiques acquises/)
     expect(within(box).getAllByRole('progressbar')).toHaveLength(1)
   })
   it('explique ce qu’est une technique acquise (ARB-01)', async () => {

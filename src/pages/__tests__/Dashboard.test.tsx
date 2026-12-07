@@ -66,7 +66,7 @@ describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
     expect(box).toHaveTextContent(/Prochaine barrette\s*:\s*Contender I/)
     expect(within(box).getByRole('progressbar', { name: /contender i$/i })).toHaveAttribute('aria-valuenow', '17')
     expect(box).toHaveTextContent(/Encore 330 points/)
-    expect(box).toHaveTextContent(/soit 33 heures ou 4 techniques acquises, ou une combinaison des deux/)
+    expect(box).toHaveTextContent(/soit 33 heures, 4 nouvelles techniques acquises ou 5 de tes techniques historiques acquises/)
     expect(box).not.toHaveTextContent(/Encore \d+ techniques|seuil de \d+ heures/i)
     expect(box).toHaveTextContent(/ne mesure pas la maîtrise/i)
     expect(within(box).getByRole('link', { name: /mes accomplissements/i })).toHaveAttribute('href', '/conquistas')
@@ -112,6 +112,8 @@ describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(within(box).getByTestId('stat-xp')).toHaveTextContent('0')
     expect(within(box).getByTestId('stat-hours')).toHaveTextContent('0 h')
+    expect(screen.getByRole('region', { name: /ma progression/i })).toHaveTextContent(/soit 40 heures ou 4 nouvelles techniques acquises/)
+    expect(screen.getByRole('region', { name: /ma progression/i })).not.toHaveTextContent(/historiques/)
   })
 })
 

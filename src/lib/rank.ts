@@ -21,6 +21,8 @@ export interface Rank {
 
 export const POINTS_PER_HOUR = 10
 export const POINTS_PER_ACQUIRED_TECHNIQUE = 100
+/** Technique historique (déjà créditée de 20 points) qui devient acquise : +80. */
+export const POINTS_PER_HISTORICAL_ACQUIRED = 80
 
 export const RANKS: Rank[] = [
   { id: 'contender', name: 'Contender', minXp: 0, hoursOnly: 0, techniquesOnly: 0, mixed: 'Départ', belt: 'Blanche', refHours: 0, tagline: 'Bienvenue sur le tatami. Chaque entraînement compte.' },
@@ -57,7 +59,7 @@ export interface RankState {
   progress: number
   remaining: number
   /** Équivalents des points restants : heures seules OU techniques complètement acquises seules. */
-  equivalent: { hours: number; techniques: number }
+  equivalent: { hours: number; techniques: number; historicalTechniques: number }
   /** Clé ordonnée (statut × 5 + barrettes) pour détecter un franchissement. */
   key: number
   xp: number
@@ -72,7 +74,7 @@ export function rankOf(points: number): RankState {
   const barrettes = steps.filter((s) => xp >= s).length
   const label = barrettes ? `${status.name} ${BARRETTE_LABELS[barrettes - 1]}` : status.name
   const key = index * 5 + barrettes
-  if (!steps.length) return { status, index, barrettes: 0, label, next: null, progress: 1, remaining: 0, equivalent: { hours: 0, techniques: 0 }, key, xp }
+  if (!steps.length) return { status, index, barrettes: 0, label, next: null, progress: 1, remaining: 0, equivalent: { hours: 0, techniques: 0, historicalTechniques: 0 }, key, xp }
   const next = barrettes < 4
     ? { label: `${status.name} ${BARRETTE_LABELS[barrettes]}`, at: steps[barrettes], isStatus: false }
     : { label: RANKS[index + 1].name, at: RANKS[index + 1].minXp, isStatus: true }
@@ -82,6 +84,16 @@ export function rankOf(points: number): RankState {
     status, index, barrettes, label, next, key, xp,
     progress: Math.min(1, Math.max(0, (xp - from) / (next.at - from))),
     remaining,
-    equivalent: { hours: Math.ceil(remaining / POINTS_PER_HOUR), techniques: Math.ceil(remaining / POINTS_PER_ACQUIRED_TECHNIQUE) },
+    equivalent: { hours: Math.ceil(remaining / POINTS_PER_HOUR), techniques: Math.ceil(remaining / POINTS_PER_ACQUIRED_TECHNIQUE), historicalTechniques: Math.ceil(remaining / POINTS_PER_HISTORICAL_ACQUIRED) },
   }
+}
+
+const nfr = (n: number) => n.toLocaleString('fr-FR')
+const pl = (n: number, one: string, many: string) => `${nfr(n)} ${n > 1 ? many : one}`
+/** Phrase d'équivalence des points restants ; l'option « techniques historiques » n'apparaît que si le pratiquant en a. */
+export function equivalenceSentence(eq: RankState['equivalent'], historicalAvailable: number): string {
+  const h = pl(eq.hours, 'heure', 'heures')
+  const t = pl(eq.techniques, 'nouvelle technique acquise', 'nouvelles techniques acquises')
+  if (historicalAvailable > 0) return `soit ${h}, ${t} ou ${nfr(eq.historicalTechniques)} de tes techniques historiques acquises, ou un mélange.`
+  return `soit ${h} ou ${t}, ou un mélange.`
 }

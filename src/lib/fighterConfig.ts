@@ -18,6 +18,9 @@ export const XP_RULES = {
 
 /** Date de bascule : mise en production du moteur ARB-01. Les points acquis avant restent acquis. */
 export const SWITCH_DATE = '2026-12-07'
+/** Instant réel de mise en production du moteur (Vercel, commit 9c9a061). Une donnée saisie après cet instant
+ *  ne peut pas produire de points historiques, même antidatée. */
+export const SWITCH_AT = '2026-12-07T18:07:35Z'
 /** Ancien barème, appliqué uniquement aux pratiques datées avant la bascule (reprise historique). */
 export const HISTORICAL_RULES = { perFirstPractice: 20, perConsolidation: 10 } as const
 
