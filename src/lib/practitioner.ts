@@ -9,6 +9,14 @@ export function mergeLinkedOwners<T extends { owner_id: string }>(rows: T[], me:
   return rows.map((r) => (others.has(r.owner_id) ? { ...r, owner_id: me } : r))
 }
 
+/** Accepte les deux formes de réponse PostgREST d'une fonction SETOF uuid : ["id", …] ou [{ esg_linked_ids: "id" }, …]. */
+export function parseIds(data: unknown, me: string): string[] {
+  if (!Array.isArray(data)) return [me]
+  const ids = data.map((x) => (typeof x === 'string' ? x : x && typeof x === 'object' ? Object.values(x as Record<string, unknown>).find((v) => typeof v === 'string') : undefined))
+    .filter((x): x is string => typeof x === 'string')
+  return ids.includes(me) ? ids : [me, ...ids]
+}
+
 let cache: { me: string; linked: Promise<string[]> } | null = null
 
 export function resetPractitionerCache(): void {
@@ -19,9 +27,7 @@ async function linkedIds(me: string): Promise<string[]> {
   if (cache?.me !== me) {
     cache = {
       me,
-      linked: Promise.resolve(supabase.rpc('esg_linked_ids')).then(({ data, error }) =>
-        !error && Array.isArray(data) ? data.filter((x): x is string => typeof x === 'string') : [me],
-      ).catch(() => [me]),
+      linked: Promise.resolve(supabase.rpc('esg_linked_ids')).then(({ data, error }) => (error ? [me] : parseIds(data, me))).catch(() => [me]),
     }
   }
   return cache.linked
