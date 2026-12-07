@@ -49,6 +49,7 @@ export default function Layout() {
               <nav aria-label="Menu profil" className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-line bg-panel p-4 text-sm shadow-2xl">
                 {member && <span className="gold inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">{roleLabel(member.role)}</span>}
                 <p className="mt-2 truncate text-bone">{member?.display_name ?? email}</p>
+                {member?.display_name && email && <p className="truncate text-xs text-ash">{email}</p>}
                 {staffLinks.length > 0 && (
                   <ul className="mt-3 space-y-1 border-t border-line pt-3">
                     {staffLinks.map((l) => (

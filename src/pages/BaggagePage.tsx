@@ -8,17 +8,17 @@ import { technicalBaggage, type ExploredCapsule } from '../lib/baggage'
 import { TECHNIQUE_LEVELS } from '../lib/personas'
 import { capsuleDate, isoWeek } from '../lib/weeklyActivity'
 import { weekKey } from '../lib/journal'
-import { formatDateFr } from '../lib/dates'
+import { formatDateFr, todayIso } from '../lib/dates'
 import { youtubeThumbnail } from '../lib/resources'
 import { familyVisual } from '../lib/visuals'
 import { contextLabel, recentExperiences } from '../lib/experiences'
 import { experienceDisplay } from '../lib/ratings'
-import type { Experience, Technique } from '../types'
+import type { Experience, Technique, TrainingSession } from '../types'
 import PersonaAvatar from '../components/PersonaAvatar'
 import StarRating from '../components/StarRating'
 import Visual from '../components/Visual'
 
-type View = 'enseignees' | 'explorees' | 'consolider' | 'positives'
+type View = 'enseignees' | 'pratiquees' | 'explorees' | 'consolider' | 'positives'
 const CONTEXT_ICON: Record<Experience['context'], string> = { cours: '🥋', drill: '🔁', randori: '🤼', competition: '🏆' }
 
 interface Tile { technique: Technique; explored?: ExploredCapsule }
@@ -57,21 +57,23 @@ export default function BaggagePage() {
   const { member } = useSession()
   const techniques = useRows<Technique>('techniques')
   const experiences = useRows<Experience>('experiences')
+  const sessions = useRows<TrainingSession>('sessions')
   const staff = useStaffIds()
   const [view, setView] = useState<View>('explorees')
   if (!member) return null
   const me = member.user_id
   const myTech = libraryTechniques(techniques.rows, me, staff)
-  const b = technicalBaggage({ techniques: myTech, experiences: experiences.rows, me })
+  const b = technicalBaggage({ techniques: myTech, experiences: experiences.rows, me, sessions: sessions.rows, today: todayIso() })
   const byId = new Map(b.explored.map((e) => [e.technique.id, e]))
   const taught: Tile[] = [...b.taught].sort((x, y) => capsuleDate(x).localeCompare(capsuleDate(y)) || x.name.localeCompare(y.name)).map((t) => ({ technique: t, explored: byId.get(t.id) }))
   const tiles: Record<View, Tile[]> = {
     enseignees: taught,
+    pratiquees: b.practicedNotEvaluated.map((t) => ({ technique: t })),
     explorees: b.explored.map((e) => ({ technique: e.technique, explored: e })),
     consolider: b.toConsolidate.map((e) => ({ technique: e.technique, explored: e })),
     positives: b.positive.map((e) => ({ technique: e.technique, explored: e })),
   }
-  const tabs: [View, string][] = [['enseignees', 'Enseignées'], ['explorees', 'Explorées et évaluées'], ['consolider', 'À consolider'], ['positives', 'Évaluées positivement']]
+  const tabs: [View, string][] = [['enseignees', 'Enseignées'], ['pratiquees', 'Pratiquées en séance'], ['explorees', 'Explorées et évaluées'], ['consolider', 'À consolider'], ['positives', 'Évaluées positivement']]
   const mine = experiences.rows.filter((e) => e.owner_id === me && byId.has(e.technique_id))
   const recent = recentExperiences(mine, 8)
   const names = new Map(myTech.map((t) => [t.id, t.name]))

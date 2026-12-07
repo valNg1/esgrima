@@ -39,3 +39,14 @@ describe('Layout — Sprint 1 UX 2.0', () => {
     expect(screen.queryByRole('link', { name: 'Cours' })).toBeNull()
   })
 })
+
+describe('P0 07/12 — menu profil', () => {
+  it('affiche toujours l’e-mail du compte, même avec un nom affiché', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event')
+    renderAs({ member: { user_id: 'u1', role: 'admin', display_name: 'Val' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Profil' }))
+    const menu = screen.getByRole('navigation', { name: /menu profil/i })
+    expect(within(menu).getByText('Val')).toBeInTheDocument()
+    expect(within(menu).getByText('x@y.z')).toBeInTheDocument()
+  })
+})

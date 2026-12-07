@@ -109,3 +109,12 @@ describe('Accueil GARRA — expérience de motivation', () => {
     expect(within(await screen.findByRole('region', { name: /mon engagement/i })).getByRole('meter', { name: /mon engagement/i })).toHaveAttribute('aria-valuenow', '0')
   })
 })
+
+describe('P0 07/12 — compte actif identifiable (deux comptes nommés « Val »)', () => {
+  it('l’accueil affiche le rôle et l’e-mail du compte connecté', async () => {
+    const value: SessionState = { loading: false, userId: 'u1', email: 'val@exemple.fr', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+    render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    expect(within(box).getByTestId('active-account')).toHaveTextContent(/Val · Admin · val@exemple\.fr/)
+  })
+})

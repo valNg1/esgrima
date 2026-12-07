@@ -3,6 +3,7 @@
 // et rien ne peut être compté deux fois. Les heures collectives du club ne sont jamais utilisées.
 import type { Experience, Technique, TrainingSession } from '../types'
 import { FIGHTER_STATUSES, XP_RULES, type FighterStatus } from './fighterConfig'
+import { practiceDays } from './practiceDates'
 
 export interface FighterXp {
   training: { minutes: number; xp: number; sessions: number; missingDuration: number }
@@ -24,15 +25,9 @@ export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: 
   }
   const trainingXp = Math.floor((minutes * XP_RULES.perHour) / 60)
 
-  const library = new Set(i.techniques.map((t) => t.id))
-  const days = new Map<string, Set<string>>()
-  for (const e of i.experiences) {
-    if (e.owner_id !== i.me || !library.has(e.technique_id) || e.experienced_on > i.today) continue
-    if (!days.has(e.technique_id)) days.set(e.technique_id, new Set())
-    days.get(e.technique_id)!.add(e.experienced_on)
-  }
+  const days = practiceDays(i)
   const ids = [...days.keys()].sort()
-  const consolidations = [...days.values()].reduce((n, d) => n + d.size - 1, 0)
+  const consolidations = [...days.values()].reduce((n, d) => n + d.length - 1, 0)
   const capsuleXp = ids.length * XP_RULES.perCapsule
   const consolidationXp = consolidations * XP_RULES.perConsolidation
   const technical = capsuleXp + consolidationXp

@@ -7,12 +7,15 @@ import ConquistaMedallion from '../components/ConquistaMedallion'
 import GarraCard from '../components/GarraCard'
 import MissionList from '../components/MissionList'
 import { Chevron } from '../components/Icons'
+import { useSession } from '../lib/session'
+import { roleLabel } from '../lib/roles'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 const COND_LABEL = { hours: 'Heures', techniques: 'Techniques', xp: 'Points' } as const
 
 export default function Dashboard() {
   const p = useProgression()
+  const { email } = useSession()
   if (!p.member) return null
   const { xp, status, garra, next, missions, conquistas } = p
   const name = p.member.display_name || (p.member.role === 'eleve' ? 'Fighter' : 'Coach')
@@ -33,7 +36,7 @@ export default function Dashboard() {
             <FighterMedallion status={status.current} className="h-24 w-24 shrink-0 drop-shadow-[0_12px_30px_rgba(0,0,0,.7)] sm:h-40 sm:w-40 2xl:h-52 2xl:w-52" />
             <div className="min-w-0">
               <h2 id="jornada-title" className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon profil de combattant</h2>
-              <p className="mt-0.5 truncate text-base text-stone-700 sm:text-lg">{name}</p>
+              <p data-testid="active-account" className="mt-0.5 truncate text-sm text-stone-700 sm:text-base">{[name, roleLabel(p.member.role), email].filter(Boolean).join(' · ')}</p>
               <h1 className="font-fight mt-0.5 break-words text-[2rem] text-bone sm:text-5xl 2xl:text-6xl">{status.current.name}</h1>
               <span className="brush mt-1 block h-2.5 w-28 sm:w-40" aria-hidden="true" />
               <p className="font-fight mt-2 text-3xl text-gold-light not-italic sm:mt-3 sm:text-4xl">{nf(xp.total)} <span className="text-xl sm:text-2xl">points d’expérience</span></p>
