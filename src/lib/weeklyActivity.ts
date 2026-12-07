@@ -17,8 +17,11 @@ export function isoWeek(iso: string): number {
 
 export const HISTORIC_IMPORT_TAG = 'esg-0002'
 
+/** Tag des capsules créées par import Excel (ESG-0038) : leur date d'apprentissage fait foi. */
+export const EXCEL_IMPORT_TAG = 'import-excel'
+
 export function capsuleDate(t: Technique): string {
-  if (t.tags.includes(HISTORIC_IMPORT_TAG) && t.learned_on) return t.learned_on
+  if ((t.tags.includes(HISTORIC_IMPORT_TAG) || t.tags.includes(EXCEL_IMPORT_TAG)) && t.learned_on) return t.learned_on
   return t.created_at.slice(0, 10)
 }
 

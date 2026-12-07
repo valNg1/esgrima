@@ -6,6 +6,8 @@ import { useSession } from '../lib/session'
 import type { NoteMerge, Role, Technique, TechniqueDraft } from '../types'
 import NotesImport from '../components/NotesImport'
 import GiftImport from '../components/GiftImport'
+import CapsuleImport from '../components/CapsuleImport'
+import { applyCapsuleImport, type ImportPlan } from '../lib/capsuleImport'
 import { useGifts } from '../components/GiftProvider'
 import { importEventKey } from '../lib/gifts'
 import { Card, CardTitle, ErrorText, Field, PageHeader } from '../components/ui'
@@ -57,6 +59,16 @@ export default function Admin() {
     if (key) void offer(key)
   }
 
+  async function importCapsules(plan: ImportPlan) {
+    const r = await applyCapsuleImport(plan, {
+      update: (id, patch) => updateRow('techniques', id, patch),
+      insert: (drafts) => insertRows<Technique>('techniques', drafts),
+      offer: (key) => offer(key),
+    })
+    await techniques.reload()
+    return r
+  }
+
   return (
     <>
       <PageHeader title="Administration" subtitle="Habilitations ESGRIMA et initialisation de la bibliothèque. Admin et Dirigeant disposent des mêmes droits." />
@@ -85,6 +97,11 @@ export default function Admin() {
           <CardTitle>Initialiser la bibliothèque depuis les notes</CardTitle>
           <p className="mb-3 text-sm text-stone-600">Nouvelles notes d'entraînement : les fiches sont créées dans ta bibliothèque, les doublons détectés sont fusionnés dans la fiche existante (note ajoutée, rien n'est écrasé), les interprétations incertaines sont marquées « À valider ».</p>
           <NotesImport existing={mine} onImport={importNotes} />
+        </Card>
+        <Card>
+          <CardTitle>Import Excel des capsules</CardTitle>
+          <p className="mb-3 text-sm text-stone-600">Mise à jour en masse des dates d'apprentissage (par identifiant de capsule) ou création de nouvelles capsules. Prévisualisation et confirmation avant toute écriture ; semaine, mois, calendrier et activité hebdomadaire sont recalculés à partir de la date.</p>
+          <CapsuleImport existing={mine} onApply={importCapsules} />
         </Card>
         <Card>
           <CardTitle>Référentiel Culture JJB &amp; cadeaux</CardTitle>
