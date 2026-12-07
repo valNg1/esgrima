@@ -98,7 +98,7 @@ describe('DEC-016 — bibliothèque partagée', () => {
     expect(screen.queryByText(/note perso admin/)).toBeNull()
     await userEvent.click(screen.getByRole('radio', { name: 'Drill' }))
     await userEvent.click(screen.getByRole('radio', { name: /3 étoiles/i }))
-    expect(insertRow).toHaveBeenCalledWith('experiences', expect.objectContaining({ technique_id: 'k', rating: 3 }))
+    expect(insertRow).toHaveBeenCalledWith('experiences', expect.objectContaining({ technique_id: 'k', efficacy: 3 }))
   })
 })
 

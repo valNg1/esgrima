@@ -2,16 +2,24 @@
 // Aucune donnée stockée : tout est recalculé, donc une séance modifiée ou supprimée met le total à jour,
 // et rien ne peut être compté deux fois. Les heures collectives du club ne sont jamais utilisées.
 import type { Experience, Technique, TrainingSession } from '../types'
-import { FIGHTER_STATUSES, XP_RULES, type FighterStatus } from './fighterConfig'
+import { FIGHTER_STATUSES, HISTORICAL_RULES, SWITCH_DATE, XP_RULES, type FighterStatus } from './fighterConfig'
 import { practiceDays } from './practiceDates'
 
 export interface FighterXp {
   training: { minutes: number; xp: number; sessions: number; missingDuration: number }
+  /** Techniques pratiquées (toutes dates) : indicateur d'arsenal, sans points depuis la bascule. */
   capsules: { count: number; xp: number; ids: string[] }
+  /** Reprise historique : pratiques datées avant la bascule, ancien barème (20 / 10). */
+  historical: { firstPractices: number; consolidations: number; xp: number }
+  /** Techniques acquises (ARB-01) : +100, diminué des 20 points historiques déjà attribués. */
+  acquired: { count: number; xp: number; ids: string[] }
+  /** Consolidations réussies depuis la bascule. */
   consolidations: { count: number; xp: number }
   technical: number
   total: number
 }
+
+const hasVideo = (t: Technique) => typeof t.video_url === 'string' && t.video_url.trim() !== ''
 
 export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: Experience[]; techniques: Technique[]; me: string; today: string }): FighterXp {
   let minutes = 0
@@ -25,15 +33,39 @@ export function computeFighterXp(i: { sessions: TrainingSession[]; experiences: 
   }
   const trainingXp = Math.floor((minutes * XP_RULES.perHour) / 60)
 
+  // Arsenal + reprise historique (pratiques avant la bascule).
   const days = practiceDays(i)
   const ids = [...days.keys()].sort()
-  const consolidations = [...days.values()].reduce((n, d) => n + d.length - 1, 0)
-  const capsuleXp = ids.length * XP_RULES.perCapsule
+  let histFirst = 0
+  let histCons = 0
+  const histCredited = new Set<string>()
+  for (const [id, dates] of days) {
+    const before = dates.filter((d) => d < SWITCH_DATE)
+    if (before.length) { histFirst++; histCredited.add(id); histCons += before.length - 1 }
+  }
+  const historicalXp = histFirst * HISTORICAL_RULES.perFirstPractice + histCons * HISTORICAL_RULES.perConsolidation
+
+  // Acquisition et consolidations réussies : expériences réelles datées à partir de la bascule.
+  const byId = new Map(i.techniques.map((t) => [t.id, t]))
+  const successDates = new Map<string, Set<string>>()
+  for (const e of i.experiences) {
+    if (e.owner_id !== i.me || e.experienced_on > i.today || e.experienced_on < SWITCH_DATE) continue
+    const t = byId.get(e.technique_id)
+    if (!t || !hasVideo(t) || (e.efficacy ?? 0) < XP_RULES.minEfficacy) continue
+    if (!successDates.has(t.id)) successDates.set(t.id, new Set())
+    successDates.get(t.id)!.add(e.experienced_on)
+  }
+  const acquiredIds = [...successDates.keys()].sort()
+  const acquiredXp = acquiredIds.reduce((n, id) => n + XP_RULES.perAcquired - (histCredited.has(id) ? HISTORICAL_RULES.perFirstPractice : 0), 0)
+  const consolidations = [...successDates.values()].reduce((n, d) => n + d.size - 1, 0)
   const consolidationXp = consolidations * XP_RULES.perConsolidation
-  const technical = capsuleXp + consolidationXp
+
+  const technical = historicalXp + acquiredXp + consolidationXp
   return {
     training: { minutes, xp: trainingXp, sessions: counted, missingDuration: missing },
-    capsules: { count: ids.length, xp: capsuleXp, ids },
+    capsules: { count: ids.length, xp: histFirst * HISTORICAL_RULES.perFirstPractice, ids },
+    historical: { firstPractices: histFirst, consolidations: histCons, xp: historicalXp },
+    acquired: { count: acquiredIds.length, xp: acquiredXp, ids: acquiredIds },
     consolidations: { count: consolidations, xp: consolidationXp },
     technical,
     total: trainingXp + technical,

@@ -50,7 +50,8 @@ describe('Import historique — capsules pratiquées', () => {
   it('XP : 39 capsules pratiquées + 1 consolidation (t0 retravaillée le 05/12, t38 découverte ce jour-là), sans double comptage séance + expérience', () => {
     const xp = computeFighterXp({ sessions, experiences, techniques, me: ADMIN, today })
     expect(xp.capsules.count).toBe(39)
-    expect(xp.consolidations.count).toBe(1)
+    expect(xp.historical).toEqual({ firstPractices: 39, consolidations: 1, xp: 790 })
+    expect(xp.consolidations.count).toBe(0)
   })
   it('Bagage : capsules pratiquées distinguées des capsules évaluées', () => {
     const b = technicalBaggage({ techniques, experiences, sessions, me: ADMIN, today })

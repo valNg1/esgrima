@@ -13,9 +13,9 @@ function Star({ filled, className }: { filled: boolean; className: string }) {
   )
 }
 
-type Props = { value: number | null; label: string; size?: keyof typeof sizes } & ({ readOnly: true; onChange?: never } | { readOnly?: false; onChange: (v: number) => void })
+type Props = { value: number | null; label: string; size?: keyof typeof sizes; labels?: readonly string[] } & ({ readOnly: true; onChange?: never } | { readOnly?: false; onChange: (v: number) => void })
 
-export default function StarRating({ value, label, size = 'md', readOnly, onChange }: Props) {
+export default function StarRating({ value, label, size = 'md', labels = STAR_LABELS, readOnly, onChange }: Props) {
   const name = useId()
   if (readOnly) {
     return (
@@ -29,7 +29,7 @@ export default function StarRating({ value, label, size = 'md', readOnly, onChan
       {[1, 2, 3, 4, 5].map((n) => (
         <label key={n} className="cursor-pointer rounded-full p-0.5 transition active:scale-90 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-blue">
           <input type="radio" name={name} className="sr-only" checked={value === n} onChange={() => { haptic(); onChange?.(n) }} onClick={() => { if (value === n) onChange?.(n) }}
-            aria-label={`${n} étoile${n > 1 ? 's' : ''} — ${STAR_LABELS[n - 1]}`} />
+            aria-label={`${n} étoile${n > 1 ? 's' : ''} — ${labels[n - 1]}`} />
           <Star filled={!!value && n <= value} className={sizes[size]} />
         </label>
       ))}

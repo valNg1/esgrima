@@ -1,4 +1,4 @@
-// Lot A — Revue PO du 07/12/2026 : le statut dépend UNIQUEMENT du capital de points.
+// Lot A — Revue PO du 07/12/2026, paliers et barème validés par l'arbitrage ARB-01 : le statut dépend UNIQUEMENT du capital de points.
 // Six statuts, quatre barrettes par intervalle (cinq étapes égales), équivalences indicatives.
 // Les statuts ESGRIMA ne sont pas des grades officiels de JJB ; les heures JJB sont des références de conception.
 
@@ -8,7 +8,7 @@ export interface Rank {
   minXp: number
   /** Points atteints avec les seules heures (10 points / heure). */
   hoursOnly: number
-  /** Points atteints avec les seules techniques complètement acquises (50 points / technique). */
+  /** Points atteints avec les seules techniques acquises (100 points / technique, ARB-01). */
   techniquesOnly: number
   /** Illustration d'un parcours mixte (non obligatoire). */
   mixed: string
@@ -20,15 +20,15 @@ export interface Rank {
 }
 
 export const POINTS_PER_HOUR = 10
-export const POINTS_PER_ACQUIRED_TECHNIQUE = 50
+export const POINTS_PER_ACQUIRED_TECHNIQUE = 100
 
 export const RANKS: Rank[] = [
   { id: 'contender', name: 'Contender', minXp: 0, hoursOnly: 0, techniquesOnly: 0, mixed: 'Départ', belt: 'Blanche', refHours: 0, tagline: 'Bienvenue sur le tatami. Chaque entraînement compte.' },
-  { id: 'prospect', name: 'Prospect', minXp: 1200, hoursOnly: 120, techniquesOnly: 24, mixed: '70 h + 10 techniques', belt: 'Blanche confirmée', refHours: 100, tagline: 'L’habitude est là. Tu fais partie du Fighting Club.' },
-  { id: 'prelim', name: 'Prelim', minXp: 5100, hoursOnly: 510, techniquesOnly: 102, mixed: '360 h + 30 techniques', belt: 'Bleue', refHours: 450, tagline: 'Un jeu qui se construit, des rounds qui s’enchaînent.' },
-  { id: 'maincard', name: 'Main Card', minXp: 12000, hoursOnly: 1200, techniquesOnly: 240, mixed: '900 h + 60 techniques', belt: 'Violette', refHours: 1000, tagline: 'Des années de tatami et un répertoire qui s’affirme.' },
-  { id: 'topcontender', name: 'Top Contender', minXp: 22000, hoursOnly: 2200, techniquesOnly: 440, mixed: '1 700 h + 100 techniques', belt: 'Marron', refHours: 1700, tagline: 'Un pilier du club, au service du jeu de tous.' },
-  { id: 'champion', name: 'Champion', minXp: 36000, hoursOnly: 3600, techniquesOnly: 720, mixed: '2 850 h + 150 techniques', belt: 'Noire', refHours: 2500, tagline: 'Une vie de tatami. Le jeu devient un art.' },
+  { id: 'prospect', name: 'Prospect', minXp: 2000, hoursOnly: 200, techniquesOnly: 20, mixed: '100 h + 10 techniques', belt: 'Blanche confirmée', refHours: 100, tagline: 'L’habitude est là. Tu fais partie du Fighting Club.' },
+  { id: 'prelim', name: 'Prelim', minXp: 7500, hoursOnly: 750, techniquesOnly: 75, mixed: '450 h + 30 techniques', belt: 'Bleue', refHours: 450, tagline: 'Un jeu qui se construit, des rounds qui s’enchaînent.' },
+  { id: 'maincard', name: 'Main Card', minXp: 16000, hoursOnly: 1600, techniquesOnly: 160, mixed: '1 000 h + 60 techniques', belt: 'Violette', refHours: 1000, tagline: 'Des années de tatami et un répertoire qui s’affirme.' },
+  { id: 'topcontender', name: 'Top Contender', minXp: 27000, hoursOnly: 2700, techniquesOnly: 270, mixed: '1 700 h + 100 techniques', belt: 'Marron', refHours: 1700, tagline: 'Un pilier du club, au service du jeu de tous.' },
+  { id: 'champion', name: 'Champion', minXp: 40000, hoursOnly: 4000, techniquesOnly: 400, mixed: '2 500 h + 150 techniques', belt: 'Noire', refHours: 2500, tagline: 'Une vie de tatami. Le jeu devient un art.' },
 ]
 
 export const BARRETTE_LABELS = ['I', 'II', 'III', 'IV'] as const

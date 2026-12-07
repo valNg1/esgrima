@@ -74,7 +74,7 @@ export function buildMissions(i: {
       }
       if (r.key === 'newTechniques' && fresh) {
         out.push({ key: `garra-new-${fresh.id}`, goal: 'garra', title: arsenalNote ? `Découvre ${fresh.name} pour enrichir ton Arsenal` : only ? `Découvre ${fresh.name} et complète ton engagement de la semaine` : `Découvre ${fresh.name}`,
-          detail: 'Pratique-la à l’entraînement, puis note ton expérience.', benefits: [`+${XP_RULES.perCapsule} pts`, step, ...(arsenalNote ? [arsenalNote] : [])], to: capsuleLink(fresh.id), effort: r.count })
+          detail: 'Pratique-la à l’entraînement, puis note ton expérience.', benefits: [`+${XP_RULES.perAcquired} pts une fois acquise`, step, ...(arsenalNote ? [arsenalNote] : [])], to: capsuleLink(fresh.id), effort: r.count })
       }
       if (r.key === 'sessions') {
         out.push({ key: 'garra-sessions', goal: 'garra', title: only ? 'Un entraînement de plus et ton engagement de la semaine est complet' : `Encore ${plural(r.count, GARRA_LIMITS.sessions.one, GARRA_LIMITS.sessions.many)} cette semaine`,
@@ -88,7 +88,7 @@ export function buildMissions(i: {
   for (const c of i.conquistas.filter((x) => x.state !== 'unlocked' && x.id !== 'a-volta')) {
     if (c.id === 'cem-horas') out.push({ key: 'cq-cem', goal: 'conquista', title: `Encore ${nf(c.remaining)} heure${c.remaining > 1 ? 's' : ''} pour débloquer Cent heures`, detail: `${nf(c.value)} h sur 100 h d’entraînement personnel.`, benefits: [`+${XP_RULES.perHour} pts / heure`, 'Accomplissement Cent heures'], to: '/planning', effort: effortFor(c) })
     if (c.id === 'centuriao') out.push({ key: 'cq-centuriao', goal: 'conquista', title: `Encore ${plural(c.remaining, 'séance', 'séances')} pour débloquer Centurion`, detail: `${c.value} séances sur 100.`, benefits: ['Accomplissement Centurion'], to: '/planning', effort: effortFor(c) })
-    if (c.id === 'arsenal' && fresh) out.push({ key: `cq-arsenal-${fresh.id}`, goal: 'conquista', title: `Découvre ${fresh.name} pour enrichir ton Arsenal`, detail: `Encore ${plural(c.remaining, 'technique', 'techniques')} pour débloquer Arsenal.`, benefits: [`+${XP_RULES.perCapsule} pts`, `Arsenal ${c.value + 1}/${c.target}`], to: capsuleLink(fresh.id), effort: effortFor(c) })
+    if (c.id === 'arsenal' && fresh) out.push({ key: `cq-arsenal-${fresh.id}`, goal: 'conquista', title: `Découvre ${fresh.name} pour enrichir ton Arsenal`, detail: `Encore ${plural(c.remaining, 'technique', 'techniques')} pour débloquer Arsenal.`, benefits: [`+${XP_RULES.perAcquired} pts une fois acquise`, `Arsenal ${c.value + 1}/${c.target}`], to: capsuleLink(fresh.id), effort: effortFor(c) })
     if (c.id === 'especialista' && c.focus && byId.has(c.focus)) {
       const t = byId.get(c.focus)!
       out.push({ key: `cq-especialista-${t.id}`, goal: 'conquista', title: `Pratique ${t.name} à ${plural(c.remaining, 'nouvelle date', 'nouvelles dates')} pour devenir Spécialiste`, detail: `${plural(c.value, 'date de pratique', 'dates de pratique')} sur 10.`, benefits: [`+${XP_RULES.perConsolidation} XP par date`, 'Accomplissement Spécialiste'], to: capsuleLink(t.id), effort: effortFor(c) })
@@ -99,16 +99,16 @@ export function buildMissions(i: {
   }
 
   // 3. Enrichir son jeu technique
-  if (fresh) out.push({ key: `enrich-${fresh.id}`, goal: 'enrich', title: `Découvre ${fresh.name} pour enrichir ton jeu`, detail: 'Une technique jamais pratiquée de ta bibliothèque.', benefits: [`+${XP_RULES.perCapsule} pts`], to: capsuleLink(fresh.id), effort: 1 })
+  if (fresh) out.push({ key: `enrich-${fresh.id}`, goal: 'enrich', title: `Découvre ${fresh.name} pour enrichir ton jeu`, detail: 'Une technique jamais pratiquée de ta bibliothèque.', benefits: [`+${XP_RULES.perAcquired} pts une fois acquise`], to: capsuleLink(fresh.id), effort: 1 })
 
   // 4. Prochain statut martial
   if (i.status.next && i.status.missing.length) {
     const parts = i.status.missing.filter((c) => c.key !== 'xp' || i.status.missing.length === 1)
     const label = parts.map((c) => c.key === 'hours' ? plural(c.remaining, 'heure', 'heures') : c.key === 'techniques' ? plural(c.remaining, 'technique', 'techniques') : `${nf(c.remaining)} points d’expérience`).join(' et ')
     const techOnly = parts.length === 1 && parts[0].key === 'techniques'
-    const effort = Math.max(...parts.map((c) => c.key === 'hours' ? c.remaining / PRACTICE_ASSUMPTION.hoursPerSession : c.key === 'xp' ? c.remaining / XP_RULES.perCapsule : c.remaining))
+    const effort = Math.max(...parts.map((c) => c.key === 'hours' ? c.remaining / PRACTICE_ASSUMPTION.hoursPerSession : c.key === 'xp' ? c.remaining / XP_RULES.perAcquired : c.remaining))
     out.push({ key: 'statut', goal: 'statut', title: `Encore ${label} pour devenir ${i.status.next.name}`, detail: `Prochain statut : ${i.status.next.name} (repère ${i.status.next.belt.toLowerCase()}).`,
-      benefits: [`Statut ${i.status.next.name}`, ...(techOnly ? [`+${XP_RULES.perCapsule} pts par technique`] : [])], to: techOnly && fresh ? capsuleLink(fresh.id) : '/progression', effort })
+      benefits: [`Statut ${i.status.next.name}`, ...(techOnly ? [`+${XP_RULES.perAcquired} pts par technique acquise`] : [])], to: techOnly && fresh ? capsuleLink(fresh.id) : '/progression', effort })
   }
 
   // Classement : objectif le plus accessible d'abord ; une même destination n'est proposée qu'une fois.

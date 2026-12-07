@@ -29,10 +29,10 @@ describe('Comprendre ma progression', () => {
     expect(items[0]).toHaveTextContent('Contender')
     expect(items[5]).toHaveTextContent('Champion')
     expect(items[2]).toHaveTextContent(/Bleue/)
-    expect(items[2]).toHaveTextContent(/5 100 points/)
-    expect(items[2]).toHaveTextContent(/510 h/)
-    expect(items[2]).toHaveTextContent(/102 techniques/)
-    expect(items[2]).toHaveTextContent(/360 h \+ 30 techniques/)
+    expect(items[2]).toHaveTextContent(/7 500 points/)
+    expect(items[2]).toHaveTextContent(/750 h/)
+    expect(items[2]).toHaveTextContent(/75 techniques/)
+    expect(items[2]).toHaveTextContent(/450 h \+ 30 techniques/)
     expect(items[2]).not.toHaveTextContent(/minimum/i)
   })
   it('explique XP, Garra, Conquistas, Chief of Staff, hypothèse horaire, absence de grade officiel', async () => {
@@ -49,7 +49,7 @@ describe('Comprendre ma progression', () => {
     expect(box).toHaveTextContent(/uniquement du capital de points/i)
     const table = within(box).getByRole('table')
     expect(within(table).getAllByRole('row')).toHaveLength(6)
-    expect(table).toHaveTextContent(/Prelim.*6 480.*7 860.*9 240.*10 620/)
+    expect(table).toHaveTextContent(/Prelim.*9 200.*10 900.*12 600.*14 300/)
   })
 })
 

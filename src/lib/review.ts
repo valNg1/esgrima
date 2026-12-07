@@ -6,6 +6,7 @@ export interface ReviewItem { technique: Technique; reason: string; level: 0 | 1
 const STALE_DAYS = 21
 
 function score(e: Experience): number {
+  if (e.efficacy != null) return e.efficacy
   if (e.rating != null) return e.rating
   return e.feeling === 'difficulte' ? 2 : e.feeling === 'partiel' ? 3 : 4
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { ExperienceContext, ExperienceFeeling } from '../types'
 import { CONTEXTS } from '../lib/experiences'
-import { STAR_LABELS, feelingFromRating } from '../lib/ratings'
+import { DIFFICULTY_LABELS, EFFICACY_LABELS, PREFERENCE_LABELS, feelingFromRating } from '../lib/ratings'
 import StarRating from './StarRating'
 
-export interface NewExperience { rating: number; feeling: ExperienceFeeling; context: ExperienceContext; experienced_on: string; comment: string | null }
-export type ExperiencePatch = Partial<{ rating: number; feeling: ExperienceFeeling; context: ExperienceContext; comment: string | null; experienced_on: string }>
+export interface NewExperience { efficacy: number; feeling: ExperienceFeeling; context: ExperienceContext; experienced_on: string; comment: string | null }
+export type ExperiencePatch = Partial<{ efficacy: number; difficulty: number; preference: number; feeling: ExperienceFeeling; context: ExperienceContext; comment: string | null; experienced_on: string }>
 
 interface Props {
   techniqueName: string
@@ -16,6 +16,8 @@ interface Props {
 
 export default function ExperienceRating({ techniqueName, today, onCreate, onUpdate }: Props) {
   const [rating, setRating] = useState<number | null>(null)
+  const [difficulty, setDifficulty] = useState<number | null>(null)
+  const [preference, setPreference] = useState<number | null>(null)
   const [savedId, setSavedId] = useState<string | null>(null)
   const [context, setContext] = useState<ExperienceContext | null>(null)
   const [comment, setComment] = useState('')
@@ -43,12 +45,12 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
     void guard(async () => {
       try {
         if (savedId) {
-          await onUpdate(savedId, { rating: n, feeling: feelingFromRating(n) })
-          setDone(`Avis modifié : ${STAR_LABELS[n - 1].toLowerCase()}.`)
+          await onUpdate(savedId, { efficacy: n, feeling: feelingFromRating(n) })
+          setDone(`Efficacité modifiée : ${EFFICACY_LABELS[n - 1].toLowerCase()}.`)
         } else {
-          const id = await onCreate({ rating: n, feeling: feelingFromRating(n), context: ctx!, experienced_on: today, comment: null })
+          const id = await onCreate({ efficacy: n, feeling: feelingFromRating(n), context: ctx!, experienced_on: today, comment: null })
           setSavedId(id)
-          setDone(`Enregistré : ${STAR_LABELS[n - 1].toLowerCase()}.`)
+          setDone(`Enregistré : ${EFFICACY_LABELS[n - 1].toLowerCase()}.`)
         }
       } catch (e) {
         setRating(previous)
@@ -73,7 +75,21 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
     })
   }
 
+  function rateExtra(field: 'difficulty' | 'preference', n: number) {
+    if (!savedId) return
+    const set = field === 'difficulty' ? setDifficulty : setPreference
+    const previous = field === 'difficulty' ? difficulty : preference
+    set(n)
+    void guard(async () => {
+      try {
+        await onUpdate(savedId, { [field]: n })
+        setDone(field === 'difficulty' ? `Difficulté : ${DIFFICULTY_LABELS[n - 1].toLowerCase()}.` : `Préférence : ${PREFERENCE_LABELS[n - 1].toLowerCase()}.`)
+      } catch (e) { set(previous); throw e }
+    })
+  }
+
   function again() {
+    setDifficulty(null); setPreference(null)
     setRating(null); setSavedId(null); setContext(null); setComment(''); setDate(today); setDetails(false); setDone(null); setError(null)
   }
 
@@ -89,9 +105,15 @@ export default function ExperienceRating({ techniqueName, today, onCreate, onUpd
         ))}
       </div>
       <div className="mt-3 flex justify-center">
-        <StarRating value={rating} onChange={rate} label="Ton ressenti" size="lg" />
+        <StarRating value={rating} onChange={rate} label="Efficacité" labels={EFFICACY_LABELS} size="lg" />
       </div>
-      <p className="mt-1 h-5 text-sm text-stone-500">{rating && !context ? <strong className="text-brand-green">👆 Dans quel contexte ?</strong> : rating ? STAR_LABELS[rating - 1] : context ? 'Touche une étoile' : 'Choisis le contexte et touche une étoile'}</p>
+      <p className="mt-1 h-5 text-sm text-stone-500">{rating && !context ? <strong className="text-brand-green">👆 Dans quel contexte ?</strong> : rating ? EFFICACY_LABELS[rating - 1] : context ? 'Quelle efficacité ? Touche une étoile' : 'Choisis le contexte, puis note l’efficacité'}</p>
+      {savedId && (
+        <div className="mt-3 grid gap-2 rounded-2xl bg-sand/40 p-3 text-sm sm:grid-cols-2">
+          <div><p className="text-stone-600">Difficulté <span className="text-stone-400">(facultatif)</span></p><StarRating value={difficulty} onChange={(n) => rateExtra('difficulty', n)} label="Difficulté" labels={DIFFICULTY_LABELS} /></div>
+          <div><p className="text-stone-600">Préférence <span className="text-stone-400">(facultatif)</span></p><StarRating value={preference} onChange={(n) => rateExtra('preference', n)} label="Préférence" labels={PREFERENCE_LABELS} /></div>
+        </div>
+      )}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {done && <p role="status" className="mt-2 text-sm font-medium text-brand-green">✓ {done}</p>}
 

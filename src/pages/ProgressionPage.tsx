@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
-import { CONQUISTAS, FIGHTER_STATUSES, GARRA_DEFAULT_GOALS, HOURS_PER_YEAR, PRACTICE_ASSUMPTION, XP_RULES } from '../lib/fighterConfig'
-import { RANKS, barretteThresholds, POINTS_PER_HOUR, POINTS_PER_ACQUIRED_TECHNIQUE } from '../lib/rank'
+import { SWITCH_DATE, CONQUISTAS, FIGHTER_STATUSES, GARRA_DEFAULT_GOALS, HOURS_PER_YEAR, PRACTICE_ASSUMPTION, XP_RULES } from '../lib/fighterConfig'
+import { RANKS, barretteThresholds, POINTS_PER_HOUR } from '../lib/rank'
 import { INTENSITY_LEVELS, TECHNIQUE_LEVELS } from '../lib/personas'
 import FighterMedallion from '../components/FighterMedallion'
 import ConquistaMedallion from '../components/ConquistaMedallion'
@@ -18,6 +18,8 @@ function Block({ title, kicker, children }: { title: string; kicker?: string; ch
     </section>
   )
 }
+
+const SWITCH_LABEL = new Date(`${SWITCH_DATE}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export default function ProgressionPage() {
   const p = useProgression()
@@ -54,12 +56,12 @@ export default function ProgressionPage() {
             <div role="progressbar" aria-label={`Progression vers ${r.next.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(r.progress * 100)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
               <div className="h-full bg-gold" style={{ width: `${r.progress * 100}%` }} />
             </div>
-            <p className="mt-2 text-sm text-ash">Encore {plural(r.remaining, 'point', 'points')}, soit {plural(r.equivalent.hours, 'heure', 'heures')} ou {plural(r.equivalent.techniques, 'technique complètement acquise', 'techniques complètement acquises')}, ou une combinaison des deux.</p>
+            <p className="mt-2 text-sm text-ash">Encore {plural(r.remaining, 'point', 'points')}, soit {plural(r.equivalent.hours, 'heure', 'heures')} ou {plural(r.equivalent.techniques, 'technique acquise', 'techniques acquises')}, ou une combinaison des deux.</p>
           </div>
         ) : <p className="mt-4 text-sm text-gold-light">Tu as atteint le statut le plus élevé.</p>}
         <p className="mt-4 text-sm text-ash">
           Tu as <strong className="text-bone">{p.library.length} techniques dans ta bibliothèque</strong> et <strong className="text-bone">{practiced} technique{practiced > 1 ? 's' : ''} pratiquée{practiced > 1 ? 's' : ''}</strong>.
-          Une date d’apprentissage ne suffit pas : une technique compte comme pratiquée quand tu notes une pratique sur sa fiche (+{XP_RULES.perCapsule} points la première fois).
+          Dont <strong className="text-bone">{p.xp.acquired.count} acquise{p.xp.acquired.count > 1 ? 's' : ''}</strong> : une technique est acquise quand sa fiche a une vidéo et que tu notes une expérience avec une efficacité d’au moins {XP_RULES.minEfficacy}/5 (+{XP_RULES.perAcquired} points, une seule fois).
         </p>
         <Link to="/bibliotheque" className="mt-3 inline-block rounded-full border border-gold/60 px-4 py-2 text-sm font-semibold text-gold-light hover:bg-gold/10">Noter une pratique →</Link>
       </section>
@@ -97,11 +99,12 @@ export default function ProgressionPage() {
         <Block kicker="Points d’expérience" title="Comment gagner des points d’expérience">
           <ul className="space-y-1.5">
             <li><strong className="text-gold-light">+{XP_RULES.perHour} points</strong> par heure d’entraînement personnel renseignée dans ton Journal (1 h 30 = 15 points).</li>
-            <li><strong className="text-gold-light">+{XP_RULES.perCapsule} points</strong> la première fois que tu pratiques une technique (notée sur sa fiche ou listée dans une séance).</li>
-            <li><strong className="text-gold-light">+{XP_RULES.perConsolidation} points</strong> pour chaque nouvelle date de pratique d’une technique déjà pratiquée (consolidation).</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perAcquired} points</strong> par technique acquise, une seule fois : fiche dans ESGRIMA, vidéo sur la fiche, expérience notée avec une efficacité d’au moins {XP_RULES.minEfficacy}/5.</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perConsolidation} points</strong> par consolidation réussie : une technique acquise, retravaillée à une autre date avec une efficacité d’au moins {XP_RULES.minEfficacy}/5.</li>
+            <li><strong className="text-bone">0 point</strong> pour la création d’une technique ou l’ajout d’une vidéo.</li>
           </ul>
-          <p className="rounded-2xl border border-gold/30 bg-gold/5 p-3 text-xs">À venir : une technique <strong className="text-bone">complètement acquise</strong> (créée dans ESGRIMA, documentée par une vidéo, efficacité notée au moins 4/5) rapportera {POINTS_PER_ACQUIRED_TECHNIQUE} points au total. Les modalités de passage, notamment pour tes points déjà acquis, sont en cours d’arbitrage : rien ne te sera retiré sans explication.</p>
-          <p>Ne rapportent aucun point : la simple consultation d’une technique, les heures collectives du club, une même technique notée plusieurs fois le même jour. Tout est recalculé à partir de tes données : corriger une séance corrige tes points.</p>
+          <p className="rounded-2xl border border-gold/30 bg-gold/5 p-3 text-xs">Tes acquis avant le {SWITCH_LABEL} sont conservés : {nf(p.xp.historical.xp)} points ({p.xp.historical.firstPractices} première{p.xp.historical.firstPractices > 1 ? 's' : ''} pratique{p.xp.historical.firstPractices > 1 ? 's' : ''} à 20 points, {p.xp.historical.consolidations} consolidation{p.xp.historical.consolidations > 1 ? 's' : ''} à 10 points). Une de ces techniques qui devient acquise rapporte la différence (80 points), jamais deux fois.</p>
+          <p>Ne rapportent aucun point : la simple consultation d’une technique, les heures collectives du club, une même technique notée plusieurs fois le même jour. Modifier une note ou dupliquer une expérience ne rapporte rien de plus. Tout est recalculé à partir de tes données : corriger une séance corrige tes points.</p>
         </Block>
 
         <section aria-labelledby="barrettes-titre" className="card p-4 sm:p-6">
@@ -133,7 +136,7 @@ export default function ProgressionPage() {
       </section>
 
       <Block kicker="Rationnel" title="Pourquoi ces volumes horaires">
-        <p>Hypothèse de référence : {PRACTICE_ASSUMPTION.sessionsPerWeek} entraînements de 1 h 30 par semaine, {PRACTICE_ASSUMPTION.weeksPerYear} semaines par an, soit environ <strong className="text-bone">{nf(HOURS_PER_YEAR)} heures par an</strong>. Les seules heures mènent à Prospect en un peu plus de six mois, à Prelim en deux ans et demi et à Champion en près de dix-huit ans ; chaque technique acquise raccourcit le chemin. La difficulté augmente nettement à partir de Prelim, comme dans un vrai parcours de JJB. Avec moins de disponibilité, le chemin est simplement plus long : rien n’est perdu.</p>
+        <p>Hypothèse de référence : {PRACTICE_ASSUMPTION.sessionsPerWeek} entraînements de 1 h 30 par semaine, {PRACTICE_ASSUMPTION.weeksPerYear} semaines par an, soit environ <strong className="text-bone">{nf(HOURS_PER_YEAR)} heures par an</strong>. Les seules heures mènent à Prospect en un an environ, à Prelim en un peu plus de trois ans et demi et à Champion en près de vingt ans ; chaque technique acquise (100 points, soit 10 heures) raccourcit le chemin. La difficulté augmente nettement à partir de Prelim, comme dans un vrai parcours de JJB. Avec moins de disponibilité, le chemin est simplement plus long : rien n’est perdu.</p>
       </Block>
 
       <Block kicker="Trois horizons" title="Statut, engagement et accomplissements">

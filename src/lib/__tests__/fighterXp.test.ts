@@ -8,8 +8,8 @@ const today = '2026-12-06'
 const lib = [tech({ id: 'k', name: 'Kimura' }), tech({ id: 't', name: 'Triangle' }), tech({ id: 'a', name: 'Armlock' })]
 
 describe('Fighter XP — règles', () => {
-  it('règles officielles : 10 XP / heure, 20 XP / capsule pratiquée, 10 XP / consolidation', () => {
-    expect(XP_RULES).toEqual({ perHour: 10, perCapsule: 20, perConsolidation: 10 })
+  it('règles officielles (ARB-01) : 10 / heure, 100 par technique acquise, 10 / consolidation réussie', () => {
+    expect(XP_RULES).toEqual({ perHour: 10, perAcquired: 100, perConsolidation: 10, minEfficacy: 4 })
   })
 
   it('heures PERSONNELLES uniquement : séances renseignées, passées, du membre', () => {
@@ -26,7 +26,7 @@ describe('Fighter XP — règles', () => {
     expect(xp.training.missingDuration).toBe(1)
   })
 
-  it('capsule pratiquée = +20 une seule fois ; consolidation = +10 par nouvelle date de pratique', () => {
+  it('reprise historique (avant bascule) : +20 par première pratique, +10 par nouvelle date', () => {
     const experiences = [
       experience({ id: '1', owner_id: ME, technique_id: 'k', experienced_on: '2026-11-01' }),
       experience({ id: '2', owner_id: ME, technique_id: 'k', experienced_on: '2026-11-01' }),
@@ -40,8 +40,9 @@ describe('Fighter XP — règles', () => {
     const xp = computeFighterXp({ sessions: [], experiences, techniques: lib, me: ME, today })
     expect(xp.capsules.count).toBe(2)
     expect(xp.capsules.xp).toBe(40)
-    expect(xp.consolidations.count).toBe(2)
-    expect(xp.consolidations.xp).toBe(20)
+    expect(xp.historical.consolidations).toBe(2)
+    expect(xp.historical.xp).toBe(60)
+    expect(xp.consolidations.xp).toBe(0)
     expect(xp.technical).toBe(60)
     expect(xp.total).toBe(60)
   })
@@ -66,31 +67,31 @@ describe('Statuts — revue PO 07/12/2026 : capital de points uniquement', () =>
   it('six statuts renommés, repères JJB indicatifs, seuils de points validés, aucun quota bloquant', () => {
     expect(FIGHTER_STATUSES.map((s) => [s.name, s.belt, s.minHours, s.minTechniques, s.minXp])).toEqual([
       ['Contender', 'Blanche', 0, 0, 0],
-      ['Prospect', 'Blanche confirmée', 0, 0, 1200],
-      ['Prelim', 'Bleue', 0, 0, 5100],
-      ['Main Card', 'Violette', 0, 0, 12000],
-      ['Top Contender', 'Marron', 0, 0, 22000],
-      ['Champion', 'Noire', 0, 0, 36000],
+      ['Prospect', 'Blanche confirmée', 0, 0, 2000],
+      ['Prelim', 'Bleue', 0, 0, 7500],
+      ['Main Card', 'Violette', 0, 0, 16000],
+      ['Top Contender', 'Marron', 0, 0, 27000],
+      ['Champion', 'Noire', 0, 0, 40000],
     ])
   })
   it('les anciens quotas d’heures et de techniques ne bloquent plus', () => {
-    expect(fighterStatus({ hours: 0, techniques: 0, xp: 1200 }).current.name).toBe('Prospect')
+    expect(fighterStatus({ hours: 0, techniques: 0, xp: 2000 }).current.name).toBe('Prospect')
     expect(fighterStatus({ hours: 300, techniques: 9, xp: 3180 }).current.name).toBe('Prospect')
-    expect(fighterStatus({ hours: 99.9, techniques: 40, xp: 1900 }).current.name).toBe('Prospect')
-    expect(fighterStatus({ hours: 100, techniques: 10, xp: 1199 }).current.name).toBe('Contender')
-    expect(fighterStatus({ hours: 2600, techniques: 39, xp: 26780 }).current.name).toBe('Top Contender')
+    expect(fighterStatus({ hours: 199.9, techniques: 40, xp: 2500 }).current.name).toBe('Prospect')
+    expect(fighterStatus({ hours: 100, techniques: 10, xp: 1999 }).current.name).toBe('Contender')
+    expect(fighterStatus({ hours: 2600, techniques: 39, xp: 27780 }).current.name).toBe('Top Contender')
   })
   it('une seule condition restante : les points', () => {
-    const s = fighterStatus({ hours: 150, techniques: 9, xp: 1680 })
+    const s = fighterStatus({ hours: 150, techniques: 9, xp: 2680 })
     expect(s.current.name).toBe('Prospect')
     expect(s.next?.name).toBe('Prelim')
-    expect(s.conditions.map((c) => [c.key, c.target, c.remaining])).toEqual([['xp', 5100, 3420]])
+    expect(s.conditions.map((c) => [c.key, c.target, c.remaining])).toEqual([['xp', 7500, 4820]])
   })
   it('progression relative au statut courant', () => {
-    expect(fighterStatus({ hours: 275, techniques: 20, xp: 3150 }).progress).toBeCloseTo((3150 - 1200) / 3900)
+    expect(fighterStatus({ hours: 275, techniques: 20, xp: 3150 }).progress).toBeCloseTo((3150 - 2000) / 5500)
   })
   it('Champion : plus de prochain statut', () => {
-    const s = fighterStatus({ hours: 0, techniques: 0, xp: 36000 })
+    const s = fighterStatus({ hours: 0, techniques: 0, xp: 40000 })
     expect(s.current.name).toBe('Champion')
     expect(s.next).toBeNull()
     expect(s.progress).toBe(1)

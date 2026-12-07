@@ -4,15 +4,22 @@ import { RANKS } from './rank'
 // Repères pédagogiques propres à ESGRIMA : ce ne sont PAS des équivalences officielles de grades.
 // Le professeur reste seul responsable de l'attribution des ceintures. Aucun classement entre membres.
 
-/** Barème XP (inchangé depuis Fighter Identity). */
+/** Barème validé (ARB-01, arbitrage DT du 07/12/2026). Création d'une technique et ajout d'une vidéo : 0 point. */
 export const XP_RULES = {
   /** 1 heure d'entraînement personnel renseignée dans le Journal. */
   perHour: 10,
-  /** Première pratique d'une technique (une seule fois par technique). */
-  perCapsule: 20,
-  /** Consolidation : pratique d'une technique déjà pratiquée, à une nouvelle date. */
+  /** Technique acquise (fiche + vidéo sur la fiche + efficacité ≥ 4/5), une seule fois par technique. */
+  perAcquired: 100,
+  /** Consolidation réussie (efficacité ≥ 4/5) d'une technique acquise, à une autre date. */
   perConsolidation: 10,
+  /** Efficacité minimale pour l'acquisition et la consolidation. */
+  minEfficacy: 4,
 } as const
+
+/** Date de bascule : mise en production du moteur ARB-01. Les points acquis avant restent acquis. */
+export const SWITCH_DATE = '2026-12-07'
+/** Ancien barème, appliqué uniquement aux pratiques datées avant la bascule (reprise historique). */
+export const HISTORICAL_RULES = { perFirstPractice: 20, perConsolidation: 10 } as const
 
 /** Hypothèse de référence du PO : 3 entraînements de 1 h 30 par semaine, 45 semaines par an. */
 export const PRACTICE_ASSUMPTION = { sessionsPerWeek: 3, hoursPerSession: 1.5, weeksPerYear: 45 } as const

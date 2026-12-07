@@ -26,18 +26,18 @@ describe('Comprendre ma progression — mise à jour UX 2.0', () => {
   it('« Où j’en suis » : statut et barrettes, prochaine étape, points restants et équivalences (revue PO 07/12)', async () => {
     renderPage()
     const box = await screen.findByRole('region', { name: 'Où j’en suis' })
-    expect(box).toHaveTextContent('Contender II')
+    expect(box).toHaveTextContent('Contender I')
     expect(box).toHaveTextContent('605 points')
-    expect(box).toHaveTextContent(/Prochaine barrette : Contender III/)
-    expect(box).toHaveTextContent(/Encore 115 points, soit 12 heures ou 3 techniques complètement acquises/)
+    expect(box).toHaveTextContent(/Prochaine barrette : Contender II/)
+    expect(box).toHaveTextContent(/Encore 195 points, soit 20 heures ou 2 techniques acquises/)
     expect(within(box).getAllByRole('progressbar')).toHaveLength(1)
   })
-  it('explique pourquoi une technique datée ne compte pas encore comme pratiquée', async () => {
+  it('explique ce qu’est une technique acquise (ARB-01)', async () => {
     renderPage()
     const box = await screen.findByRole('region', { name: 'Où j’en suis' })
     expect(box).toHaveTextContent(/39 techniques dans ta bibliothèque/)
     expect(box).toHaveTextContent(/1 technique pratiquée/)
-    expect(box).toHaveTextContent(/notes une pratique sur sa fiche/i)
+    expect(box).toHaveTextContent(/0 acquise : une technique est acquise quand sa fiche a une vidéo et que tu notes une expérience avec une efficacité d’au moins 4\/5/)
     expect(within(box).getByRole('link', { name: /noter une pratique/i })).toHaveAttribute('href', '/bibliotheque')
   })
   it('quatre mesures à ne pas confondre, avec les niveaux en vigueur', async () => {

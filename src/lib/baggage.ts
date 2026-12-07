@@ -29,6 +29,7 @@ export interface TechnicalBaggage {
 }
 
 export function experienceScore(e: Experience): number {
+  if (e.efficacy != null) return e.efficacy
   if (e.rating != null) return e.rating
   return e.feeling === 'difficulte' ? 2 : e.feeling === 'partiel' ? 3 : 4
 }

@@ -44,11 +44,11 @@ describe('Chief of Staff — moteur de motivation (BORA TREINAR!)', () => {
     const cem = m.find((x) => x.goal === 'conquista' && /Cent heures/.test(x.title))
     expect(cem?.title).toBe('Encore 2,5 heures pour débloquer Cent heures')
   })
-  it('nouvelle technique : « Découvre … pour enrichir ton Arsenal » avec +20 XP', () => {
+  it('nouvelle technique : « Découvre … pour enrichir ton Arsenal » : +100 une fois acquise (ARB-01)', () => {
     const m = run([session({ id: 'a', owner_id: ME, session_date: '2026-12-01' }), session({ id: 'b', owner_id: ME, session_date: '2026-12-02' })])
     const d = m.find((x) => x.to.startsWith('/capsule/'))!
     expect(d.title).toMatch(/^Découvre .+ pour enrichir ton Arsenal$/)
-    expect(d.benefits).toContain('+20 pts')
+    expect(d.benefits).toContain('+100 pts une fois acquise')
   })
   it('semaine de repos : aucune mission Garra, aucune injonction', () => {
     const m = run([], [], { rest: true })
@@ -65,7 +65,7 @@ describe('Chief of Staff — moteur de motivation (BORA TREINAR!)', () => {
     const sessions = Array.from({ length: 70 }, (_, i) => session({ id: `s${i}`, owner_id: ME, session_date: '2026-11-15', duration_min: 90 }))
     const m = run(sessions, exps, { rest: true })
     const st = m.find((x) => x.goal === 'statut')
-    expect(st?.title).toMatch(/^Encore 3.870 points d’expérience pour devenir Prelim$/)
+    expect(st?.title).toMatch(/^Encore 770 points d’expérience pour devenir Prospect$/)
   })
   it('jamais de mission pour un autre membre', () => {
     const m = run([session({ id: 'x', owner_id: 'autre', session_date: '2026-12-04', duration_min: null })])

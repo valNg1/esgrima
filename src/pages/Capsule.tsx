@@ -74,7 +74,7 @@ export default function Capsule() {
     let sessionId = plan.sessionId
     if (plan.create) sessionId = (await insertRow<TrainingSession>('sessions', plan.create)).id
     else if (sessionId && plan.techniqueIds) await updateRow('sessions', sessionId, { technique_ids: plan.techniqueIds })
-    const e = await insertRow<Experience>('experiences', { technique_id: t!.id, session_id: sessionId, experienced_on: d.experienced_on, context: d.context, feeling: d.feeling, rating: d.rating, comment: d.comment })
+    const e = await insertRow<Experience>('experiences', { technique_id: t!.id, session_id: sessionId, experienced_on: d.experienced_on, context: d.context, feeling: d.feeling, efficacy: d.efficacy, comment: d.comment })
     await Promise.all([experiences.reload(), sessions.reload()])
     void offer(giftEventKey('experience', e.id))
     return e.id

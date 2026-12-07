@@ -206,7 +206,12 @@ export interface Experience {
   experienced_on: string
   context: ExperienceContext
   feeling: ExperienceFeeling
+  /** Ancienne note générique : conservée, jamais assimilée à l'efficacité ou à la préférence (ARB-01). */
   rating: number | null
+  /** ARB-01 : trois notes indépendantes (1-5). */
+  efficacy?: number | null
+  difficulty?: number | null
+  preference?: number | null
   comment: string | null
   created_at: string
 }
