@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { asPractitioner } from './practitioner'
 import type { GiftItem, Member, Role } from '../types'
 import type { GiftImportItem } from './gifts'
 import { isRole } from './roles'
@@ -37,7 +38,8 @@ export async function listRows<T>(key: TableKey, opts: { order?: string; ascendi
   if (opts.order) q = q.order(opts.order, { ascending: opts.ascending ?? true })
   const { data, error } = await q
   fail(error)
-  return (data ?? []) as T[]
+  const rows = (data ?? []) as T[]
+  return key === 'sessions' || key === 'experiences' ? (await asPractitioner(rows as { owner_id: string }[])) as T[] : rows
 }
 
 export async function insertRow<T>(key: TableKey, row: object): Promise<T> {

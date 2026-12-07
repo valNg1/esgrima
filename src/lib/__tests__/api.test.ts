@@ -36,6 +36,8 @@ vi.mock('../supabase', () => ({
   },
 }))
 
+vi.mock('../practitioner', () => ({ asPractitioner: (r: unknown) => Promise.resolve(r) }))
+
 import { listRows, insertRow, updateRow, deleteRow, insertRows, fetchMyMember, upsertMember, TABLES, uploadFile, removeFile, signedFileUrl, deleteWhere, saveWeeklyHours } from '../api'
 
 beforeEach(() => {
