@@ -98,3 +98,62 @@ Nouveau statut (dont Champion) : évolution majeure (orientation, expression, ca
 5. Transmettre la clé par un canal sécurisé (jamais dans un ticket, un commit ou ce chat) ; elle sera enregistrée comme secret Supabase.
 
 **Décision attendue.** Validation de l'architecture, des quatre tables, de la fonction et de la tâche horaire ; création de la clé par le PO.
+
+---
+
+# Suite — ordre DT du 07/12/2026 (soir)
+
+## ARB-01 — appliqué en production (9c9a061)
+
+Barème validé PO : +10 par heure ; 0 pour la création d'une technique ou l'ajout d'une vidéo ; **+100 par technique acquise** (une seule fois) ; +10 par consolidation réussie à une autre date.
+Règles de reprise implémentées et testées (`src/lib/__tests__/pointsArb01.test.ts`) :
+1. Bascule `SWITCH_DATE = 2026-12-07` (`src/lib/fighterConfig.ts`).
+2. Pratiques datées avant la bascule : ancien barème conservé (20 par première pratique, 10 par nouvelle date), recalculé depuis les données, jamais stocké.
+3. Acquisition : technique de la bibliothèque, `video_url` non vide **sur la fiche**, expérience **datée à partir de la bascule** avec efficacité ≥ 4. Une expérience ancienne dont on modifierait la note ne rend pas la technique acquise.
+4. Technique historique devenue acquise : +80 (100 − 20 déjà attribués), jamais 100 de plus.
+5. Consolidation réussie : technique acquise, autre date (≥ bascule, > date d'acquisition), efficacité ≥ 4 ; plusieurs expériences le même jour = une seule date.
+6. L'ancienne note `rating` n'est jamais lue comme efficacité ni préférence.
+Migration `20261207180000_esgrima_trois_notes.sql` (UAT puis PROD) : `efficacy`, `difficulty`, `preference` (1–5, nullables). RLS existante inchangée.
+Effet sur le compte du PO (Admin + Élève liés) : 610 (61 h) + 780 (39 premières pratiques historiques) + 30 (3 consolidations historiques) = **1 420 points → Contender III** (prochaine barrette Contender IV à 1 600 : 180 points, soit 18 h ou 2 techniques acquises). Avec les anciens paliers du lot A, le même total donnait Prospect.
+
+## ARB-04 — schéma, RLS et synchronisation soumis au DT (non appliqués)
+
+- Migration proposée : `supabase/proposals/youtube_tables_PROPOSITION_DT.sql` (4 tables, RLS, tâche horaire en commentaire).
+  - `esg_yt_channels` (partagée ; écriture fonction serveur seule ; lecture si suivie par le pratiquant ou un compte lié).
+  - `esg_yt_videos` (clé = identifiant YouTube ; même règle de lecture).
+  - `esg_yt_follows` (clé utilisateur + chaîne ; lecture et désabonnement par le pratiquant ; création par la fonction après confirmation).
+  - `esg_yt_news` (clé utilisateur + vidéo, donc aucun doublon possible ; lecture et « consulté » par le pratiquant ; création par la fonction seule).
+- Fonction serveur préparée, non déployée : `supabase/functions/youtube-sync/index.ts` (actions `resolve`, `follow`, `sync`), contrôle d'appartenance au club, clé lue dans les secrets.
+- Synchronisation : une fois par heure (minute 7) via `pg_cron` + `pg_net`, une requête `playlistItems.list` (1 unité) par chaîne suivie, quel que soit le nombre d'abonnés ; nouveautés créées seulement pour les vidéos publiées après la date d'abonnement (pas de rafale au premier abonnement).
+- Quota : 24 unités par chaîne et par jour, quota par défaut 10 000 unités/jour → environ 400 chaînes ; recherche par nom limitée à 100 appels/jour (quota dédié). Coût : 0 €.
+- Conservation : métadonnées rafraîchies à chaque synchronisation ; vidéos non rafraîchies depuis 30 jours supprimées ; aucune vidéo téléchargée, lecture via le lecteur officiel.
+- Logique pure testée sans clé (`src/lib/youtube/channel.ts`, 14 tests) : nom / @handle / URL / identifiant, playlist des publications, règle de nouveauté, déduplication.
+- Décision attendue : validation du schéma, des politiques RLS et de la tâche horaire ; création de la clé par le PO (procédure ci-dessous).
+
+### Procédure PO — clé YouTube (gratuite)
+1. Ouvrir https://console.cloud.google.com avec ton compte Google ; créer un projet « ESGRIMA » (aucune carte bancaire n'est demandée pour cette API).
+2. Menu « API et services » → « Bibliothèque » → rechercher « YouTube Data API v3 » → « Activer ».
+3. « API et services » → « Identifiants » → « Créer des identifiants » → « Clé API ».
+4. Sur la clé : « Restrictions d'API » → « Restreindre la clé » → cocher uniquement « YouTube Data API v3 » → Enregistrer.
+5. Dans le tableau de bord Supabase du projet PROD : « Edge Functions » → « Secrets » → ajouter `YOUTUBE_API_KEY` = la clé. Ne la colle ni dans un chat, ni dans un ticket, ni dans GitHub.
+6. Prévenir Claude Code que le secret est en place : déploiement de la fonction, de la tâche horaire et du parcours dans Inspiration après validation DT.
+
+## ARB-02 — formules (rappel) et référentiel de positions proposé
+
+Les formules et simulations figurent plus haut (section ARB-02). Ordre retenu par le DT : Expérience, Technicité (techniques **acquises**), Maîtrise, Polyvalence, Régularité. Ajustement proposé suite à cette décision : Technicité = 100 × √(min(1, A / 150)), A = techniques acquises (référence : 150 techniques, parcours mixte Champion).
+Référentiel de positions proposé pour la Polyvalence (12, à valider PO) : Debout ; Garde fermée ; Demi-garde (dessous) ; Gardes ouvertes (De La Riva, araignée, papillon…) ; Demi-garde (dessus) ; Passage de garde ; Contrôle latéral ; Montée ; Dos ; Nord-Sud ; Tortue ; Jambes (ashi garami et entrées). Familles : les 10 familles de la bibliothèque.
+Aucun score n'est implémenté avant validation.
+
+## ARB-03 — suspendu : catalogue (rappel) et spécifications des futurs assets
+
+Catalogue des vingt récompenses : voir la section ARB-03 ci-dessus. Spécifications attendues pour les ressources fournies par le DT :
+- Format : SVG vectoriel optimisé (pas de bitmap intégré), fond transparent ; un fichier par calque et par orientation.
+- Canevas commun : viewBox 0 0 512 512, cadrage buste, zone de sécurité de 32 px, point d'ancrage du cou commun à tous les calques d'une orientation.
+- Orientations : `face`, `trois-quarts`, `profil` (profil tourné vers la droite).
+- Calques et ordre d'empilement : fond (optionnel) → corps et tenue → cou et tête (morphotype) → oreilles (variante facultative) → expression (yeux, sourcils, bouche) → pilosité faciale → coiffure → accessoires.
+- Couleurs paramétrables : teintes de peau et de cheveux via `fill="var(--skin)"`, `var(--skin-shade)`, `var(--hair)`, `var(--hair-shade)` ; contours `#0E0D0B`, épaisseur 6 px à 512 (lisible à 48 px) ; palette ESGRIMA : or `#C9A15B`, vert `#009C3B`, jaune `#FFDF00`, rouge `#B3261E`.
+- Morphotypes : M1–M4, F1–F3, formes de visage distinctes (pas une simple variation de teinte).
+- Expressions : `sourire` (Contender), `determine` (Prospect, Prelim), `serieux` (Main Card), `veteran` (Top Contender, Champion). Aucun protège-dents.
+- Nommage : `{morphotype}_{orientation}_{calque}_{variante}.svg`, ex. `F2_face_coiffure_chignon.svg`.
+- Poids : 30 Ko maximum par fichier, sans police ni script embarqué.
+- Droits : œuvres originales cédées à ESGRIMA ; aucune ressource issue d'une génération payante récurrente.
