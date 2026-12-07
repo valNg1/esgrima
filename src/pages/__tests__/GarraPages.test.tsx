@@ -21,17 +21,19 @@ function renderAs(ui: React.ReactNode) {
 }
 
 describe('Comprendre ma progression', () => {
-  it('le parcours complet de Rookie à Mastermind avec repères JJB et trois conditions', async () => {
+  it('le parcours complet de Contender à Champion : points, équivalences et repères JJB indicatifs (revue PO 07/12)', async () => {
     renderAs(<ProgressionPage />)
     const path = await screen.findByRole('list', { name: /parcours martial/i })
     const items = within(path).getAllByRole('listitem')
     expect(items).toHaveLength(6)
-    expect(items[0]).toHaveTextContent('Rookie')
-    expect(items[5]).toHaveTextContent('Mastermind')
+    expect(items[0]).toHaveTextContent('Contender')
+    expect(items[5]).toHaveTextContent('Champion')
     expect(items[2]).toHaveTextContent(/Bleue/)
-    expect(items[2]).toHaveTextContent(/450 h/)
-    expect(items[2]).toHaveTextContent(/30 techniques/)
-    expect(items[2]).toHaveTextContent(/5 100 pts/)
+    expect(items[2]).toHaveTextContent(/5 100 points/)
+    expect(items[2]).toHaveTextContent(/510 h/)
+    expect(items[2]).toHaveTextContent(/102 techniques/)
+    expect(items[2]).toHaveTextContent(/360 h \+ 30 techniques/)
+    expect(items[2]).not.toHaveTextContent(/minimum/i)
   })
   it('explique XP, Garra, Conquistas, Chief of Staff, hypothèse horaire, absence de grade officiel', async () => {
     renderAs(<ProgressionPage />)
@@ -41,10 +43,13 @@ describe('Comprendre ma progression', () => {
     expect(screen.getAllByText(/aucun grade officiel/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/professeur reste seul responsable/i)).toBeInTheDocument()
   })
-  it('écart de bibliothèque documenté honnêtement (39 capsules)', async () => {
+  it('passage de statut : capital de points uniquement, vingt barrettes documentées', async () => {
     renderAs(<ProgressionPage />)
-    expect(await screen.findByText(/39 techniques disponibles/i)).toBeInTheDocument()
-    expect(screen.getByText(/Warrior, Elite Fighter et Mastermind/)).toBeInTheDocument()
+    const box = await screen.findByRole('region', { name: /statuts et barrettes/i })
+    expect(box).toHaveTextContent(/uniquement du capital de points/i)
+    const table = within(box).getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(6)
+    expect(table).toHaveTextContent(/Prelim.*6 480.*7 860.*9 240.*10 620/)
   })
 })
 

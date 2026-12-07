@@ -54,7 +54,7 @@ export interface StatusCondition {
 export interface StatusProgress {
   current: FighterStatus
   next: FighterStatus | null
-  /** 0..1 — minimum des trois conditions : n'atteint 1 que si TOUTES sont remplies. */
+  /** 0..1 vers le statut suivant (capital de points uniquement). */
   progress: number
   conditions: StatusCondition[]
   missing: StatusCondition[]
@@ -63,7 +63,7 @@ export interface StatusProgress {
 export interface Measures { hours: number; techniques: number; xp: number }
 
 const round1 = (n: number) => Math.round(n * 10) / 10
-const reaches = (s: FighterStatus, m: Measures) => m.hours >= s.minHours && m.techniques >= s.minTechniques && m.xp >= s.minXp
+const reaches = (s: FighterStatus, m: Measures) => m.xp >= s.minXp
 
 export function fighterStatus(m: Measures, statuses: FighterStatus[] = FIGHTER_STATUSES): StatusProgress {
   let idx = 0
@@ -71,11 +71,8 @@ export function fighterStatus(m: Measures, statuses: FighterStatus[] = FIGHTER_S
   const current = statuses[idx]
   const next = statuses[idx + 1] ?? null
   if (!next) return { current, next: null, progress: 1, conditions: [], missing: [] }
-  const defs: [ConditionKey, string, number, number, number][] = [
-    ['hours', 'Heures d’entraînement', m.hours, next.minHours, current.minHours],
-    ['techniques', 'Techniques distinctes pratiquées', m.techniques, next.minTechniques, current.minTechniques],
-    ['xp', 'Points d’expérience', m.xp, next.minXp, current.minXp],
-  ]
+  // Revue PO 07/12/2026 : une seule condition, le capital de points (heures et techniques ne sont plus bloquantes).
+  const defs: [ConditionKey, string, number, number, number][] = [['xp', 'Points d’expérience', m.xp, next.minXp, current.minXp]]
   const conditions = defs.map(([key, label, value, target]) => ({ key, label, value: round1(value), target, remaining: round1(Math.max(0, target - value)), met: value >= target }))
   const ratios = defs.map(([, , value, target, base]) => (target > base ? Math.min(1, Math.max(0, (value - base) / (target - base))) : 1))
   const missing = conditions.filter((c) => !c.met)

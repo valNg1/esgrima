@@ -154,3 +154,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-bounce, .gift-idle, .gift-shake, .gift-lid-open, [class*="animate-[esg-pop"] { animation: none !important; }
 }
+
+/* Lot A : célébration de franchissement (barrette ou statut). */
+@keyframes rankup-in { 0% { transform: scale(.6) rotate(-4deg); opacity: 0 } 60% { transform: scale(1.06) rotate(1deg); opacity: 1 } 100% { transform: scale(1) rotate(0) } }
+.rankup { animation: rankup-in .6s cubic-bezier(.2,.9,.3,1.2) both }
+@media (prefers-reduced-motion: reduce) { .rankup { animation: none } }

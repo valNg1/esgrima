@@ -27,7 +27,7 @@ describe('Chief of Staff — moteur de motivation (BORA TREINAR!)', () => {
     for (const x of m) {
       expect(x.to).toMatch(/^\//)
       expect(x.benefits.length).toBeGreaterThan(0)
-      expect(x.benefits.join(' ')).toMatch(/pts|engagement|Accomplissement|Practitioner/)
+      expect(x.benefits.join(' ')).toMatch(/pts|engagement|Accomplissement|Statut (Contender|Prospect|Prelim|Main Card|Top Contender|Champion)/)
     }
   })
   it('« Consolide Kimura et termine ta Garra de la semaine » quand seule la consolidation manque', () => {
@@ -60,12 +60,12 @@ describe('Chief of Staff — moteur de motivation (BORA TREINAR!)', () => {
     expect(m[0]).toMatchObject({ to: '/journal#seance-x' })
     expect(m[0].benefits).toContain('+10 pts / heure')
   })
-  it('statut : conditions restantes réelles vers le prochain statut', () => {
+  it('statut : points restants réels vers le prochain statut (revue PO 07/12 : plus de quota de techniques)', () => {
     const exps = lib.slice(0, 9).map((t, i) => experience({ id: `e${i}`, owner_id: ME, technique_id: t.id, experienced_on: '2026-11-20' }))
     const sessions = Array.from({ length: 70 }, (_, i) => session({ id: `s${i}`, owner_id: ME, session_date: '2026-11-15', duration_min: 90 }))
     const m = run(sessions, exps, { rest: true })
     const st = m.find((x) => x.goal === 'statut')
-    expect(st?.title).toBe('Encore 1 technique pour devenir Practitioner')
+    expect(st?.title).toMatch(/^Encore 3.870 points d’expérience pour devenir Prelim$/)
   })
   it('jamais de mission pour un autre membre', () => {
     const m = run([session({ id: 'x', owner_id: 'autre', session_date: '2026-12-04', duration_min: null })])

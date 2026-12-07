@@ -1,4 +1,5 @@
-// ESGRIMA — Référentiel de progression martiale (Sprint GARRA, 06/12/2026).
+// ESGRIMA — Référentiel de progression martiale (Sprint GARRA, 06/12/2026 ; statuts revus le 07/12/2026).
+import { RANKS } from './rank'
 // Fichier UNIQUE de configuration : statuts, barème XP, Garra, Conquistas.
 // Repères pédagogiques propres à ESGRIMA : ce ne sont PAS des équivalences officielles de grades.
 // Le professeur reste seul responsable de l'attribution des ceintures. Aucun classement entre membres.
@@ -22,22 +23,16 @@ export interface FighterStatus {
   name: string
   /** Repère JJB indicatif (pédagogique, non officiel). */
   belt: string
+  /** Revue PO 07/12/2026 : plus de quota bloquant d'heures ni de techniques (toujours 0). */
   minHours: number
   minTechniques: number
   minXp: number
-  avatar: 'rookie' | 'practitioner' | 'fighter' | 'warrior' | 'gladiator' | 'mastermind'
+  avatar: string
   tagline: string
 }
 
-/** Les trois conditions sont exigées conjointement pour débloquer un statut. */
-export const FIGHTER_STATUSES: FighterStatus[] = [
-  { id: 'rookie', name: 'Rookie', belt: 'Blanche débutant', minHours: 0, minTechniques: 0, minXp: 0, avatar: 'rookie', tagline: 'Bienvenue sur le tatami. Chaque entraînement compte.' },
-  { id: 'practitioner', name: 'Practitioner', belt: 'Blanche confirmé', minHours: 100, minTechniques: 10, minXp: 1200, avatar: 'practitioner', tagline: 'L’habitude est là. Tu fais partie du Fighting Club.' },
-  { id: 'fighter', name: 'Fighter', belt: 'Bleue', minHours: 450, minTechniques: 30, minXp: 5100, avatar: 'fighter', tagline: 'Un jeu qui se construit, des rounds qui s’enchaînent.' },
-  { id: 'warrior', name: 'Warrior', belt: 'Violette', minHours: 1000, minTechniques: 60, minXp: 11200, avatar: 'warrior', tagline: 'Des années de tatami et un répertoire qui s’affirme.' },
-  { id: 'elite', name: 'Elite Fighter', belt: 'Marron', minHours: 1700, minTechniques: 100, minXp: 19000, avatar: 'gladiator', tagline: 'Un pilier du club, au service du jeu de tous.' },
-  { id: 'mastermind', name: 'Mastermind', belt: 'Noire', minHours: 2500, minTechniques: 150, minXp: 28000, avatar: 'mastermind', tagline: 'Une vie de tatami. Le jeu devient un art.' },
-]
+/** Revue PO 07/12/2026 (Lot A) : statut par capital de points uniquement — source unique `src/lib/rank.ts`. */
+export const FIGHTER_STATUSES: FighterStatus[] = RANKS.map((r) => ({ id: r.id, name: r.name, belt: r.belt, minHours: 0, minTechniques: 0, minXp: r.minXp, avatar: r.id, tagline: r.tagline }))
 
 /** Garra : challenge hebdomadaire. Objectif initial du PO ; ajustable par chaque membre. */
 export interface GarraGoals { sessions: number; newTechniques: number; consolidations: number }

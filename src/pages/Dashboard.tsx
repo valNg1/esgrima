@@ -1,13 +1,21 @@
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { visualUrl } from '../lib/visuals'
-import { FIGHTER_STATUSES } from '../lib/fighterConfig'
 import Visual from '../components/Visual'
 import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
+import RankUpCelebration from '../components/RankUpCelebration'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
-const REMAINING = { hours: ['heure', 'heures'], techniques: ['technique', 'techniques'], xp: ['point', 'points'] } as const
+const plural = (n: number, one: string, many: string) => `${nf(n)} ${n > 1 ? many : one}`
+
+function Barrettes({ count }: { count: number }) {
+  return (
+    <ul className="mt-2 flex gap-1.5" aria-label={`Barrettes : ${count} sur 4`}>
+      {[0, 1, 2, 3].map((i) => <li key={i} aria-hidden="true" className={`h-5 w-2.5 -skew-x-12 rounded-[3px] sm:h-6 sm:w-3 ${i < count ? 'bg-gold shadow-[0_0_10px_rgba(201,161,91,.6)]' : 'bg-carbon ring-1 ring-gold/25'}`} />)}
+    </ul>
+  )
+}
 
 function Stat({ id, value, label }: { id: string; value: string; label: string }) {
   return (
@@ -23,16 +31,15 @@ function Stat({ id, value, label }: { id: string; value: string; label: string }
 export default function Dashboard() {
   const p = useProgression()
   if (!p.member) return null
-  const { xp, status, conquistas } = p
+  const { xp, status, conquistas, rank } = p
   const name = p.member.display_name || 'Combattant'
   const hours = xp.training.minutes / 60
   const techniques = xp.capsules.count
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
-  const nextIdx = status.next ? FIGHTER_STATUSES.findIndex((s) => s.id === status.next!.id) : FIGHTER_STATUSES.length
-  const ahead = FIGHTER_STATUSES.slice(nextIdx + 1).filter((s) => s.minTechniques > 0 && techniques >= s.minTechniques)
 
   return (
     <div className="space-y-5 lg:space-y-6">
+      {!p.loading && <RankUpCelebration userId={p.member.user_id} rank={rank} />}
       {/* 1. MON PROFIL DE COMBATTANT */}
       <section data-home="profil" aria-labelledby="profil-title" className="relative overflow-hidden rounded-3xl border border-gold/30">
         <div className="absolute inset-0" aria-hidden="true"><Visual src={visualUrl('home-hero')} alt="" className="h-full w-full" /></div>
@@ -42,8 +49,8 @@ export default function Dashboard() {
             <div className="min-w-0">
               <p id="profil-title" className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon profil de combattant</p>
               <p className="mt-0.5 truncate text-base text-stone-700 sm:text-lg">{name}</p>
-              <h1 className="font-fight mt-0.5 break-words text-[2.25rem] text-bone sm:text-5xl 2xl:text-6xl">{status.current.name}</h1>
-              <span className="brush mt-1 block h-2.5 w-28 sm:w-40" aria-hidden="true" />
+              <h1 className="font-fight mt-0.5 break-words text-[2.25rem] text-bone sm:text-5xl 2xl:text-6xl">{rank.label}</h1>
+              {rank.next ? <Barrettes count={rank.barrettes} /> : <span className="brush mt-1 block h-2.5 w-28 sm:w-40" aria-hidden="true" />}
               <p className="mt-2 hidden text-sm text-ash sm:block">{status.current.tagline}</p>
             </div>
           </div>
@@ -69,36 +76,23 @@ export default function Dashboard() {
         {/* 3. MA PROGRESSION */}
         <section data-home="progression" aria-labelledby="progression-title" className="carbon min-w-0 rounded-3xl border border-line p-4 sm:p-6">
           <h2 id="progression-title" className="font-fight text-4xl text-bone sm:text-5xl">Ma progression</h2>
-          {status.next ? (
+          {rank.next ? (
             <div className="mt-4 flex items-start gap-4">
-              <FighterMedallion status={status.next} className="h-16 w-16 shrink-0 opacity-80 sm:h-20 sm:w-20" />
+              <FighterMedallion status={rank.next.isStatus && status.next ? status.next : status.current} className="h-16 w-16 shrink-0 opacity-80 sm:h-20 sm:w-20" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-stone-700">Prochain statut : <strong className="font-display text-2xl text-bone">{status.next.name}</strong></p>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-carbon ring-1 ring-gold/20" role="progressbar" aria-label={`Progression vers ${status.next.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(status.progress * 100)}>
-                  <div className="h-full rounded-full bg-gradient-to-r from-blood via-gold to-gold-light transition-all duration-700" style={{ width: `${Math.max(2, status.progress * 100)}%` }} />
+                <p className="text-sm text-stone-700">{rank.next.isStatus ? 'Prochain statut' : 'Prochaine barrette'} : <strong className="whitespace-nowrap font-display text-xl text-bone sm:text-2xl">{rank.next.label}</strong></p>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-carbon ring-1 ring-gold/20" role="progressbar" aria-label={`Progression vers ${rank.next.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(rank.progress * 100)}>
+                  <div className="h-full rounded-full bg-gradient-to-r from-blood via-gold to-gold-light transition-all duration-700" style={{ width: `${Math.max(2, rank.progress * 100)}%` }} />
                 </div>
-                <ul className="mt-3 space-y-1.5" aria-label={`Conditions restantes pour ${status.next.name}`}>
-                  {status.conditions.map((c) => (
-                    <li key={c.key} className="flex items-center gap-2 text-sm">
-                      <span aria-hidden="true" className={c.met ? 'text-gold' : 'text-ash'}>{c.met ? '✓' : '○'}</span>
-                      {c.met
-                        ? <span className="text-ash">{c.key === 'hours' ? `Seuil de ${nf(c.target)} heures atteint` : c.key === 'techniques' ? `Seuil de ${nf(c.target)} techniques atteint` : `Seuil de ${nf(c.target)} points atteint`}</span>
-                        : <span className="text-bone">Encore {nf(c.remaining)} {c.remaining > 1 ? REMAINING[c.key][1] : REMAINING[c.key][0]} <span className="text-ash">· seuil {nf(c.target)}</span></span>}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-xs text-ash">Le statut se débloque quand les trois seuils sont atteints.</p>
+                <p className="mt-3 text-base text-bone"><strong className="font-display text-xl">Encore {plural(rank.remaining, 'point', 'points')}</strong></p>
+                <p className="mt-1 text-sm text-ash">soit {plural(rank.equivalent.hours, 'heure', 'heures')} ou {plural(rank.equivalent.techniques, 'technique complètement acquise', 'techniques complètement acquises')}, ou une combinaison des deux.</p>
+                {status.next && !rank.next.isStatus && <p className="mt-2 text-xs text-ash">Prochain statut : {status.next.name} à {nf(status.next.minXp)} points.</p>}
               </div>
             </div>
           ) : <p className="mt-4 text-sm text-gold-light">Statut le plus élevé du Fighting Club.</p>}
 
           <div className="mt-4 rounded-2xl border border-line bg-panel/70 p-3">
             <p className="text-sm text-bone"><strong className="font-display text-lg">{nf(techniques)} techniques travaillées</strong> <span className="text-ash">— ce nombre compte les techniques pratiquées, il ne mesure pas leur maîtrise.</span></p>
-            {ahead.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-2" aria-label="Avance sur les statuts suivants">
-                {ahead.map((s) => <li key={s.id} className="rounded-full border border-gold/50 bg-gold/10 px-3 py-1 text-xs font-semibold text-gold-light">Seuil {s.name} de {s.minTechniques} techniques déjà dépassé</li>)}
-              </ul>
-            )}
           </div>
           <Link to="/conquistas" className="mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-gold-light">
             <span>Mes accomplissements <span className="font-normal text-ash">· {unlocked}/{conquistas.length}</span></span><Chevron className="h-4 w-4" />

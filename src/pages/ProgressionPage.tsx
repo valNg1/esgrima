@@ -2,13 +2,12 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { CONQUISTAS, FIGHTER_STATUSES, GARRA_DEFAULT_GOALS, HOURS_PER_YEAR, PRACTICE_ASSUMPTION, XP_RULES } from '../lib/fighterConfig'
-import { libraryGaps } from '../lib/fighterXp'
+import { RANKS, barretteThresholds, POINTS_PER_HOUR, POINTS_PER_ACQUIRED_TECHNIQUE } from '../lib/rank'
 import { INTENSITY_LEVELS, TECHNIQUE_LEVELS } from '../lib/personas'
 import FighterMedallion from '../components/FighterMedallion'
 import ConquistaMedallion from '../components/ConquistaMedallion'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
-const joinFr = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} et ${a.at(-1)}` : a[0] ?? '')
 
 function Block({ title, kicker, children }: { title: string; kicker?: string; children: ReactNode }) {
   return (
@@ -24,9 +23,9 @@ export default function ProgressionPage() {
   const p = useProgression()
   if (!p.member) return null
   const currentIdx = FIGHTER_STATUSES.findIndex((s) => s.id === p.status.current.id)
-  const gaps = libraryGaps(p.library.length)
+  const r = p.rank
+  const plural = (n: number, one: string, many: string) => `${nf(n)} ${n > 1 ? many : one}`
   const garraTotal = GARRA_DEFAULT_GOALS.sessions + GARRA_DEFAULT_GOALS.newTechniques + GARRA_DEFAULT_GOALS.consolidations
-  const unit = (k: string) => (k === 'hours' ? ' h' : '')
   const practiced = p.xp.capsules.count
   const range = (l: { name: string }[]) => `${l[0].name} → ${l.at(-1)!.name}`
 
@@ -45,24 +44,19 @@ export default function ProgressionPage() {
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <FighterMedallion status={p.status.current} className="h-16 w-16 shrink-0" />
           <div>
-            <p className="font-display text-3xl leading-none text-bone">{p.status.current.name}</p>
-            <p className="mt-1 text-sm text-ash">{p.status.next ? `Prochain statut : ${p.status.next.name} — les trois conditions doivent être réunies.` : 'Tu as atteint le statut le plus élevé.'}</p>
+            <p className="font-display text-3xl leading-none text-bone">{r.label}</p>
+            <p className="mt-1 text-sm text-ash">{nf(r.xp)} points{r.next ? ` · barrettes ${r.barrettes} sur 4` : ''}</p>
           </div>
         </div>
-        {p.status.next && (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-            {p.status.conditions.map((c) => (
-              <li key={c.key} className="rounded-2xl border border-line bg-carbon/60 p-3">
-                <p className="text-xs text-ash">{c.label}</p>
-                <p className="font-display text-xl text-bone">{nf(c.value)}{unit(c.key)} / {nf(c.target)}{unit(c.key)}</p>
-                <div role="progressbar" aria-label={c.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, c.value / c.target) * 100)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
-                  <div className={`h-full ${c.met ? 'bg-emerald-500' : 'bg-gold'}`} style={{ width: `${Math.min(100, (c.value / c.target) * 100)}%` }} />
-                </div>
-                <p className="mt-1 text-xs text-ash">{c.met ? 'Condition remplie' : `Encore ${nf(c.remaining)}${unit(c.key)}`}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        {r.next ? (
+          <div className="mt-4 rounded-2xl border border-line bg-carbon/60 p-3">
+            <p className="text-sm text-bone">{r.next.isStatus ? 'Prochain statut' : 'Prochaine barrette'} : <strong className="font-display text-lg">{r.next.label}</strong> <span className="text-ash">à {nf(r.next.at)} points</span></p>
+            <div role="progressbar" aria-label={`Progression vers ${r.next.label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(r.progress * 100)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+              <div className="h-full bg-gold" style={{ width: `${r.progress * 100}%` }} />
+            </div>
+            <p className="mt-2 text-sm text-ash">Encore {plural(r.remaining, 'point', 'points')}, soit {plural(r.equivalent.hours, 'heure', 'heures')} ou {plural(r.equivalent.techniques, 'technique complètement acquise', 'techniques complètement acquises')}, ou une combinaison des deux.</p>
+          </div>
+        ) : <p className="mt-4 text-sm text-gold-light">Tu as atteint le statut le plus élevé.</p>}
         <p className="mt-4 text-sm text-ash">
           Tu as <strong className="text-bone">{p.library.length} techniques dans ta bibliothèque</strong> et <strong className="text-bone">{practiced} technique{practiced > 1 ? 's' : ''} pratiquée{practiced > 1 ? 's' : ''}</strong>.
           Une date d’apprentissage ne suffit pas : une technique compte comme pratiquée quand tu notes une pratique sur sa fiche (+{XP_RULES.perCapsule} points la première fois).
@@ -77,40 +71,54 @@ export default function ProgressionPage() {
 
       <section className="card p-4 sm:p-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon statut ESGRIMA</p>
-        <h2 className="font-display text-2xl text-bone">Les six statuts, de Rookie à Mastermind</h2>
+        <h2 className="font-display text-2xl text-bone">Les six statuts, de Contender à Champion</h2>
         <ol aria-label="Parcours martial" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          {FIGHTER_STATUSES.map((s, i) => (
+          {RANKS.map((s, i) => (
             <li key={s.id} aria-current={i === currentIdx ? 'step' : undefined} className={`relative flex flex-col items-center rounded-2xl border p-4 text-center ${i === currentIdx ? 'border-gold/70 bg-gold/10' : 'border-line bg-carbon/60'}`}>
               {i === currentIdx && <span className="absolute right-2 top-2 rounded-full bg-blood px-2 py-0.5 text-[10px] font-bold uppercase text-bone">Tu es ici</span>}
-              <FighterMedallion status={s} className={`h-20 w-20 ${i > currentIdx ? 'opacity-60' : ''}`} />
+              <FighterMedallion status={FIGHTER_STATUSES[i]} className={`h-20 w-20 ${i > currentIdx ? 'opacity-60' : ''}`} />
               <p className="mt-2 font-display text-xl text-bone">{s.name}</p>
-              <p className="text-xs text-gold-light">Repère : {s.belt}</p>
-              <dl className="mt-2 grid w-full grid-cols-3 gap-1 text-[11px]">
-                <div><dt className="text-ash">Heures</dt><dd className="font-semibold text-bone">{nf(s.minHours)} h</dd></div>
-                <div><dt className="text-ash">Techniques</dt><dd className="font-semibold text-bone">{s.minTechniques} techniques</dd></div>
-                <div><dt className="text-ash">Points</dt><dd className="font-semibold text-bone">{nf(s.minXp)} pts</dd></div>
-              </dl>
-              <p className="mt-2 text-[11px] text-ash">≈ {s.minHours ? `${nf(Math.round((s.minHours / HOURS_PER_YEAR) * 10) / 10)} an${s.minHours / HOURS_PER_YEAR >= 2 ? 's' : ''} de pratique régulière` : 'premier jour'}</p>
+              <p className="font-display text-lg text-gold-light">{nf(s.minXp)} points</p>
+              <p className="text-xs text-ash">Repère indicatif : {s.belt}{s.refHours ? ` · ${nf(s.refHours)} h JJB de référence` : ''}</p>
+              {i > 0 && (
+                <dl className="mt-2 grid w-full grid-cols-3 gap-1 text-[11px]">
+                  <div><dt className="text-ash">Heures seules</dt><dd className="font-semibold text-bone">{nf(s.hoursOnly)} h</dd></div>
+                  <div><dt className="text-ash">Techniques seules</dt><dd className="font-semibold text-bone">{nf(s.techniquesOnly)} techniques</dd></div>
+                  <div><dt className="text-ash">Parcours mixte</dt><dd className="font-semibold text-bone">{s.mixed}</dd></div>
+                </dl>
+              )}
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-xs text-ash">Les repères de ceinture sont pédagogiques et propres à ESGRIMA : ils ne constituent aucune équivalence officielle. ESGRIMA ne délivre aucun grade officiel ; le professeur reste seul responsable de l’attribution des ceintures.</p>
+        <p className="mt-3 text-xs text-ash">Les repères de ceinture et les heures JJB sont des références de conception propres à ESGRIMA, pas des normes fédérales. Les parcours mixtes sont des illustrations, pas des conditions. ESGRIMA ne délivre aucun grade officiel ; le professeur reste seul responsable de l’attribution des ceintures.</p>
       </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Block kicker="Points d’expérience" title="Comment gagner des points d’expérience">
           <ul className="space-y-1.5">
             <li><strong className="text-gold-light">+{XP_RULES.perHour} points</strong> par heure d’entraînement personnel renseignée dans ton Journal (1 h 30 = 15 points).</li>
-            <li><strong className="text-gold-light">+{XP_RULES.perCapsule} points</strong> la première fois que tu pratiques une technique et que tu notes ton expérience.</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perCapsule} points</strong> la première fois que tu pratiques une technique (notée sur sa fiche ou listée dans une séance).</li>
             <li><strong className="text-gold-light">+{XP_RULES.perConsolidation} points</strong> pour chaque nouvelle date de pratique d’une technique déjà pratiquée (consolidation).</li>
           </ul>
+          <p className="rounded-2xl border border-gold/30 bg-gold/5 p-3 text-xs">À venir : une technique <strong className="text-bone">complètement acquise</strong> (créée dans ESGRIMA, documentée par une vidéo, efficacité notée au moins 4/5) rapportera {POINTS_PER_ACQUIRED_TECHNIQUE} points au total. Les modalités de passage, notamment pour tes points déjà acquis, sont en cours d’arbitrage : rien ne te sera retiré sans explication.</p>
           <p>Ne rapportent aucun point : la simple consultation d’une technique, les heures collectives du club, une même technique notée plusieurs fois le même jour. Tout est recalculé à partir de tes données : corriger une séance corrige tes points.</p>
         </Block>
 
-        <Block kicker="Passage de statut" title="Les conditions de passage">
-          <p>Chaque statut exige <strong className="text-bone">trois conditions réunies</strong> : un volume d’heures, un nombre de techniques distinctes pratiquées et un total de points d’expérience. Consolider sans cesse les mêmes techniques ne remplace jamais la découverte de nouvelles techniques.</p>
-          <p>Ta situation sur ces trois conditions est affichée en tête de page, dans « Où j’en suis ».</p>
-        </Block>
+        <section aria-labelledby="barrettes-titre" className="card p-4 sm:p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Passage de statut</p>
+          <h2 id="barrettes-titre" className="font-display text-2xl text-bone">Statuts et barrettes</h2>
+          <p className="mt-2 text-sm text-ash">Ton statut dépend <strong className="text-bone">uniquement du capital de points</strong> : heures et techniques s’additionnent, aucun quota ne bloque. Entre deux statuts, quatre barrettes jalonnent le chemin ({POINTS_PER_HOUR} points = 1 heure).</p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[22rem] text-left text-xs">
+              <thead><tr className="text-ash"><th className="py-1 pr-2 font-semibold">Statut</th>{['I', 'II', 'III', 'IV'].map((b) => <th key={b} className="py-1 pr-2 text-right font-semibold">{b}</th>)}</tr></thead>
+              <tbody>
+                {barretteThresholds().map(([name, steps]) => (
+                  <tr key={name} className="border-t border-line text-bone"><th scope="row" className="py-1.5 pr-2 font-display text-sm">{name}</th>{steps.map((v) => <td key={v} className="py-1.5 pr-2 text-right tabular-nums">{nf(v)}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <section aria-labelledby="mesures-titre" className="card p-4 sm:p-6">
@@ -118,15 +126,14 @@ export default function ProgressionPage() {
         <h2 id="mesures-titre" className="font-display text-2xl text-bone">Quatre mesures à ne pas confondre</h2>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon grade</dt><dd className="mt-1 text-xs text-ash">Ta ceinture réelle, attribuée par ton professeur. ESGRIMA ne la calcule pas et n’en délivre aucune.</dd></div>
-          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon statut ESGRIMA</dt><dd className="mt-1 text-xs text-ash">{range(FIGHTER_STATUSES)} : ton parcours cumulé (heures, techniques pratiquées, points d’expérience). Il ne baisse jamais.</dd></div>
+          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon statut ESGRIMA</dt><dd className="mt-1 text-xs text-ash">{range(FIGHTER_STATUSES)} : ton parcours cumulé, calculé à partir de ton capital de points.</dd></div>
           <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon niveau d’activité</dt><dd className="mt-1 text-xs text-ash">{range(INTENSITY_LEVELS)} : ton rythme actuel, en heures par semaine (moyenne récente). <Link to="/intensite" className="font-semibold text-gold-light">Mon activité sportive →</Link></dd></div>
           <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Ma couverture technique</dt><dd className="mt-1 text-xs text-ash">{range(TECHNIQUE_LEVELS)} : le nombre de techniques explorées et évaluées. <Link to="/bagage" className="font-semibold text-gold-light">Mon arsenal technique →</Link></dd></div>
         </dl>
       </section>
 
       <Block kicker="Rationnel" title="Pourquoi ces volumes horaires">
-        <p>Hypothèse de référence : {PRACTICE_ASSUMPTION.sessionsPerWeek} entraînements de 1 h 30 par semaine, {PRACTICE_ASSUMPTION.weeksPerYear} semaines par an, soit environ <strong className="text-bone">{nf(HOURS_PER_YEAR)} heures par an</strong>. À ce rythme, Practitioner arrive après environ six mois, Fighter après un peu plus de deux ans, et Mastermind après une douzaine d’années — la temporalité réelle d’un parcours de JJB. Avec moins de disponibilité, le chemin est simplement plus long : rien n’est perdu.</p>
-        <p>La bibliothèque compte aujourd’hui <strong className="text-bone">{p.library.length} techniques disponibles</strong>.{gaps.length ? ` Les statuts ${joinFr(gaps.map((g) => g.status))} exigent davantage de techniques distinctes : ils deviendront atteignables à mesure que de nouvelles techniques seront publiées. Les exigences ne sont pas réduites.` : ' Elle permet d’atteindre tous les statuts.'}</p>
+        <p>Hypothèse de référence : {PRACTICE_ASSUMPTION.sessionsPerWeek} entraînements de 1 h 30 par semaine, {PRACTICE_ASSUMPTION.weeksPerYear} semaines par an, soit environ <strong className="text-bone">{nf(HOURS_PER_YEAR)} heures par an</strong>. Les seules heures mènent à Prospect en un peu plus de six mois, à Prelim en deux ans et demi et à Champion en près de dix-huit ans ; chaque technique acquise raccourcit le chemin. La difficulté augmente nettement à partir de Prelim, comme dans un vrai parcours de JJB. Avec moins de disponibilité, le chemin est simplement plus long : rien n’est perdu.</p>
       </Block>
 
       <Block kicker="Trois horizons" title="Statut, engagement et accomplissements">

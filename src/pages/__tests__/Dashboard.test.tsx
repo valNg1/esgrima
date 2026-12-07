@@ -42,12 +42,13 @@ describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
     await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'enregistrer', 'progression', 'jeu', 'inspirations'])
   })
-  it('profil : nom, emblème, statut, heures, techniques, points, accès au profil détaillé ; ni rôle ni e-mail', async () => {
+  it('profil : nom, emblème, statut avec barrettes, heures, techniques, points, accès au profil détaillé ; ni rôle ni e-mail', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(within(box).getByText('Val')).toBeInTheDocument()
-    expect(within(box).getByRole('img', { name: 'Emblème Rookie' })).toBeInTheDocument()
-    expect(within(box).getByRole('heading', { name: 'Rookie' })).toBeInTheDocument()
+    expect(within(box).getByRole('img', { name: 'Emblème Contender' })).toBeInTheDocument()
+    expect(within(box).getByRole('heading', { name: 'Contender' })).toBeInTheDocument()
+    expect(within(box).getByRole('list', { name: /barrettes : 0 sur 4/i })).toBeInTheDocument()
     expect(within(box).getByTestId('stat-hours')).toHaveTextContent('3 h')
     expect(within(box).getByTestId('stat-techniques')).toHaveTextContent('2')
     expect(within(box).getByTestId('stat-xp')).toHaveTextContent('70')
@@ -59,23 +60,27 @@ describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
     const box = await screen.findByRole('region', { name: /enregistrer un entraînement/i })
     expect(within(box).getByRole('link', { name: 'Enregistrer un entraînement' })).toHaveAttribute('href', '/journal?nouvelle=1')
   })
-  it('progression : prochain statut, barre, conditions restantes, techniques ≠ maîtrise', async () => {
+  it('progression (Lot A) : prochaine barrette, points restants, équivalences heures / techniques, combinaison', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /ma progression/i })
-    expect(box).toHaveTextContent(/Prochain statut\s*:\s*Practitioner/)
-    expect(within(box).getByRole('progressbar', { name: /practitioner/i })).toHaveAttribute('aria-valuenow', '3')
-    expect(box).toHaveTextContent(/Encore 97 heures/)
-    expect(box).toHaveTextContent(/Encore 8 techniques/)
+    expect(box).toHaveTextContent(/Prochaine barrette\s*:\s*Contender I/)
+    expect(within(box).getByRole('progressbar', { name: /contender i$/i })).toHaveAttribute('aria-valuenow', '29')
+    expect(box).toHaveTextContent(/Encore 170 points/)
+    expect(box).toHaveTextContent(/soit 17 heures ou 4 techniques complètement acquises, ou une combinaison des deux/)
+    expect(box).not.toHaveTextContent(/Encore \d+ techniques|seuil de \d+ heures/i)
     expect(box).toHaveTextContent(/ne mesure pas leur maîtrise/i)
     expect(within(box).getByRole('link', { name: /mes accomplissements/i })).toHaveAttribute('href', '/conquistas')
   })
-  it('progression : avance sur les seuils techniques des statuts suivants, arsenal non plafonné', async () => {
+  it('progression : barrettes acquises affichées, statut + barrette (630 points → Contender II)', async () => {
     db = { ...db, techniques: Array.from({ length: 31 }, (_, i) => tech({ id: `x${i}`, name: `T${i}`, owner_id: 'prof' })), experiences: [], sessions: [session({ id: 's', session_date: '2026-12-01', duration_min: 60, technique_ids: Array.from({ length: 31 }, (_, i) => `x${i}`) })] }
     renderDash()
-    const box = await screen.findByRole('region', { name: /ma progression/i })
+    const profil = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    expect(within(profil).getByRole('heading', { name: 'Contender II' })).toBeInTheDocument()
+    expect(within(profil).getByRole('list', { name: /barrettes : 2 sur 4/i })).toBeInTheDocument()
+    const box = screen.getByRole('region', { name: /ma progression/i })
     expect(box).toHaveTextContent(/31 techniques travaillées/)
-    expect(box).toHaveTextContent(/Seuil Fighter de 30 techniques déjà dépassé/)
-    expect(box).not.toHaveTextContent(/Seuil Warrior/)
+    expect(box).toHaveTextContent(/Prochaine barrette\s*:\s*Contender III/)
+    expect(box).toHaveTextContent(/Encore 90 points/)
   })
   it('mon jeu : aucune note historique transformée en préférence, état vide avec accès à l’arsenal', async () => {
     renderDash()
@@ -101,11 +106,21 @@ describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(within(box).getByTestId('stat-xp')).toHaveTextContent('70')
   })
-  it('membre sans historique : Rookie, 0 point', async () => {
+  it('membre sans historique : Contender, 0 point', async () => {
     db = { ...db, sessions: [], experiences: [] }
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(within(box).getByTestId('stat-xp')).toHaveTextContent('0')
     expect(within(box).getByTestId('stat-hours')).toHaveTextContent('0 h')
+  })
+})
+
+describe('Lot A — célébration seulement après chargement des données', () => {
+  it('première visite : les paliers déjà acquis ne déclenchent aucune animation, même une fois les données chargées', async () => {
+    db = { ...db, techniques: Array.from({ length: 31 }, (_, i) => tech({ id: `x${i}`, name: `T${i}`, owner_id: 'prof' })), experiences: [], sessions: [session({ id: 's', session_date: '2026-12-01', duration_min: 60, technique_ids: Array.from({ length: 31 }, (_, i) => `x${i}`) })] }
+    renderDash()
+    const profil = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    await within(profil).findByRole('heading', { name: 'Contender II' })
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

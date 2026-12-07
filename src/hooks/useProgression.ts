@@ -1,3 +1,4 @@
+import { rankOf } from '../lib/rank'
 import { useRows } from './useRows'
 import { useStaffIds } from './useStaffIds'
 import { useGarraSettings } from './useGarraSettings'
@@ -29,5 +30,6 @@ export function useProgression() {
   const conquistas = computeConquistas({ ...base, restWeeks: settings.restWeeks })
   const missions = buildMissions({ ...base, xp, status, garra, conquistas })
   const loading = techniques.loading || sessions.loading || experiences.loading
-  return { member, today, library: myTech, xp, status, garra, conquistas, next: nextConquista(conquistas), missions, settings, setSettings, loading }
+  const rank = rankOf(xp.total)
+  return { member, today, library: myTech, xp, status, rank, garra, conquistas, next: nextConquista(conquistas), missions, settings, setSettings, loading }
 }

@@ -23,15 +23,14 @@ function renderPage() {
 }
 
 describe('Comprendre ma progression — mise à jour UX 2.0', () => {
-  it('« Où j’en suis » : statut actuel, prochain statut et les trois conditions chiffrées', async () => {
+  it('« Où j’en suis » : statut et barrettes, prochaine étape, points restants et équivalences (revue PO 07/12)', async () => {
     renderPage()
     const box = await screen.findByRole('region', { name: 'Où j’en suis' })
-    expect(box).toHaveTextContent('Rookie')
-    expect(box).toHaveTextContent(/Prochain statut : Practitioner/)
-    expect(box).toHaveTextContent('58,5 h / 100 h')
-    expect(box).toHaveTextContent('1 / 10')
-    expect(box).toHaveTextContent('605 / 1 200')
-    expect(within(box).getAllByRole('progressbar')).toHaveLength(3)
+    expect(box).toHaveTextContent('Contender II')
+    expect(box).toHaveTextContent('605 points')
+    expect(box).toHaveTextContent(/Prochaine barrette : Contender III/)
+    expect(box).toHaveTextContent(/Encore 115 points, soit 12 heures ou 3 techniques complètement acquises/)
+    expect(within(box).getAllByRole('progressbar')).toHaveLength(1)
   })
   it('explique pourquoi une technique datée ne compte pas encore comme pratiquée', async () => {
     renderPage()
@@ -44,7 +43,7 @@ describe('Comprendre ma progression — mise à jour UX 2.0', () => {
   it('quatre mesures à ne pas confondre, avec les niveaux en vigueur', async () => {
     renderPage()
     const box = await screen.findByRole('region', { name: 'Quatre mesures à ne pas confondre' })
-    for (const t of [/grade/i, /statut ESGRIMA/i, /Rookie → Mastermind/, /niveau d’activité/i, /Découverte → Très intensif/, /couverture technique/i, /Premiers pas → Arsenal étendu/]) expect(box).toHaveTextContent(t)
+    for (const t of [/grade/i, /statut ESGRIMA/i, /Contender → Champion/, /niveau d’activité/i, /Découverte → Très intensif/, /couverture technique/i, /Premiers pas → Arsenal étendu/]) expect(box).toHaveTextContent(t)
     expect(within(box).getByRole('link', { name: /mon activité sportive/i })).toHaveAttribute('href', '/intensite')
     expect(within(box).getByRole('link', { name: /mon arsenal technique/i })).toHaveAttribute('href', '/bagage')
   })

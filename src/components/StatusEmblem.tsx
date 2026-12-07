@@ -9,7 +9,7 @@ import type { FighterStatus } from '../lib/fighterConfig'
  */
 type Motif = 'epees' | 'bouclier' | 'flamme' | 'crane' | 'bouclier-renforce' | 'couronne'
 
-const MOTIF: Record<string, Motif> = { rookie: 'epees', practitioner: 'bouclier', fighter: 'flamme', warrior: 'crane', elite: 'bouclier-renforce', mastermind: 'couronne' }
+const MOTIF: Record<string, Motif> = { contender: 'epees', prospect: 'bouclier', prelim: 'flamme', maincard: 'crane', topcontender: 'bouclier-renforce', champion: 'couronne' }
 const ACCENT: Record<Motif, string> = { epees: '#8C8579', bouclier: '#B07A45', flamme: '#D9531E', crane: '#B3261E', 'bouclier-renforce': '#C9A15B', couronne: '#E6C988' }
 
 function Swords({ g }: { g: Ids }) {
