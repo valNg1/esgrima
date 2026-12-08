@@ -12,12 +12,23 @@ export const REPORT_CONTEXTS = { opposition: 'Opposition', drill: 'Drill' } as c
 export const REPORT_OUTCOMES = { success: 'Réussi', failure: 'Échoué', received: 'Subi' } as const
 export const REPORT_GRADES = { lower: 'Inférieur', equal: 'Équivalent', higher: 'Supérieur' } as const
 
+export interface ReportDashboard {
+  title: string
+  overview: string
+  mastery: number
+  highlights: string[]
+  techniques: string[]
+  priorities: string[]
+  takeaway: string
+}
+
 export interface SessionReport {
   session_id: string
   original_body: string
   body: string
   events: ReportEvent[]
   revision: number
+  dashboard?: ReportDashboard | null
 }
 
 export function reportTotals(events: ReportEvent[]) {

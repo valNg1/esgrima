@@ -19,6 +19,7 @@ import TechniquePicker from '../components/TechniquePicker'
 import WeeklyEngagement from '../components/WeeklyEngagement'
 import SessionSummary, { type SessionSummaryData } from '../components/SessionSummary'
 import SessionReportEditor from '../components/SessionReportEditor'
+import SessionReportContent from '../components/SessionReportContent'
 import { REPORT_CONTEXTS, REPORT_OUTCOMES, REPORT_GRADES, type SessionReport } from '../lib/sessionReport'
 import { trainingRhythm } from '../lib/rhythm'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
@@ -145,7 +146,7 @@ export default function Journal() {
                 {s.technique_ids.length > 0 && <p className="mt-2 flex flex-wrap gap-1">{s.technique_ids.map((id) => <Badge key={id} tone="accent">{names.get(id) ?? 'technique supprimée'}</Badge>)}</p>}
                 {s.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{s.notes}</p>}
                 <div className="mt-3">
-                  {report && <p className="whitespace-pre-wrap text-sm">{report.body}</p>}
+                  {report && <SessionReportContent report={report} />}
                   {report && report.events.length > 0 && (
                     <ul aria-label="Faits techniques confirmés" className="my-2 space-y-1 text-sm">
                       {report.events.map((event) => (
