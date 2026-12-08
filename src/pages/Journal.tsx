@@ -18,8 +18,8 @@ import { giftEventKey } from '../lib/gifts'
 import TechniquePicker from '../components/TechniquePicker'
 import WeeklyEngagement from '../components/WeeklyEngagement'
 import SessionSummary, { type SessionSummaryData } from '../components/SessionSummary'
-import { computeFighterXp } from '../lib/fighterXp'
-import { rankOf } from '../lib/rank'
+import SessionReportEditor from '../components/SessionReportEditor'
+import { REPORT_CONTEXTS, REPORT_OUTCOMES, REPORT_GRADES, type SessionReport } from '../lib/sessionReport'
 import { trainingRhythm } from '../lib/rhythm'
 import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
 
@@ -29,6 +29,8 @@ export default function Journal() {
   const { member } = useSession()
   const today = todayIso()
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
+  const reports = useRows<SessionReport>('sessionReports')
+  const [reportSession, setReportSession] = useState<TrainingSession | null>(null)
   const { offer } = useGifts()
   const staff = useStaffIds()
   const techniques = useRows<Technique>('techniques', 'name')
@@ -63,18 +65,14 @@ export default function Journal() {
       setError(null)
       const me = member!.user_id
       const base = { experiences: experiences.rows, techniques: myTech, me, today }
-      const before = computeFighterXp({ ...base, sessions: sessions.rows })
       const saved = await insertRow<TrainingSession>('sessions', {
         session_date: form.session_date, session_type: form.session_type, gi: form.gi,
         duration_min: form.duration_min ? Number(form.duration_min) : null, intensity: form.intensity ? Number(form.intensity) : null,
         rounds: form.rounds ? Number(form.rounds) : null, notes: form.notes || null, technique_ids: form.technique_ids,
       })
       const all = [...sessions.rows.filter((x) => x.id !== saved.id), saved]
-      const after = computeFighterXp({ ...base, sessions: all })
       setSummary({
-        session: saved, gained: after.total - before.total,
-        acquired: after.acquired.count - before.acquired.count, consolidations: after.consolidations.count - before.consolidations.count,
-        rank: rankOf(after.total), rhythm: trainingRhythm({ ...base, sessions: all }),
+        session: saved, rhythm: trainingRhythm({ ...base, sessions: all }),
       })
       setForm({ ...form, notes: '', rounds: '', technique_ids: [] })
       setOpen(false)
@@ -84,7 +82,10 @@ export default function Journal() {
 
   return (
     <>
-      {summary && <SessionSummary data={summary} onClose={() => setSummary(null)} />}
+      {summary && <SessionSummary data={summary} onClose={() => setSummary(null)} onReport={() => {
+        setReportSession(summary.session)
+        setSummary(null)
+      }} />}
       <PageHeader title="Journal des entraînements" subtitle="Chaque séance, ce qui a été travaillé, ce qu'il faut retenir." action={<button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Nouvelle séance'}</button>} />
       {!open && <div className="mb-6"><WeeklyEngagement /></div>}
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
@@ -93,7 +94,20 @@ export default function Journal() {
         <Stat label="Heures de tapis" value={Math.round(stats.minutes / 60)} />
         <Stat label="Semaines d'affilée" value={stats.streakWeeks} />
       </div>
-      <ErrorText error={error} />
+      <ErrorText error={error || reports.error} />
+      {reportSession && !reports.loading && !reports.error && (
+        <div className="mb-6">
+          <SessionReportEditor key={reportSession.id} sessionId={reportSession.id} techniques={myTech}
+            savedReport={reports.rows.find((report) => report.session_id === reportSession.id)}
+            onCancel={() => setReportSession(null)} onSaved={(report) => {
+              reports.setRows((rows) => [...rows.filter((row) => row.session_id !== report.session_id), report])
+              const rhythm = trainingRhythm({ experiences: experiences.rows, techniques: myTech, me: member.user_id, today,
+                sessions: [...sessions.rows.filter((session) => session.id !== reportSession.id), reportSession] })
+              setSummary({ session: reportSession, report, rhythm })
+              setReportSession(null)
+            }} />
+        </div>
+      )}
       {open && (
         <Card className="mb-6">
           <CardTitle>Nouvelle séance</CardTitle>
@@ -113,7 +127,9 @@ export default function Journal() {
       {open && <div className="mb-6"><WeeklyEngagement /></div>}
       {sessions.loading ? <Loading /> : mine.length ? (
         <ul className="grid gap-3 xl:grid-cols-2">
-          {mine.map((s) => (
+          {mine.map((s) => {
+            const report = reports.rows.find((entry) => entry.session_id === s.id)
+            return (
             <li key={s.id} id={`seance-${s.id}`} className={`scroll-mt-24 rounded-2xl ${hash === `#seance-${s.id}` ? 'ring-2 ring-gold/70' : ''}`}>
               <Card className="h-full">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,6 +144,26 @@ export default function Journal() {
                 </div>
                 {s.technique_ids.length > 0 && <p className="mt-2 flex flex-wrap gap-1">{s.technique_ids.map((id) => <Badge key={id} tone="accent">{names.get(id) ?? 'technique supprimée'}</Badge>)}</p>}
                 {s.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-stone-700">{s.notes}</p>}
+                <div className="mt-3">
+                  {report && <p className="whitespace-pre-wrap text-sm">{report.body}</p>}
+                  {report && report.events.length > 0 && (
+                    <ul aria-label="Faits techniques confirmés" className="my-2 space-y-1 text-sm">
+                      {report.events.map((event) => (
+                        <li key={event.id}>
+                          <strong>{names.get(event.technique_id) ?? 'Technique indisponible'}</strong>
+                          {' · '}{REPORT_CONTEXTS[event.context]}{' · '}{REPORT_OUTCOMES[event.outcome]}
+                          {event.relative_grade && ` · grade adverse : ${REPORT_GRADES[event.relative_grade]}`}
+                          {event.attempts != null && ` · ${event.attempts} tentative(s)`}
+                          {event.successes != null && ` · ${event.successes} réussite(s)`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <button type="button" className="btn-secondary" disabled={reports.loading || Boolean(reports.error)}
+                    onClick={() => { setReportSession(s); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                    {report ? 'Modifier le compte rendu' : 'Ajouter un compte rendu'}
+                  </button>
+                </div>
                 <SessionRating rating={s.rating ?? null} comment={s.rating_comment ?? null} onSave={(p) => rateSession(s, p)} />
                 <SessionHours minutes={s.duration_min} onSave={async (m) => { await updateRow('sessions', s.id, { duration_min: m }); await sessions.reload() }} />
                 {experiences.rows.some((e) => e.session_id === s.id) && (
@@ -146,7 +182,8 @@ export default function Journal() {
                 )}
               </Card>
             </li>
-          ))}
+            )
+          })}
         </ul>
       ) : <Empty>Aucune séance consignée.</Empty>}
     </>

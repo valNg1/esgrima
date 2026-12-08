@@ -11,6 +11,7 @@ export const TABLES = {
   references: 'esg_reference_techniques',
   crossRefs: 'esg_cross_refs',
   sessions: 'esg_sessions',
+  sessionReports: 'esg_session_reports',
   lessons: 'esg_lessons',
   seasons: 'esg_seasons',
   events: 'esg_season_events',
@@ -181,4 +182,17 @@ export async function saveAssessment(techniqueId: string, values: Partial<Record
   if (!data) throw new Error('Évaluation introuvable après enregistrement')
   const row = data as Record<string, number | null>
   return { efficacy: row.efficacy ?? null, difficulty: row.difficulty ?? null, preference: row.preference ?? null }
+}
+
+export async function saveSessionReport(
+  sessionId: string,
+  body: string,
+  events: import('./sessionReport').ReportEvent[],
+  expectedRevision: number | null,
+): Promise<import('./sessionReport').SessionReport> {
+  const { data, error } = await supabase.rpc('esg_save_session_report', {
+    p_session_id: sessionId, p_body: body, p_events: events, p_expected_revision: expectedRevision,
+  })
+  fail(error)
+  return data as import('./sessionReport').SessionReport
 }
