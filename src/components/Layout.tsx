@@ -29,7 +29,7 @@ export default function Layout() {
       {/* Sprint 1 UX 2.0 : barre horizontale en haut (PC), barre fixe en bas (mobile) — mêmes cinq entrées. */}
       <header className="sticky top-0 z-30 border-b border-line bg-carbon/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1760px] items-center justify-between gap-6 px-4 py-3 sm:px-6 lg:px-8 lg:py-0 xl:px-10 2xl:px-14">
-          <NavLink to="/" aria-label="ESGRIMA — Accueil" className="lg:py-4"><Wordmark className="text-[1.7rem] lg:text-3xl" /></NavLink>
+          <NavLink to="/" aria-label="Esgrima — Accueil" className="lg:py-4"><Wordmark className="text-[1.7rem] lg:text-3xl" /></NavLink>
           <nav aria-label="Navigation principale" className="hidden flex-1 items-stretch justify-center gap-1 lg:flex">
             {SECTIONS.map((s) => {
               const Icon = ICONS[s.icon]

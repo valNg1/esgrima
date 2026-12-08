@@ -88,7 +88,7 @@ export default function IntensityPage() {
               )
             })}
           </ul>
-          <p className="mt-3 text-xs text-ash">Ces niveaux sont propres à ESGRIMA et ne correspondent pas aux ceintures officielles du JJB. Ils ne classent personne : plus n’est pas toujours mieux, la récupération fait partie de la progression.</p>
+          <p className="mt-3 text-xs text-ash">Ces niveaux sont propres à Esgrima et ne correspondent pas aux ceintures officielles du JJB. Ils ne classent personne : plus n’est pas toujours mieux, la récupération fait partie de la progression.</p>
         </section>
       </div>
 

@@ -4,8 +4,8 @@ type Ids = { plate: string; steel: string; fire: string; gild: string }
 import type { FighterStatus } from '../lib/fighterConfig'
 
 /*
- * Sprint 2 (DEC-UX2-07) : six emblèmes Fighting Club originaux, dessinés pour ESGRIMA (SVG locaux, aucune image tierce).
- * Ce sont des statuts ESGRIMA, pas des grades officiels de JJB : aucune ceinture n'est représentée.
+ * Sprint 2 (DEC-UX2-07) : six emblèmes Fighting Club originaux, dessinés pour Esgrima (SVG locaux, aucune image tierce).
+ * Ce sont des statuts Esgrima, pas des grades officiels de JJB : aucune ceinture n'est représentée.
  */
 type Motif = 'epees' | 'bouclier' | 'flamme' | 'crane' | 'bouclier-renforce' | 'couronne'
 

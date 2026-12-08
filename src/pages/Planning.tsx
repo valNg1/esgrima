@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-// Source officielle : page publiée et tenue à jour par le club. Aucun horaire n'est stocké dans ESGRIMA.
+// Source officielle : page publiée et tenue à jour par le club. Aucun horaire n'est stocké dans Esgrima.
 export const CLUB_PLANNING_URL = 'https://infinitycombat.fr/planning/'
 
 export default function Planning() {

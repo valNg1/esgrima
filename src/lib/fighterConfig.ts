@@ -1,7 +1,7 @@
-// ESGRIMA — Référentiel de progression martiale (Sprint GARRA, 06/12/2026 ; statuts revus le 07/12/2026).
+// Esgrima — Référentiel de progression martiale (Sprint GARRA, 06/12/2026 ; statuts revus le 07/12/2026).
 import { RANKS } from './rank'
 // Fichier UNIQUE de configuration : statuts, barème XP, Garra, Conquistas.
-// Repères pédagogiques propres à ESGRIMA : ce ne sont PAS des équivalences officielles de grades.
+// Repères pédagogiques propres à Esgrima : ce ne sont PAS des équivalences officielles de grades.
 // Le professeur reste seul responsable de l'attribution des ceintures. Aucun classement entre membres.
 
 /** Barème validé (ARB-01, arbitrage DT du 07/12/2026). Création d'une technique et ajout d'une vidéo : 0 point. */

@@ -1,6 +1,6 @@
 // Lot A — Revue PO du 07/12/2026, paliers et barème validés par l'arbitrage ARB-01 : le statut dépend UNIQUEMENT du capital de points.
 // Six statuts, quatre barrettes par intervalle (cinq étapes égales), équivalences indicatives.
-// Les statuts ESGRIMA ne sont pas des grades officiels de JJB ; les heures JJB sont des références de conception.
+// Les statuts Esgrima ne sont pas des grades officiels de JJB ; les heures JJB sont des références de conception.
 
 export interface Rank {
   id: string
@@ -14,7 +14,7 @@ export interface Rank {
   mixed: string
   /** Équivalent JJB indicatif (non officiel). */
   belt: string
-  /** Heures JJB de référence (conception ESGRIMA, pas une norme fédérale). */
+  /** Heures JJB de référence (conception Esgrima, pas une norme fédérale). */
   refHours: number
   tagline: string
 }

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ESGRIMA — Fight Club (Sprint 1.3). Les jetons historiques sont réaffectés à la palette carbone/or :
+/* Esgrima — Fight Club (Sprint 1.3). Les jetons historiques sont réaffectés à la palette carbone/or :
    toutes les pages, y compris secondaires et Admin, héritent de l'identité. */
 @theme {
   --color-ink: #F2ECE2;

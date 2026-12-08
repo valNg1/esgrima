@@ -108,7 +108,7 @@ describe('AC-08 — pas de défilement horizontal involontaire sur mobile', () =
 })
 
 describe('Dimensions distinctes : statut, activité, couverture technique', () => {
-  it('les noms des statuts Rookie → Mastermind ne servent qu’au statut ESGRIMA', () => {
+  it('les noms des statuts Rookie → Mastermind ne servent qu’au statut Esgrima', () => {
     const statuses = new Set(FIGHTER_STATUSES.map((s) => s.name))
     for (const l of [...INTENSITY_LEVELS, ...TECHNIQUE_LEVELS]) expect(statuses.has(l.name)).toBe(false)
   })

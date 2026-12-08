@@ -43,7 +43,7 @@ describe('Comprendre ma progression — mise à jour UX 2.0', () => {
   it('quatre mesures à ne pas confondre, avec les niveaux en vigueur', async () => {
     renderPage()
     const box = await screen.findByRole('region', { name: 'Quatre mesures à ne pas confondre' })
-    for (const t of [/grade/i, /statut ESGRIMA/i, /Contender → Champion/, /niveau d’activité/i, /Découverte → Très intensif/, /couverture technique/i, /Premiers pas → Arsenal étendu/]) expect(box).toHaveTextContent(t)
+    for (const t of [/grade/i, /statut Esgrima/i, /Contender → Champion/, /niveau d’activité/i, /Découverte → Très intensif/, /couverture technique/i, /Premiers pas → Arsenal étendu/]) expect(box).toHaveTextContent(t)
     expect(within(box).getByRole('link', { name: /mon activité sportive/i })).toHaveAttribute('href', '/intensite')
     expect(within(box).getByRole('link', { name: /mon arsenal technique/i })).toHaveAttribute('href', '/bagage')
   })

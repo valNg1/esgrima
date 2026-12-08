@@ -39,7 +39,7 @@ function CapsuleTile({ tile }: { tile: Tile }) {
     <li>
       <Link to={`/capsule/${t.id}`} className="group block overflow-hidden rounded-2xl border border-line bg-panel transition hover:border-gold/60">
         <div className="relative aspect-video">
-          <Visual emblem="柔" className="absolute inset-0"><span className="flex h-full items-center justify-center font-fight text-xl text-gold/40">{t.category ?? 'ESGRIMA'}</span></Visual>
+          <Visual emblem="柔" className="absolute inset-0"><span className="flex h-full items-center justify-center font-fight text-xl text-gold/40">{t.category ?? 'Esgrima'}</span></Visual>
           {thumb && !broken && <img src={thumb} alt="" loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />}
           <span className="absolute left-2 top-2 rounded-full bg-carbon/85 px-2 py-0.5 text-[11px] font-semibold text-gold-light">S{isoWeek(weekKey(learned))}</span>
         </div>

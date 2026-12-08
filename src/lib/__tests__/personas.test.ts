@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { INTENSITY_LEVELS, TECHNIQUE_LEVELS, levelFor, PERSONA_CONFIG } from '../personas'
 
-describe('Personas ESGRIMA — seuils configurables', () => {
+describe('Personas Esgrima — seuils configurables', () => {
   it('5 niveaux d’intensité aux seuils PO (h/semaine)', () => {
     expect(INTENSITY_LEVELS.map((l) => [l.name, l.min])).toEqual([['Découverte', 0], ['Régulier', 2], ['Assidu', 4], ['Intensif', 6], ['Très intensif', 8]])
   })

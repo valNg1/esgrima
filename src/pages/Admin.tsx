@@ -71,10 +71,10 @@ export default function Admin() {
 
   return (
     <>
-      <PageHeader title="Administration" subtitle="Habilitations ESGRIMA et initialisation de la bibliothèque. Admin et Dirigeant disposent des mêmes droits." />
+      <PageHeader title="Administration" subtitle="Habilitations Esgrima et initialisation de la bibliothèque. Admin et Dirigeant disposent des mêmes droits." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardTitle>Membres ESGRIMA</CardTitle>
+          <CardTitle>Membres Esgrima</CardTitle>
           <ul className="mb-4 divide-y divide-stone-100 text-sm">
             {members.map((m) => (
               <li key={m.user_id} className="flex items-center justify-between py-2">
@@ -91,7 +91,7 @@ export default function Admin() {
           </form>
           <ErrorText error={error} />
           {ok && <p role="status" className="mt-2 text-sm text-emerald-800">{ok}</p>}
-          <p className="mt-3 text-xs text-stone-500">Aucun mot de passe n'est créé ni réinitialisé depuis ESGRIMA : les comptes sont mutualisés avec le socle Everboarding.</p>
+          <p className="mt-3 text-xs text-stone-500">Aucun mot de passe n'est créé ni réinitialisé depuis Esgrima : les comptes sont mutualisés avec le socle Everboarding.</p>
         </Card>
         <Card>
           <CardTitle>Initialiser la bibliothèque depuis les notes</CardTitle>

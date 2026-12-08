@@ -1,3 +1,7 @@
+import DeclaredGrade from '../components/DeclaredGrade'
+import { useRows } from '../hooks/useRows'
+import type { TechniqueAssessment, TrainingSession } from '../types'
+import type { SessionReport } from '../lib/sessionReport'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { visualUrl } from '../lib/visuals'
@@ -31,9 +35,16 @@ function Stat({ id, value, label }: { id: string; value: string; label: string }
  * L'engagement hebdomadaire et les objectifs sont dans Entraînement (DEC-UX2-08). */
 export default function Dashboard() {
   const p = useProgression()
+  const assessments = useRows<TechniqueAssessment>('assessments')
+  const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
+  const reports = useRows<SessionReport>('sessionReports', 'updated_at', false)
   if (!p.member) return null
   const { xp, status, conquistas, rank } = p
   const name = p.member.display_name || 'Combattant'
+  const favoriteIds = new Set(assessments.rows.filter((row) => (row.preference ?? 0) >= 4).map((row) => row.technique_id))
+  const favorites = (p.library ?? []).filter((item) => favoriteIds.has(item.id))
+  const lastSession = sessions.rows.find((session) => reports.rows.some((report) => report.session_id === session.id))
+  const lastReport = reports.rows.find((report) => report.session_id === lastSession?.id)
   const hours = xp.training.minutes / 60
   const techniques = xp.capsules.count
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
@@ -61,6 +72,7 @@ export default function Dashboard() {
               <Stat id="stat-techniques" value={nf(techniques)} label="Techniques" />
               <Stat id="stat-xp" value={nf(xp.total)} label="Points d’expérience" />
             </div>
+            <DeclaredGrade />
             <Link to="/progression" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>
         </div>
@@ -72,6 +84,14 @@ export default function Dashboard() {
           <span aria-hidden="true" className="text-2xl">+</span>Enregistrer un entraînement
         </Link>
       </section>
+
+      {lastSession && lastReport && (
+        <section className="carbon rounded-2xl border border-line p-4">
+          <h2 className="font-display text-xl text-bone">Dernier compte rendu</h2>
+          <p className="mt-1 line-clamp-2 text-sm text-ash">{lastReport.dashboard?.title || lastReport.body || 'Faits techniques confirmés'}</p>
+          <Link to={`/journal#seance-${lastSession.id}`} className="mt-2 inline-flex text-sm font-semibold text-gold-light">Voir le compte rendu</Link>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
         {/* 3. MA PROGRESSION */}
@@ -104,8 +124,12 @@ export default function Dashboard() {
         <section data-home="jeu" aria-labelledby="jeu-title" className="carbon flex min-w-0 flex-col rounded-3xl border border-line p-4 sm:p-6">
           <h2 id="jeu-title" className="font-fight text-4xl text-bone sm:text-5xl">Mon jeu</h2>
           <div className="mt-4 flex flex-1 flex-col justify-center rounded-2xl border border-dashed border-line p-5 text-center">
-            <p className="font-display text-xl text-bone">Tes techniques favorites apparaîtront ici</p>
-            <p className="mt-1 text-sm text-ash">Le choix des favorites n’est pas encore disponible. Une note donnée après une séance mesure un ressenti, pas une préférence : elle n’est pas utilisée ici.</p>
+            <p className="font-display text-xl text-bone">Techniques favorites · {favorites.length}</p>
+            {assessments.error ? <p className="text-sm text-ash">Notes indisponibles.</p> : favorites.length ? (
+              <ul className="mt-3 grid gap-2 text-left sm:grid-cols-2">{favorites.map((technique) => (
+                <li key={technique.id}><Link to={`/capsule/${technique.id}`} className="block rounded-xl border border-line p-2 text-sm text-gold-light">{technique.name}</Link></li>
+              ))}</ul>
+            ) : <p className="mt-1 text-sm text-ash">Note une technique au moins 4/5 en préférence pour la retrouver ici.</p>}
             <Link to="/bagage" className="mx-auto mt-4 inline-flex items-center gap-1 rounded-full border border-gold/50 px-4 py-2 text-sm font-semibold text-gold-light hover:bg-gold/10">Voir mon arsenal<Chevron className="h-4 w-4" /></Link>
           </div>
         </section>
@@ -131,7 +155,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <p className="pb-2 text-center text-xs tracking-[0.2em] text-ash">ESGRIMA — <span className="text-gold">Chaque entraînement compte.</span></p>
+      <p className="pb-2 text-center text-xs tracking-[0.2em] text-ash">Esgrima — <span className="text-gold">Chaque entraînement compte.</span></p>
     </div>
   )
 }

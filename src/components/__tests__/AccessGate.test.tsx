@@ -29,7 +29,7 @@ describe('AccessGate', () => {
     renderGate({})
     expect(screen.getByText('page login')).toBeInTheDocument()
   })
-  it('refuse un compte Everboarding non habilité à ESGRIMA', () => {
+  it('refuse un compte Everboarding non habilité à Esgrima', () => {
     renderGate({ userId: 'u', email: 'a@b.c' })
     expect(screen.getByText(/pas encore habilité/i)).toBeInTheDocument()
     expect(screen.queryByText('contenu protégé')).toBeNull()

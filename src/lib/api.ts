@@ -25,6 +25,7 @@ export const TABLES = {
   giftEvents: 'esg_gift_events',
   giftMarks: 'esg_gift_marks',
   assessments: 'esg_technique_assessments',
+  practitionerProfiles: 'esg_practitioner_profiles',
 } as const
 
 const BUCKET = 'esgrima'
@@ -195,4 +196,9 @@ export async function saveSessionReport(
   })
   fail(error)
   return data as import('./sessionReport').SessionReport
+}
+
+export async function saveDeclaredGrade(belt: import('./belts').Belt | null): Promise<void> {
+  const { error } = await supabase.from(TABLES.practitionerProfiles).upsert({ belt })
+  fail(error)
 }

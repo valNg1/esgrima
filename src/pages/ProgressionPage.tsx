@@ -34,9 +34,9 @@ export default function ProgressionPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <header className="carbon rounded-3xl border border-gold/30 p-5 sm:p-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">ESGRIMA — Chaque entraînement compte</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Esgrima — Chaque entraînement compte</p>
         <h1 className="font-fight mt-1 text-4xl text-bone sm:text-6xl">Comprendre ma progression</h1>
-        <p className="mt-2 max-w-3xl text-sm text-ash">Ton parcours martial se construit séance après séance. Voici, simplement, comment ESGRIMA le mesure — et ce qu’il ne prétend pas mesurer.</p>
+        <p className="mt-2 max-w-3xl text-sm text-ash">Ton parcours martial se construit séance après séance. Voici, simplement, comment Esgrima le mesure — et ce qu’il ne prétend pas mesurer.</p>
       </header>
 
       {/* ESG-0039 : situation personnelle en tête de page, calculée par le moteur existant. */}
@@ -66,13 +66,13 @@ export default function ProgressionPage() {
         <Link to="/bibliotheque" className="mt-3 inline-block rounded-full border border-gold/60 px-4 py-2 text-sm font-semibold text-gold-light hover:bg-gold/10">Noter une pratique →</Link>
       </section>
 
-      <Block kicker="Philosophie" title="La philosophie ESGRIMA">
-        <p>Chaque entraînement compte. ESGRIMA valorise la <strong className="text-bone">régularité</strong> (les heures sur le tatami) et la <strong className="text-bone">curiosité technique</strong> (les techniques que tu pratiques et que tu consolides). Rien n’est retiré en cas de pause : repos, vacances ou blessure font partie d’un parcours.</p>
+      <Block kicker="Philosophie" title="La philosophie Esgrima">
+        <p>Chaque entraînement compte. Esgrima valorise la <strong className="text-bone">régularité</strong> (les heures sur le tatami) et la <strong className="text-bone">curiosité technique</strong> (les techniques que tu pratiques et que tu consolides). Rien n’est retiré en cas de pause : repos, vacances ou blessure font partie d’un parcours.</p>
         <p>Il n’y a <strong className="text-bone">aucun classement entre membres</strong>. Tu progresses par rapport à toi-même.</p>
       </Block>
 
       <section className="card p-4 sm:p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon statut ESGRIMA</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon statut Esgrima</p>
         <h2 className="font-display text-2xl text-bone">Les six statuts, de Contender à Champion</h2>
         <ol aria-label="Parcours martial" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {RANKS.map((s, i) => (
@@ -92,14 +92,14 @@ export default function ProgressionPage() {
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-xs text-ash">Les repères de ceinture et les heures JJB sont des références de conception propres à ESGRIMA, pas des normes fédérales. Les parcours mixtes sont des illustrations, pas des conditions. ESGRIMA ne délivre aucun grade officiel ; le professeur reste seul responsable de l’attribution des ceintures.</p>
+        <p className="mt-3 text-xs text-ash">Les repères de ceinture et les heures JJB sont des références de conception propres à Esgrima, pas des normes fédérales. Les parcours mixtes sont des illustrations, pas des conditions. Esgrima ne délivre aucun grade officiel ; le professeur reste seul responsable de l’attribution des ceintures.</p>
       </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Block kicker="Points d’expérience" title="Comment gagner des points d’expérience">
           <ul className="space-y-1.5">
             <li><strong className="text-gold-light">+{XP_RULES.perHour} points</strong> par heure d’entraînement personnel renseignée dans ton Journal (1 h 30 = 15 points).</li>
-            <li><strong className="text-gold-light">+{XP_RULES.perAcquired} points</strong> par technique acquise, une seule fois : fiche dans ESGRIMA, vidéo sur la fiche, expérience notée avec une efficacité d’au moins {XP_RULES.minEfficacy}/5.</li>
+            <li><strong className="text-gold-light">+{XP_RULES.perAcquired} points</strong> par technique acquise, une seule fois : fiche dans Esgrima, vidéo sur la fiche, expérience notée avec une efficacité d’au moins {XP_RULES.minEfficacy}/5.</li>
             <li><strong className="text-gold-light">+{XP_RULES.perConsolidation} points</strong> par consolidation réussie : une technique acquise, retravaillée à une autre date avec une efficacité d’au moins {XP_RULES.minEfficacy}/5.</li>
             <li><strong className="text-bone">0 point</strong> pour la création d’une technique ou l’ajout d’une vidéo.</li>
           </ul>
@@ -128,8 +128,8 @@ export default function ProgressionPage() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Repères</p>
         <h2 id="mesures-titre" className="font-display text-2xl text-bone">Quatre mesures à ne pas confondre</h2>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon grade</dt><dd className="mt-1 text-xs text-ash">Ta ceinture réelle, attribuée par ton professeur. ESGRIMA ne la calcule pas et n’en délivre aucune.</dd></div>
-          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon statut ESGRIMA</dt><dd className="mt-1 text-xs text-ash">{range(FIGHTER_STATUSES)} : ton parcours cumulé, calculé à partir de ton capital de points.</dd></div>
+          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon grade</dt><dd className="mt-1 text-xs text-ash">Ta ceinture réelle, attribuée par ton professeur. Esgrima ne la calcule pas et n’en délivre aucune.</dd></div>
+          <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon statut Esgrima</dt><dd className="mt-1 text-xs text-ash">{range(FIGHTER_STATUSES)} : ton parcours cumulé, calculé à partir de ton capital de points.</dd></div>
           <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Mon niveau d’activité</dt><dd className="mt-1 text-xs text-ash">{range(INTENSITY_LEVELS)} : ton rythme actuel, en heures par semaine (moyenne récente). <Link to="/intensite" className="font-semibold text-gold-light">Mon activité sportive →</Link></dd></div>
           <div className="rounded-2xl border border-line bg-carbon/60 p-3"><dt className="font-display text-lg text-bone">Ma couverture technique</dt><dd className="mt-1 text-xs text-ash">{range(TECHNIQUE_LEVELS)} : le nombre de techniques explorées et évaluées. <Link to="/bagage" className="font-semibold text-gold-light">Mon arsenal technique →</Link></dd></div>
         </dl>
@@ -162,10 +162,10 @@ export default function ProgressionPage() {
       </section>
 
       <Block kicker="Mes objectifs" title="Les recommandations de progression">
-        <p>ESGRIMA lit tes données réelles et te propose au maximum trois objectifs : ceux qui te rapprochent le plus vite d’un cap — compléter ton engagement de la semaine, débloquer un accomplissement, enrichir ton jeu technique ou atteindre ton prochain statut. Chaque objectif annonce son bénéfice exact ; aucune promesse n’est faite sans calcul.</p>
+        <p>Esgrima lit tes données réelles et te propose au maximum trois objectifs : ceux qui te rapprochent le plus vite d’un cap — compléter ton engagement de la semaine, débloquer un accomplissement, enrichir ton jeu technique ou atteindre ton prochain statut. Chaque objectif annonce son bénéfice exact ; aucune promesse n’est faite sans calcul.</p>
       </Block>
 
-      <p className="text-center text-xs text-ash">ESGRIMA accompagne ta progression martiale mais ne délivre aucun grade officiel.</p>
+      <p className="text-center text-xs text-ash">Esgrima accompagne ta progression martiale mais ne délivre aucun grade officiel.</p>
     </div>
   )
 }

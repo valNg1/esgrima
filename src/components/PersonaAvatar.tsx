@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { INTENSITY_LEVELS, TECHNIQUE_LEVELS, type PersonaLevel, type PersonaTone } from '../lib/personas'
 
-/* Avatars ESGRIMA : médaillons originaux dessinés en SVG (aucune ressource externe, aucun droit tiers).
+/* Avatars Esgrima : médaillons originaux dessinés en SVG (aucune ressource externe, aucun droit tiers).
    Univers Fight Club : carbone, or patiné, touche vert/jaune brésilienne. Le cadre s'enrichit avec le rang. */
 
 const TONES: Record<PersonaTone, string> = {

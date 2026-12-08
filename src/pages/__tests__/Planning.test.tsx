@@ -17,7 +17,7 @@ describe('Planning du club — source officielle Infinity Combat', () => {
     expect(link).toHaveAttribute('href', CLUB_PLANNING_URL)
     expect(link).toHaveAttribute('target', '_blank')
   })
-  it('aucune réservation ni horaire saisi dans ESGRIMA', () => {
+  it('aucune réservation ni horaire saisi dans Esgrima', () => {
     render(<MemoryRouter><Planning /></MemoryRouter>)
     expect(screen.queryByRole('button', { name: /réserv/i })).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()

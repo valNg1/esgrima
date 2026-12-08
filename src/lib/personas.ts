@@ -1,8 +1,8 @@
-// ESGRIMA — Personas (Sprint UX, 06/12/2026).
-// Niveaux propres à ESGRIMA : ils ne correspondent PAS aux ceintures officielles du JJB,
+// Esgrima — Personas (Sprint UX, 06/12/2026).
+// Niveaux propres à Esgrima : ils ne correspondent PAS aux ceintures officielles du JJB,
 // ne certifient aucune maîtrise et ne servent jamais à classer les élèves entre eux.
 // Seuils ajustables par le PO : modifier uniquement les valeurs `min` ci-dessous.
-// Sprint 1 UX 2.0 : libellés français distincts des statuts ESGRIMA (Rookie → Mastermind),
+// Sprint 1 UX 2.0 : libellés français distincts des statuts Esgrima (Rookie → Mastermind),
 // pour ne pas confondre activité sportive, couverture technique et statut. Identifiants inchangés. Noms à valider PO.
 
 export type PersonaTone = 'ember' | 'bronze' | 'gold' | 'crimson' | 'laurel' | 'jade' | 'steel' | 'sapphire' | 'onyx' | 'royal'

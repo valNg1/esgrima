@@ -1,3 +1,4 @@
+import OppositionStats from '../components/OppositionStats'
 import { useStaffIds } from '../hooks/useStaffIds'
 import { libraryTechniques, sharedResourcesFor } from '../lib/sharing'
 import TeacherResources from '../components/TeacherResources'
@@ -212,6 +213,7 @@ export default function Capsule() {
             {myExp.length > 0 && <button type="button" className="w-full text-center text-sm text-brand-green underline" onClick={() => setTab('Progression')}>Voir mes {myExp.length} expérience{myExp.length > 1 ? 's' : ''} →</button>}
           </div>
         )}
+        {tab === 'Progression' && <OppositionStats techniqueId={t.id} />}
         {tab === 'Progression' && <CapsuleProgress experiences={myExp} />}
       </section>
 

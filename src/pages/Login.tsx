@@ -42,7 +42,7 @@ export default function Login() {
         <form onSubmit={submit} className="w-full max-w-sm space-y-4">
           <p className="lg:hidden"><Wordmark className="text-5xl" /><span className="mt-1 block text-xs uppercase tracking-[0.35em] text-ash">Jiu-Jitsu brésilien</span></p>
           <h1 className="font-display text-3xl text-bone">Connexion</h1>
-          <p className="text-sm text-stone-500 lg:hidden">ESGRIMA — Apprendre, pratiquer, transmettre.</p>
+          <p className="text-sm text-stone-500 lg:hidden">Esgrima — Apprendre, pratiquer, transmettre.</p>
           <label className="block text-sm">Email
             <input className="input mt-1" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>

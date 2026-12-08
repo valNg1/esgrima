@@ -11,8 +11,8 @@ export default function AccessGate({ children, staffOnly = false }: { children: 
   if (!member) {
     return (
       <div className="mx-auto max-w-md p-8 text-center">
-        <h1 className="font-display text-2xl">Accès ESGRIMA</h1>
-        <p className="mt-3 text-stone-600">Le compte {email} n'est pas encore habilité à ESGRIMA. Contacte l'administrateur.</p>
+        <h1 className="font-display text-2xl">Accès Esgrima</h1>
+        <p className="mt-3 text-stone-600">Le compte {email} n'est pas encore habilité à Esgrima. Contacte l'administrateur.</p>
         <button className="btn-secondary mt-6" onClick={() => void supabase.auth.signOut()}>Se déconnecter</button>
       </div>
     )

@@ -1,4 +1,4 @@
-// ESG-0038 — Import bulk des capsules depuis le fichier Excel ESGRIMA.
+// ESG-0038 — Import bulk des capsules depuis le fichier Excel Esgrima.
 // Deux modes distincts : mise à jour des capsules existantes (par identifiant unique,
 // seule la date d'apprentissage est écrite) et création de nouvelles capsules.
 // Fonctions pures : la prévisualisation ne lit ni n'écrit rien en base.
@@ -118,7 +118,7 @@ export function planCapsuleImport(rows: CapsuleRow[], existing: Technique[], mod
         original_note: row.note,
         tags: [BULK_IMPORT_TAG],
         uncertain: unknownFamily,
-        uncertainty_note: unknownFamily ? `Famille « ${row.family} » hors référentiel ESGRIMA — à valider par le PO.` : null,
+        uncertainty_note: unknownFamily ? `Famille « ${row.family} » hors référentiel Esgrima — à valider par le PO.` : null,
         mastery: null,
       },
     })
