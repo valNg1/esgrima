@@ -2,6 +2,7 @@ import DeclaredGrade from '../components/DeclaredGrade'
 import { useRows } from '../hooks/useRows'
 import type { TechniqueAssessment, TrainingSession } from '../types'
 import type { SessionReport } from '../lib/sessionReport'
+import { oppositionStats } from '../lib/opposition'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { visualUrl } from '../lib/visuals'
@@ -45,6 +46,13 @@ export default function Dashboard() {
   const favorites = (p.library ?? []).filter((item) => favoriteIds.has(item.id))
   const lastSession = sessions.rows.find((session) => reports.rows.some((report) => report.session_id === session.id))
   const lastReport = reports.rows.find((report) => report.session_id === lastSession?.id)
+  const confirmedFacts = reports.rows.flatMap((report) => report.events)
+  const higher = oppositionStats(confirmedFacts).higher
+  const techniqueNames = new Map((p.library ?? []).map((technique) => [technique.id, technique.name]))
+  const reportedNames = Array.from(new Set((lastReport?.events ?? []).flatMap((event) => {
+    const name = techniqueNames.get(event.technique_id)
+    return name ? [name] : []
+  }))).slice(0, 3)
   const hours = xp.training.minutes / 60
   const techniques = xp.capsules.count
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
@@ -73,6 +81,14 @@ export default function Dashboard() {
               <Stat id="stat-xp" value={nf(xp.total)} label="Points d’expérience" />
             </div>
             <DeclaredGrade />
+            <details className="mt-3 text-sm text-ash">
+              <summary className="cursor-pointer">Mon style de combat</summary>
+              {favorites.length || reportedNames.length ? <ul className="mt-1 space-y-1">
+                {favorites.length > 0 && <li><strong>Préférences notées :</strong> {favorites.slice(0, 3).map((technique) => technique.name).join(', ')}</li>}
+                {reportedNames.length > 0 && <li><strong>Faits du dernier compte rendu :</strong> {reportedNames.join(', ')}</li>}
+              </ul> : <p className="mt-1">Données insuffisantes. Les favoris et les faits confirmés du dernier compte rendu alimentent cette synthèse.</p>}
+            </details>
+            {higher.counted > 0 && <p className="mt-2 text-sm text-gold-light">Contre plus gradés : {higher.successes}/{higher.attempts} réussites · {Math.round(higher.successes / higher.attempts * 100)} %</p>}
             <Link to="/progression" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>
         </div>
