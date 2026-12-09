@@ -13,6 +13,7 @@ import Library from './pages/Library'
 import Reference from './pages/Reference'
 import CrossReferences from './pages/CrossReferences'
 import Journal from './pages/Journal'
+import VoiceNotePage from './pages/VoiceNotePage'
 import Lessons from './pages/Lessons'
 import SeasonPage from './pages/SeasonPage'
 import Chains from './pages/Chains'
@@ -48,6 +49,7 @@ export default function App() {
             <Route path="referentiel" element={<Reference />} />
             <Route path="correspondances" element={<CrossReferences />} />
             <Route path="journal" element={<Journal />} />
+            <Route path="note-audio" element={<VoiceNotePage />} />
             <Route path="cours" element={<Lessons />} />
             <Route path="saison" element={<SeasonPage />} />
             <Route path="enchainements" element={<Chains />} />

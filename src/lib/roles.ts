@@ -21,8 +21,8 @@ export const SECTIONS: Section[] = [
     links: [{ to: '/bibliotheque', label: 'Bibliothèque' }, { to: '/bagage', label: 'Mon arsenal technique' }, { to: '/enchainements', label: 'Enchaînements' }, { to: '/ressources', label: 'Mes ressources' }] },
   { label: 'Progression', icon: 'trend', to: '/progression', match: ['/progression', '/conquistas', '/chief-of-staff', '/referentiel', '/correspondances'],
     links: [{ to: '/progression', label: 'Ma progression' }, { to: '/conquistas', label: 'Mes accomplissements' }, { to: '/chief-of-staff', label: 'Mes objectifs' }, { to: '/referentiel', label: 'Référentiel' }, { to: '/correspondances', label: 'Correspondances' }] },
-  { label: 'Entraînement', icon: 'calendar', to: '/journal', match: ['/journal', '/intensite', '/planning', '/saison'],
-    links: [{ to: '/journal', label: 'Mes séances' }, { to: '/intensite', label: 'Mon activité sportive' }, { to: '/planning', label: 'Planning du club' }, { to: '/saison', label: 'Ma saison' }] },
+  { label: 'Entraînement', icon: 'calendar', to: '/journal', match: ['/journal', '/note-audio', '/intensite', '/planning', '/saison'],
+    links: [{ to: '/journal', label: 'Mes séances' }, { to: '/note-audio', label: 'Note audio' }, { to: '/intensite', label: 'Mon activité sportive' }, { to: '/planning', label: 'Planning du club' }, { to: '/saison', label: 'Ma saison' }] },
   { label: 'Inspiration', icon: 'play', to: '/inspiration', match: ['/inspiration', '/culture', '/presentes'],
     links: [{ to: '/inspiration', label: 'Combattants' }, { to: '/culture', label: 'Culture JJB' }, { to: '/presentes', label: 'Mes cadeaux' }] },
 ]
