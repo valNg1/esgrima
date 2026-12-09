@@ -1,3 +1,4 @@
+import { referenceCoverage } from '../lib/referenceCoverage'
 import { useState, type FormEvent } from 'react'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
@@ -20,6 +21,7 @@ export default function Reference() {
   const [d, setD] = useState<Draft>(EMPTY)
   const [error, setError] = useState<string | null>(null)
 
+  const coverage = referenceCoverage(refs.rows, cross.rows.filter((link) => link.owner_id === member?.user_id))
   const nq = normalizeText(q)
   const list = refs.rows.filter((r) => !nq || normalizeText([r.name, ...r.aliases, r.category ?? ''].join(' ')).includes(nq))
 
@@ -48,6 +50,24 @@ export default function Reference() {
     <>
       <PageHeader title="Référentiel technique" subtitle="Nomenclature externe partagée : noms, alias, sources. Sert de point d'ancrage aux correspondances." action={staff ? <button className="btn-primary" onClick={() => open('new')}>Ajouter une entrée</button> : undefined} />
       <ErrorText error={error} />
+      {refs.rows.length > 0 && !cross.loading && !cross.error && (
+        <Card className="mb-6">
+          <CardTitle>Couverture de mon arsenal</CardTitle>
+          <p className="mb-3 text-sm">Entrées reliées à une technique de ton arsenal par une correspondance enregistrée.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {([['Par famille', coverage.families], ['Par position', coverage.positions]] as const).map(([label, groups]) => (
+              <section key={label}>
+                <h3 className="font-semibold">{label}</h3>
+                <dl className="mt-2 space-y-1">
+                  {groups.map((group) => <div key={group.name} className="flex items-center justify-between gap-2 text-sm">
+                    <dt>{group.name}</dt><dd className="tabular-nums">{group.matched} / {group.total}</dd>
+                  </div>)}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </Card>
+      )}
       {editing && staff && (
         <Card className="mb-6">
           <CardTitle>{editing === 'new' ? 'Nouvelle entrée' : `Modifier · ${editing.name}`}</CardTitle>

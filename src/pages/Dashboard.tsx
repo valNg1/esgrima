@@ -1,3 +1,4 @@
+import ProfileStrengths from '../components/ProfileStrengths'
 import DeclaredGrade from '../components/DeclaredGrade'
 import { useRows } from '../hooks/useRows'
 import type { TechniqueAssessment, TrainingSession } from '../types'
@@ -81,6 +82,7 @@ export default function Dashboard() {
               <Stat id="stat-xp" value={nf(xp.total)} label="Points d’expérience" />
             </div>
             <DeclaredGrade />
+            <ProfileStrengths />
             <details className="mt-3 text-sm text-ash">
               <summary className="cursor-pointer">Mon style de combat</summary>
               {favorites.length || reportedNames.length ? <ul className="mt-1 space-y-1">

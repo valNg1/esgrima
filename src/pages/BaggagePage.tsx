@@ -90,6 +90,7 @@ export default function BaggagePage() {
           <h1 className="font-fight mt-1 break-words text-[2.5rem] text-bone sm:text-5xl">{b.level.name}</h1>
           <p className="mt-1 max-w-2xl text-sm text-ash">{b.level.description}</p>
           <p className="mt-2 text-sm text-bone">{b.count} technique{b.count > 1 ? 's' : ''} explorée{b.count > 1 ? 's' : ''}{b.progress.next ? ` · encore ${b.progress.remaining} pour ${b.progress.next.name}` : ''}</p>
+          <Link to="/referentiel" className="mt-2 inline-flex text-sm font-semibold text-gold-light">Voir la couverture du référentiel</Link>
         </div>
         <ol aria-label="Niveaux de couverture technique" className="flex gap-1.5 self-center">
           {TECHNIQUE_LEVELS.map((l) => (

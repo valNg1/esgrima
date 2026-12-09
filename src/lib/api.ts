@@ -202,3 +202,8 @@ export async function saveDeclaredGrade(belt: import('./belts').Belt | null): Pr
   const { error } = await supabase.from(TABLES.practitionerProfiles).upsert({ belt })
   fail(error)
 }
+
+export async function saveProfileStrengths(strengths: string[]): Promise<void> {
+  const { error } = await supabase.from(TABLES.practitionerProfiles).upsert({ strengths })
+  fail(error)
+}
