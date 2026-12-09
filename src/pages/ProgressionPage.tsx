@@ -1,3 +1,6 @@
+import type { TechniqueAssessment } from '../types'
+import { techniquesToStrengthen } from '../lib/reinforcement'
+import ReinforcementList from '../components/ReinforcementList'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { useRows } from '../hooks/useRows'
@@ -12,8 +15,13 @@ const hours = (value: number) => value.toLocaleString('fr-FR', { maximumFraction
 export default function ProgressionPage() {
   const personal = useProgression()
   const reports = useRows<SessionReport>('sessionReports')
+  const assessments = useRows<TechniqueAssessment>('assessments')
   if (!personal.member) return null
-  const { stripes } = expertProgress(reports.rows)
+  const { stripes, signatureIds, consolidatedIds } = expertProgress(reports.rows)
+  const names = new Map((personal.library ?? []).map(technique => [technique.id, technique.name]))
+  const showTechniques = (ids: string[]) => ids.map(id => (
+    <li key={id}><Link className="text-gold-light" to={`/capsule/${id}`}>{names.get(id) ?? 'Technique archivée'}</Link></li>
+  ))
   const minutes = personal.xp.training.minutes
   const { current, next, remainingHours, remainingStripes } = fighterStatus(minutes, stripes)
 
@@ -32,6 +40,15 @@ export default function ProgressionPage() {
         </>}
       </section>
       <ExpertProgress techniques={personal.library ?? []} />
+      {!reports.loading && !reports.error && <section className="card p-4 sm:p-6">
+        <h2 className="font-display text-2xl">Progression technique</h2>
+        <h3 className="mt-3 font-semibold">Techniques consolidées</h3>
+        <p className="text-sm text-ash">Réussites qualifiantes sur au moins trois séances distinctes.</p>
+        {consolidatedIds.length ? <ul>{showTechniques(consolidatedIds)}</ul> : <p className="text-sm text-ash">Aucune consolidation confirmée.</p>}
+        <h3 className="mt-3 font-semibold">{signatureIds.length > 1 ? 'Techniques signatures ex æquo' : 'Technique signature'}</h3>
+        {signatureIds.length ? <ul>{showTechniques(signatureIds)}</ul> : <p className="text-sm text-ash">Aucun badge Expert à départager.</p>}
+        {!assessments.loading && !assessments.error && <ReinforcementList items={techniquesToStrengthen(reports.rows, assessments.rows, personal.library ?? [])} />}
+      </section>}
       <section className="card p-4 sm:p-6" aria-labelledby="paliers">
         <h2 id="paliers" className="font-display text-2xl text-bone">Seuils de statut</h2>
         <p className="mt-1 text-sm text-ash">Les deux conditions doivent être atteintes. Le grade JJB déclaré reste distinct de ce statut interne.</p>

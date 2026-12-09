@@ -11,7 +11,9 @@ import Visual from '../components/Visual'
 import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
-import { expertProgress } from '../lib/expertBadges'
+import { techniquesToStrengthen } from '../lib/reinforcement'
+import ReinforcementList from '../components/ReinforcementList'
+import { BADGES_PER_STRIPE, nextExpertGoals, expertProgress } from '../lib/expertBadges'
 import { FIGHTER_STATUSES } from '../lib/fighterConfig'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
@@ -35,7 +37,9 @@ export default function Dashboard() {
   if (!p.member) return null
   const { xp, conquistas } = p
   const videos = videosFeed.rows
-  const { stripes } = expertProgress(reports.rows)
+  const expert = expertProgress(reports.rows)
+  const { stripes } = expert
+  const goals = nextExpertGoals(expert.successes, p.library ?? [])
   const status = fighterStatus(xp.training.minutes, stripes)
   const emblem = FIGHTER_STATUSES[STATUS_LEVELS.indexOf(status.current)]
   const statusAvailable = !p.loading && !reports.loading && !reports.error
@@ -79,6 +83,8 @@ export default function Dashboard() {
             </div>
             <DeclaredGrade />
             <ProfileStrengths />
+            {!reports.loading && !assessments.loading && !reports.error && !assessments.error &&
+              <ReinforcementList items={techniquesToStrengthen(reports.rows, assessments.rows, p.library ?? [])} />}
             <details className="mt-3 text-sm text-ash">
               <summary className="cursor-pointer">Mon style de combat</summary>
               {favorites.length || reportedNames.length ? <ul className="mt-1 space-y-1">
@@ -114,6 +120,13 @@ export default function Dashboard() {
           {statusAvailable && (status.next ? (
             <p className="mt-3 text-sm text-ash">Vers <strong className="text-bone">{status.next.name}</strong> · encore {nf(status.remainingHours)} h et {status.remainingStripes} stripe(s).</p>
           ) : <p className="mt-3 text-gold-light">Statut le plus élevé atteint.</p>)}
+          {statusAvailable && <details className="mt-3 text-sm text-ash">
+            <summary className="cursor-pointer">Prochains badges et stripes</summary>
+            <p className="mt-1">Encore {BADGES_PER_STRIPE - expert.towardStripe} badge(s) avant la prochaine stripe.</p>
+            {goals.length > 0 && <ul className="mt-1 space-y-1">{goals.map(goal => (
+              <li key={goal.id}><Link className="text-gold-light" to={`/capsule/${goal.id}`}>{goal.name}</Link> · encore {goal.remaining} réussite(s)</li>
+            ))}</ul>}
+          </details>}
           <Link to="/conquistas" className="mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-gold-light">
             <span>Mes accomplissements <span className="font-normal text-ash">· {unlocked}/{conquistas.length}</span></span><Chevron className="h-4 w-4" />
           </Link>
