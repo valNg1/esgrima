@@ -1,3 +1,4 @@
+import ExpertProgress from '../components/ExpertProgress'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
@@ -38,6 +39,8 @@ export default function ProgressionPage() {
         <h1 className="font-fight mt-1 text-4xl text-bone sm:text-6xl">Comprendre ma progression</h1>
         <p className="mt-2 max-w-3xl text-sm text-ash">Ton parcours martial se construit séance après séance. Voici, simplement, comment Esgrima le mesure — et ce qu’il ne prétend pas mesurer.</p>
       </header>
+
+      <ExpertProgress />
 
       {/* ESG-0039 : situation personnelle en tête de page, calculée par le moteur existant. */}
       <section aria-labelledby="ou-titre" className="card border-gold/40 p-4 sm:p-6">
