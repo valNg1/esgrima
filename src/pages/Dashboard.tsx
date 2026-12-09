@@ -43,6 +43,7 @@ export default function Dashboard() {
   const arsenal = arsenalProgress(assessments.rows, p.library ?? [])
   const { stripes } = arsenal
   const goals = arsenal.nextGoals
+  const evaluated = arsenal.rows.filter((r) => r.status !== 'unrated').length
   const status = fighterStatus(xp.training.minutes, stripes)
   const emblem = FIGHTER_STATUSES[STATUS_LEVELS.indexOf(status.current)]
   const statusAvailable = !p.loading && !assessments.loading && !assessments.error
@@ -62,7 +63,6 @@ export default function Dashboard() {
     return name ? [name] : []
   }))).slice(0, 3)
   const hours = xp.training.minutes / 60
-  const techniques = xp.capsules.count
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
 
   return (
@@ -84,11 +84,11 @@ export default function Dashboard() {
           <div className="min-w-0">
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <Stat id="stat-hours" to="/journal" value={`${nf(hours)} h`} label="Entraînement" />
-              <Stat id="stat-techniques" to="/bagage" value={nf(techniques)} label="Techniques" />
+              <Stat id="stat-techniques" to="/bagage" value={statusAvailable ? nf(evaluated) : '—'} label="Techniques évaluées" />
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
             <DeclaredGrade />
-            {!assessments.loading && <ProfileForces forces={forces} error={assessments.error} />}
+            {!assessments.loading && <ProfileForces forces={forces} promising={arsenal.incomplete} error={assessments.error} />}
             <ProfileStrengths />
             {!assessments.loading && !assessments.error && <ReinforcementList items={arsenal.reinforce} />}
             {!assessments.loading && !assessments.error && arsenal.incomplete.length > 0 && <p data-testid="profile-incomplete" className="mt-3 text-sm text-ash">

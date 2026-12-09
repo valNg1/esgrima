@@ -95,6 +95,20 @@ describe('Profil alimenté automatiquement par l’Arsenal', () => {
     expect(screen.getByTestId('profile-style')).toHaveTextContent(/données insuffisantes/i)
     expect(screen.getByTestId('stat-progression')).toHaveTextContent('2 stripes')
   })
+  it('le panneau Techniques compte les techniques évaluées dans l’Arsenal', async () => {
+    renderDash()
+    expect(await screen.findByTestId('stat-techniques')).toHaveTextContent('7')
+    expect(screen.getByTestId('stat-techniques')).toHaveTextContent(/techniques évaluées/i)
+  })
+  it('notes en efficacité seule : le profil reconnaît les évaluations et dit ce qui manque pour un badge', async () => {
+    db.assessments = [note('k', null, 5, null), note('t', null, 4, null), note('p', null, 2, null)]
+    renderDash()
+    const forces = await screen.findByTestId('profile-forces')
+    expect(forces).toHaveTextContent(/2 techniques déjà à 4\/5 ou plus/i)
+    expect(forces).toHaveTextContent(/facilité.*expérience/i)
+    expect(within(forces).getByRole('link', { name: 'Kimura' })).toHaveAttribute('href', '/capsule/k')
+    expect(screen.getByTestId('stat-techniques')).toHaveTextContent('3')
+  })
   it('notes indisponibles (API) : message sans fausse liste', async () => {
     const api = await import('../../lib/api')
     vi.spyOn(api, 'listRows').mockImplementation((k: string) => k === 'assessments' ? Promise.reject(new Error('API down')) : Promise.resolve((db[k] ?? []) as never))
