@@ -40,7 +40,7 @@ export default function ProgressionPage() {
         <p className="mt-2 max-w-3xl text-sm text-ash">Ton parcours martial se construit séance après séance. Voici, simplement, comment Esgrima le mesure — et ce qu’il ne prétend pas mesurer.</p>
       </header>
 
-      <ExpertProgress />
+      <ExpertProgress techniques={p.library ?? []} />
 
       {/* ESG-0039 : situation personnelle en tête de page, calculée par le moteur existant. */}
       <section aria-labelledby="ou-titre" className="card border-gold/40 p-4 sm:p-6">

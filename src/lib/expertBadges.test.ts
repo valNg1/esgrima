@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { expertProgress } from './expertBadges'
+import { expertProgress, nextExpertGoals } from './expertBadges'
 import type { ReportEvent, SessionReport } from './sessionReport'
 
 const event = (id: string, count: number): ReportEvent => ({
@@ -23,4 +23,11 @@ it('donne une stripe seulement après cinq badges techniques distincts', () => {
   const four = ['a', 'b', 'c', 'd'].map((id) => event(id, 20))
   expect(expertProgress([report(four)]).stripes).toBe(0)
   expect(expertProgress([report([...four, event('e', 10)])]).stripes).toBe(1)
+})
+
+it('propose les trois techniques les plus proches sans inventer de réussite', () => {
+  const techniques = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: id }))
+  const counts = new Map([['a', 2], ['b', 8], ['c', 9], ['d', 7], ['e', 10]])
+  expect(nextExpertGoals(counts, techniques).map(({ id, remaining }) => [id, remaining]))
+    .toEqual([['c', 1], ['b', 2], ['d', 3]])
 })

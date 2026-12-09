@@ -21,3 +21,12 @@ export function expertProgress(reports: SessionReport[]) {
   const badgeIds = [...successes].filter(([, count]) => count >= EXPERT_SUCCESSES).map(([id]) => id)
   return { successes, badgeIds, stripes: Math.floor(badgeIds.length / BADGES_PER_STRIPE), towardStripe: badgeIds.length % BADGES_PER_STRIPE }
 }
+
+export function nextExpertGoals(successes: ReadonlyMap<string, number>, techniques: { id: string; name: string }[]) {
+  return techniques.flatMap((technique) => {
+    const count = successes.get(technique.id) ?? 0
+    return count > 0 && count < EXPERT_SUCCESSES
+      ? [{ ...technique, count, remaining: EXPERT_SUCCESSES - count }]
+      : []
+  }).sort((a, b) => a.remaining - b.remaining || a.name.localeCompare(b.name, 'fr')).slice(0, 3)
+}
