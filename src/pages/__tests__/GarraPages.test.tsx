@@ -21,36 +21,21 @@ function renderAs(ui: React.ReactNode) {
 }
 
 describe('Comprendre ma progression', () => {
-  it('le parcours complet de Contender à Champion : points, équivalences et repères JJB indicatifs (revue PO 07/12)', async () => {
+  it('affiche les six seuils doubles et distingue le grade JJB', async () => {
     renderAs(<ProgressionPage />)
     const path = await screen.findByRole('list', { name: /parcours martial/i })
-    const items = within(path).getAllByRole('listitem')
-    expect(items).toHaveLength(6)
-    expect(items[0]).toHaveTextContent('Contender')
-    expect(items[5]).toHaveTextContent('Champion')
-    expect(items[2]).toHaveTextContent(/Bleue/)
-    expect(items[2]).toHaveTextContent(/7 500 points/)
-    expect(items[2]).toHaveTextContent(/750 h/)
-    expect(items[2]).toHaveTextContent(/75 techniques/)
-    expect(items[2]).toHaveTextContent(/450 h \+ 30 techniques/)
-    expect(items[2]).not.toHaveTextContent(/minimum/i)
+    const levels = within(path).getAllByRole('listitem')
+    expect(levels).toHaveLength(6)
+    expect(levels[2]).toHaveTextContent(/Prelim.*450 h.*6 stripe/)
+    expect(levels[5]).toHaveTextContent(/Champion.*2.500 h.*30 stripe/)
+    expect(screen.getByText(/grade JJB déclaré reste distinct/i)).toBeVisible()
   })
-  it('explique XP, Garra, Conquistas, Chief of Staff, hypothèse horaire, absence de grade officiel', async () => {
-    renderAs(<ProgressionPage />)
-    await screen.findByRole('list', { name: /parcours martial/i })
-    for (const h of [/philosophie/i, /comment gagner des points d’expérience/i, /statut, engagement et accomplissements/i, /recommandations de progression/i, /volumes horaires/i]) expect(screen.getByRole('heading', { name: h })).toBeInTheDocument()
-    expect(screen.getByText(/3 entraînements de 1 h 30/)).toBeInTheDocument()
-    expect(screen.getAllByText(/aucun grade officiel/i).length).toBeGreaterThan(0)
-    expect(screen.getByText(/professeur reste seul responsable/i)).toBeInTheDocument()
+  it('donne accès aux distinctions historiques sans afficher les points', async () => {
+    const { container } = renderAs(<ProgressionPage />)
+    expect(await screen.findByRole('link', { name: 'Mes distinctions historiques' })).toHaveAttribute('href', '/conquistas')
+    expect(container).not.toHaveTextContent(/points d’expérience|capital de points|\bXP\b/i)
   })
-  it('passage de statut : capital de points uniquement, vingt barrettes documentées', async () => {
-    renderAs(<ProgressionPage />)
-    const box = await screen.findByRole('region', { name: /statuts et barrettes/i })
-    expect(box).toHaveTextContent(/uniquement du capital de points/i)
-    const table = within(box).getByRole('table')
-    expect(within(table).getAllByRole('row')).toHaveLength(6)
-    expect(table).toHaveTextContent(/Prelim.*9 200.*10 900.*12 600.*14 300/)
-  })
+
 })
 
 describe('Collection des Conquistas', () => {

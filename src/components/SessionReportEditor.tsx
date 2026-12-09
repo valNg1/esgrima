@@ -1,3 +1,4 @@
+import { suggestedTechniques } from '../lib/reportSuggestions'
 import { useState, type FormEvent } from 'react'
 import { saveSessionReport } from '../lib/api'
 import { REPORT_CONTEXTS, REPORT_OUTCOMES, REPORT_GRADES, type ReportEvent, type SessionReport } from '../lib/sessionReport'
@@ -21,6 +22,14 @@ export default function SessionReportEditor({ sessionId, savedReport, techniques
   const [events, setEvents] = useState<EventDraft[]>(savedReport?.events ?? [])
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [dismissed, setDismissed] = useState<string[]>([])
+  const suggestions = suggestedTechniques(body, techniques, [...dismissed, ...events.map((event) => event.technique_id)])
+  function addDraft(techniqueId = '') {
+    setEvents((current) => current.length >= 50 ? current : [...current, {
+      id: crypto.randomUUID(), technique_id: techniqueId, context: '', outcome: '', relative_grade: null, attempts: null, successes: null,
+    }])
+  }
 
   function update(id: string, patch: Partial<EventDraft>) {
     setEvents((current) => current.map((event) => event.id === id ? { ...event, ...patch } : event))
@@ -51,6 +60,17 @@ export default function SessionReportEditor({ sessionId, savedReport, techniques
             placeholder="Saisis ton récit ou utilise le micro de ton clavier."
             onChange={(event) => setBody(event.target.value)} />
         </Field>
+        <button type="button" className="btn-secondary" disabled={!body.trim()} onClick={() => setShowSuggestions(!showSuggestions)}>
+          {showSuggestions ? 'Masquer les suggestions' : 'Suggérer des techniques depuis le récit'}
+        </button>
+        {showSuggestions && <section className="rounded-xl border border-line p-3" aria-label="Techniques suggérées">
+          <p className="text-sm text-ash">Correspondances trouvées dans le texte et ton arsenal. Un fait est enregistré seulement après ta confirmation.</p>
+          {suggestions.length ? <ul className="mt-2 space-y-2">{suggestions.map((technique) => <li key={technique.id} className="flex flex-wrap gap-2">
+            <strong>{technique.name}</strong>
+            <button type="button" className="underline" disabled={events.length >= 50} onClick={() => addDraft(technique.id)}>Ajouter aux faits</button>
+            <button type="button" className="underline" onClick={() => setDismissed((current) => [...current, technique.id])}>Écarter</button>
+          </li>)}</ul> : <p>Aucune nouvelle correspondance.</p>}
+        </section>}
         {events.map((event, index) => (
           <fieldset key={event.id} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-3">
             <legend>Fait technique {index + 1}</legend>
@@ -82,9 +102,7 @@ export default function SessionReportEditor({ sessionId, savedReport, techniques
             <button type="button" className="text-sm underline sm:col-span-3" onClick={() => setEvents((current) => current.filter((entry) => entry.id !== event.id))}>Retirer ce fait</button>
           </fieldset>
         ))}
-        <button type="button" className="btn-secondary" disabled={!techniques.length || events.length >= 50} onClick={() => setEvents((current) => [...current, {
-          id: crypto.randomUUID(), technique_id: '', context: '', outcome: '', relative_grade: null, attempts: null, successes: null,
-        }])}>Ajouter un fait technique</button>
+        <button type="button" className="btn-secondary" disabled={!techniques.length || events.length >= 50} onClick={() => addDraft()}>Ajouter un fait technique</button>
         {!techniques.length && <p className="text-sm">Ajoute une technique à ton arsenal pour pouvoir l’associer.</p>}
         <ErrorText error={error} />
         <div className="flex flex-wrap justify-end gap-3">

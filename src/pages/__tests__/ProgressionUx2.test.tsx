@@ -23,28 +23,16 @@ function renderPage() {
 }
 
 describe('Comprendre ma progression — mise à jour UX 2.0', () => {
-  it('« Où j’en suis » : statut et barrettes, prochaine étape, points restants et équivalences (revue PO 07/12)', async () => {
+  it('affiche les heures personnelles et les deux écarts vers Prospect', async () => {
     renderPage()
     const box = await screen.findByRole('region', { name: 'Où j’en suis' })
-    expect(box).toHaveTextContent('Contender I')
-    expect(box).toHaveTextContent('605 points')
-    expect(box).toHaveTextContent(/Prochaine barrette : Contender II/)
-    expect(box).toHaveTextContent(/Encore 195 points, soit 20 heures, 2 nouvelles techniques acquises ou 3 de tes techniques historiques acquises/)
-    expect(within(box).getAllByRole('progressbar')).toHaveLength(1)
+    expect(await within(box).findByText('Contender')).toBeVisible()
+    expect(box).toHaveTextContent('58 h 30')
+    expect(box).toHaveTextContent(/Vers Prospect.*41,5 h et 2 stripe/)
   })
-  it('explique ce qu’est une technique acquise (ARB-01)', async () => {
+  it('garde les raccourcis d’activité et d’arsenal', async () => {
     renderPage()
-    const box = await screen.findByRole('region', { name: 'Où j’en suis' })
-    expect(box).toHaveTextContent(/39 techniques dans ta bibliothèque/)
-    expect(box).toHaveTextContent(/1 technique pratiquée/)
-    expect(box).toHaveTextContent(/0 acquise : une technique est acquise quand sa fiche a une vidéo et que tu notes une expérience avec une efficacité d’au moins 4\/5/)
-    expect(within(box).getByRole('link', { name: /noter une pratique/i })).toHaveAttribute('href', '/bibliotheque')
-  })
-  it('quatre mesures à ne pas confondre, avec les niveaux en vigueur', async () => {
-    renderPage()
-    const box = await screen.findByRole('region', { name: 'Quatre mesures à ne pas confondre' })
-    for (const t of [/grade/i, /statut Esgrima/i, /Contender → Champion/, /niveau d’activité/i, /Découverte → Très intensif/, /couverture technique/i, /Premiers pas → Arsenal étendu/]) expect(box).toHaveTextContent(t)
-    expect(within(box).getByRole('link', { name: /mon activité sportive/i })).toHaveAttribute('href', '/intensite')
-    expect(within(box).getByRole('link', { name: /mon arsenal technique/i })).toHaveAttribute('href', '/bagage')
+    expect(await screen.findByRole('link', { name: /mon activité sportive/i })).toHaveAttribute('href', '/intensite')
+    expect(screen.getByRole('link', { name: /mon arsenal technique/i })).toHaveAttribute('href', '/bagage')
   })
 })

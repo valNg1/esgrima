@@ -39,6 +39,6 @@ describe('Accueil — Sprint 1 UX 2.0', () => {
     const text = container.textContent ?? ''
     expect(text).not.toMatch(/Minha|Jornada|Garra|Conquista|Bora|Treinar|Cada treino|Obrigado/i)
     expect(text).not.toMatch(/\bXP\b/)
-    expect(text).toMatch(/points d’expérience/i)
+    expect(text).not.toMatch(/points d’expérience/i)
   })
 })

@@ -119,10 +119,10 @@ describe('Dimensions distinctes : statut, activité, couverture technique', () =
 })
 
 describe('Inspiration — état vide sobre, sans contenu fictif', () => {
-  it('annonce que le suivi des combattants n’est pas encore disponible', () => {
+  it('affiche le formulaire sans inventer de combattants ni de vidéos', async () => {
     render(<MemoryRouter><Inspiration /></MemoryRouter>)
     expect(screen.getByRole('heading', { name: 'Les combattants qui m’inspirent' })).toBeInTheDocument()
-    expect(screen.getByText(/pas encore disponible/i)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Suivre' })).toBeInTheDocument()
     expect(screen.queryAllByRole('img')).toHaveLength(0)
   })
 })

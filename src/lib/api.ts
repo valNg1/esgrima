@@ -26,6 +26,8 @@ export const TABLES = {
   giftMarks: 'esg_gift_marks',
   assessments: 'esg_technique_assessments',
   practitionerProfiles: 'esg_practitioner_profiles',
+  followedChannels: 'esg_followed_channels',
+  followedVideos: 'esg_followed_videos',
 } as const
 
 const BUCKET = 'esgrima'

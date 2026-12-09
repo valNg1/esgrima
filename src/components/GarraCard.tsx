@@ -47,7 +47,7 @@ export default function GarraCard({ garra, settings, onChange }: { garra: GarraW
       {garra.rest ? (
         <div className="relative mt-4 rounded-2xl border border-line bg-carbon/60 p-4">
           <p className="font-display text-xl text-bone">Semaine de repos 🌙</p>
-          <p className="mt-1 text-sm text-ash">Récupération, vacances ou blessure : ton engagement est en pause. Tes points d’expérience, ton statut et tes accomplissements restent acquis, et ta série Ténacité n’est pas interrompue.</p>
+          <p className="mt-1 text-sm text-ash">Récupération, vacances ou blessure : ton engagement est en pause. Ton statut et tes accomplissements restent acquis, et ta série Ténacité n’est pas interrompue.</p>
         </div>
       ) : (
         <div className="relative mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">

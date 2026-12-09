@@ -15,7 +15,7 @@ export default function ConquistasPage() {
       <header className="carbon rounded-3xl border border-gold/30 p-5 sm:p-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Progression</p>
         <h1 className="font-fight mt-1 text-5xl text-bone sm:text-6xl">Mes accomplissements</h1>
-        <p className="mt-2 text-sm text-ash"><strong className="text-gold-light">{unlocked} / {p.conquistas.length} débloquées</strong> · calculées à partir de ton Journal et de tes expériences. Ils ne donnent pas de points d’expérience supplémentaires.</p>
+        <p className="mt-2 text-sm text-ash"><strong className="text-gold-light">{unlocked} / {p.conquistas.length} débloquées</strong> · calculées à partir de ton Journal et de tes expériences.</p>
       </header>
 
       <ul aria-label="Collection des accomplissements" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

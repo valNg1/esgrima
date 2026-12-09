@@ -54,7 +54,9 @@ export default function ChiefOfStaff() {
       <section aria-labelledby="missions-title" className="mb-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Recommandations de progression</p>
         <h2 id="missions-title" className="font-fight mb-3 text-3xl text-bone sm:text-4xl">Mes objectifs</h2>
-        <MissionList missions={progression.missions} />
+        <MissionList missions={progression.missions.filter(mission => mission.goal !== 'statut').map(mission => ({
+          ...mission, benefits: mission.benefits.filter(benefit => !/\b(?:pts|XP|points?)\b/i.test(benefit)),
+        }))} />
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="space-y-2 lg:row-span-2">
