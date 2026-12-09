@@ -168,23 +168,24 @@ export async function markGiftViewed(giftId: string): Promise<void> {
 }
 
 /** P0 07/12 : autoévaluation depuis le profil — un champ écrit atomiquement (RPC esg_assess_technique, RLS appliquée). */
-export async function assessTechnique(techniqueId: string, field: 'efficacy' | 'difficulty' | 'preference', value: number): Promise<void> {
+type AssessField = 'ease' | 'efficacy' | 'experience' | 'difficulty' | 'preference'
+export async function assessTechnique(techniqueId: string, field: AssessField, value: number): Promise<void> {
   const { data, error } = await supabase.rpc('esg_assess_technique', { p_technique: techniqueId, p_field: field, p_value: value })
   fail(error)
   if (!data) throw new Error('Note non enregistrée')
 }
 
-/** ESG-0055 : enregistre les trois notes (champ par champ, atomique) puis relit la ligne en base pour confirmer. */
-export async function saveAssessment(techniqueId: string, values: Partial<Record<'efficacy' | 'difficulty' | 'preference', number | null>>): Promise<Record<'efficacy' | 'difficulty' | 'preference', number | null>> {
-  for (const field of ['efficacy', 'difficulty', 'preference'] as const) {
+/** ESG-0055 + arbitrage du 09/12 : enregistre les trois axes (champ par champ, atomique) puis relit la ligne en base. */
+export async function saveAssessment(techniqueId: string, values: Partial<Record<'ease' | 'efficacy' | 'experience', number | null>>): Promise<Record<'ease' | 'efficacy' | 'experience', number | null>> {
+  for (const field of ['ease', 'efficacy', 'experience'] as const) {
     const v = values[field]
     if (v != null) await assessTechnique(techniqueId, field, v)
   }
-  const { data, error } = await supabase.from(TABLES.assessments).select('efficacy, difficulty, preference').eq('technique_id', techniqueId).maybeSingle()
+  const { data, error } = await supabase.from(TABLES.assessments).select('ease, efficacy, experience').eq('technique_id', techniqueId).maybeSingle()
   fail(error)
   if (!data) throw new Error('Évaluation introuvable après enregistrement')
   const row = data as Record<string, number | null>
-  return { efficacy: row.efficacy ?? null, difficulty: row.difficulty ?? null, preference: row.preference ?? null }
+  return { ease: row.ease ?? null, efficacy: row.efficacy ?? null, experience: row.experience ?? null }
 }
 
 export async function saveSessionReport(

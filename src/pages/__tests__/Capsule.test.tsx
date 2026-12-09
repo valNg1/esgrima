@@ -176,12 +176,12 @@ describe('P0 07/12 — autoévaluation synchronisée avec le profil', () => {
 
 describe('ESG-0055 — bouton Enregistrer sur la fiche', () => {
   it('enregistre les trois notes, confirme après relecture de la base, sans créer d’expérience', async () => {
-    db.assessments = [{ user_id: 'u1', technique_id: 'k', efficacy: 4, difficulty: 2, preference: 5, updated_at: '2026-12-07T19:00:00Z' }]
-    saveAssessment.mockResolvedValueOnce({ efficacy: 4, difficulty: 2, preference: 5 })
+    db.assessments = [{ user_id: 'u1', technique_id: 'k', ease: 2, efficacy: 4, experience: 5, difficulty: null, preference: null, updated_at: '2026-12-07T19:00:00Z' }]
+    saveAssessment.mockResolvedValueOnce({ ease: 2, efficacy: 4, experience: 5 })
     renderCapsule()
     const box = await screen.findByRole('region', { name: /mon autoévaluation/i })
     await userEvent.click(await within(box).findByRole('button', { name: 'Enregistrer' }))
-    expect(saveAssessment).toHaveBeenCalledWith('k', { efficacy: 4, difficulty: 2, preference: 5 })
+    expect(saveAssessment).toHaveBeenCalledWith('k', { ease: 2, efficacy: 4, experience: 5 })
     expect(await within(box).findByText('Évaluation enregistrée ✓')).toBeInTheDocument()
     expect(insertRow.mock.calls.filter(([k]) => k === 'experiences')).toHaveLength(0)
   })
@@ -189,7 +189,7 @@ describe('ESG-0055 — bouton Enregistrer sur la fiche', () => {
   it('première évaluation d’une fiche : la confirmation reste affichée après le rechargement des notes', async () => {
     db.assessments = []
     assessTechnique.mockImplementation(async () => { db.assessments = [{ user_id: 'u1', technique_id: 'k', efficacy: 5, difficulty: null, preference: null, updated_at: 'x' }] })
-    saveAssessment.mockResolvedValueOnce({ efficacy: 5, difficulty: null, preference: null })
+    saveAssessment.mockResolvedValueOnce({ ease: null, efficacy: 5, experience: null })
     renderCapsule()
     const box = await screen.findByRole('region', { name: /mon autoévaluation/i })
     await userEvent.click(within(await within(box).findByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^5 étoiles/ }))

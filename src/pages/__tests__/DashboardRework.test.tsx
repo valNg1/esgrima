@@ -1,4 +1,5 @@
-// RW-0001 (FCT-01), ordre DT du 09/12 : panneaux cliquables, Ma progression, profil alimenté par les notes d'efficacité.
+// RW-0001 (FCT-01) + arbitrage DT/PO du 09/12 : profil alimenté automatiquement par l'Arsenal (trois axes),
+// badges et stripes sans condition d'opposition, techniques du profil cliquables.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -6,17 +7,19 @@ import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, session } from '../../test/fixtures'
 
 let db: Record<string, unknown[]> = {}
-const assessment = (technique_id: string, efficacy: number | null, preference: number | null = null) =>
-  ({ user_id: 'u1', technique_id, efficacy, difficulty: null, preference, updated_at: '2026-12-09' })
-const fact = (id: string, technique_id: string, attempts: number) => ({ session_id: id, body: '', original_body: '', revision: 1,
-  events: [{ id, technique_id, context: 'opposition', outcome: 'success', relative_grade: 'equal', attempts, successes: 1 }] })
+const note = (technique_id: string, ease: number | null, efficacy: number | null, experience: number | null) =>
+  ({ user_id: 'u1', technique_id, ease, efficacy, experience, difficulty: null, preference: null, updated_at: '2026-12-09' })
 function seed() {
   db = {
-    techniques: [tech({ id: 'k', name: 'Kimura', owner_id: 'prof', category: 'Soumissions' }), tech({ id: 't', name: 'Triangle', owner_id: 'prof', category: 'Soumissions' }),
-      tech({ id: 'p', name: 'Passage toreando', owner_id: 'prof', category: 'Passages' }), tech({ id: 'o', name: 'Omoplata', owner_id: 'prof' })],
+    techniques: [
+      tech({ id: 'k', name: 'Kimura', owner_id: 'prof', category: 'Soumissions' }), tech({ id: 't', name: 'Triangle', owner_id: 'prof', category: 'Soumissions' }),
+      tech({ id: 'p', name: 'Passage toreando', owner_id: 'prof', category: 'Passages' }), tech({ id: 'o', name: 'Omoplata', owner_id: 'prof', category: 'Soumissions' }),
+      tech({ id: 'b', name: 'Berimbolo', owner_id: 'prof', category: 'Gardes' }), tech({ id: 'a', name: 'Armlock', owner_id: 'prof', category: 'Soumissions' }),
+      tech({ id: 'c', name: 'Clé de pied', owner_id: 'prof', category: 'Soumissions' })],
     sessions: [session({ id: 's1', session_date: '2026-12-01', duration_min: 180 })],
-    assessments: [assessment('k', 5), assessment('t', 4), assessment('p', 2), assessment('o', 3, 5)],
-    sessionReports: [fact('s1', 'p', 4), fact('s2', 'o', 1)],
+    assessments: [note('k', 5, 5, 5), note('t', 4, 4, 4), note('b', 4, 5, 4), note('a', 5, 4, 4), note('c', 4, 4, 5),
+      note('p', 4, 2, 4), note('o', null, 4, null)],
+    sessionReports: [],
     practitionerProfiles: [{ belt: 'blue', strengths: [] }],
   }
 }
@@ -37,17 +40,15 @@ describe('FCT-01 — panneaux du profil', () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(within(box).getByRole('link', { name: /entraînement/i })).toHaveAttribute('href', '/journal')
-    expect(within(box).getByRole('link', { name: /techniques/i })).toHaveAttribute('href', '/bagage')
+    expect(within(box).getByRole('link', { name: /^techniques/i })).toHaveAttribute('href', '/bagage')
     expect(within(box).getByRole('link', { name: /ma progression/i })).toHaveAttribute('href', '/progression')
   })
-  it('le panneau Stripes est remplacé par Ma progression : heures et stripes restants', async () => {
+  it('Ma progression : stripes issues des badges de l’Arsenal (5 badges = 1 stripe)', async () => {
     renderDash()
-    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    const tile = await within(box).findByTestId('stat-progression')
+    const tile = await screen.findByTestId('stat-progression')
     expect(tile).toHaveTextContent('97 h')
-    expect(tile).toHaveTextContent('2 stripes')
+    expect(tile).toHaveTextContent('1 stripe')
     expect(tile).toHaveTextContent(/vers prospect/i)
-    expect(within(box).queryByText(/stripes esgrima/i)).toBeNull()
   })
   it('le grade déclaré reste affiché et modifiable', async () => {
     renderDash()
@@ -55,32 +56,44 @@ describe('FCT-01 — panneaux du profil', () => {
   })
 })
 
-describe('FCT-01 — profil alimenté par les notes d’efficacité', () => {
-  it('Mes forces : techniques notées 4 ou 5', async () => {
+describe('Profil alimenté automatiquement par l’Arsenal', () => {
+  it('Mes forces : badges (4/5 minimum sur les trois axes), techniques cliquables', async () => {
     renderDash()
     const forces = await screen.findByTestId('profile-forces')
-    expect(forces).toHaveTextContent('Kimura · 5/5')
-    expect(forces).toHaveTextContent('Triangle · 4/5')
-    expect(forces).not.toHaveTextContent(/Omoplata|Passage/)
+    expect(forces).toHaveTextContent(/5 badges/)
+    expect(within(forces).getByRole('link', { name: 'Kimura' })).toHaveAttribute('href', '/capsule/k')
+    expect(forces).not.toHaveTextContent(/Passage toreando|Omoplata/)
   })
-  it('Techniques à renforcer : note 1 à 3 avec plus de trois tentatives, les autres en attente', async () => {
+  it('Techniques à renforcer : un axe sous 4/5, sans condition de tentatives', async () => {
     renderDash()
     const list = await screen.findByTestId('profile-reinforcement')
-    expect(list).toHaveTextContent('Passage toreando · 2/5 · 4 tentatives confirmées')
-    expect(list).toHaveTextContent(/Omoplata.*1 tentative/)
-    expect(list).toHaveTextContent(/plus de trois tentatives/i)
+    expect(list).toHaveTextContent('Passage toreando · efficacité 2/5')
+    expect(within(list).getByRole('link', { name: 'Passage toreando' })).toHaveAttribute('href', '/capsule/p')
+    expect(list).not.toHaveTextContent(/tentative/i)
   })
-  it('Mon style de combat : familles des techniques fortes', async () => {
+  it('techniques incomplètes signalées « à compléter » avec un lien vers l’Arsenal', async () => {
+    renderDash()
+    const todo = await screen.findByTestId('profile-incomplete')
+    expect(todo).toHaveTextContent(/1 technique à compléter/i)
+    expect(within(todo).getByRole('link')).toHaveAttribute('href', '/bagage')
+  })
+  it('Mon style de combat : synthèse des techniques évaluées', async () => {
     renderDash()
     const style = await screen.findByTestId('profile-style')
-    expect(style).toHaveTextContent(/Soumissions · 2/)
-    expect(style).toHaveTextContent(/notes d’efficacité/i)
+    expect(style).toHaveTextContent(/Soumissions · 4/)
+    expect(style).toHaveTextContent(/à travailler : Passages · 1/i)
+  })
+  it('prochains badges : techniques à compléter, axes manquants nommés', async () => {
+    renderDash()
+    const next = await screen.findByTestId('next-badges')
+    expect(next).toHaveTextContent(/Omoplata · manque facilité, expérience/i)
   })
   it('sans note : états vides explicites, aucune force inventée', async () => {
     db.assessments = []
     renderDash()
-    expect(await screen.findByTestId('profile-forces')).toHaveTextContent(/note une technique 4 ou 5/i)
+    expect(await screen.findByTestId('profile-forces')).toHaveTextContent(/note une technique 4\/5 minimum sur les trois axes/i)
     expect(screen.getByTestId('profile-style')).toHaveTextContent(/données insuffisantes/i)
+    expect(screen.getByTestId('stat-progression')).toHaveTextContent('2 stripes')
   })
   it('notes indisponibles (API) : message sans fausse liste', async () => {
     const api = await import('../../lib/api')

@@ -14,6 +14,7 @@ import { contextLabel, recentExperiences } from '../lib/experiences'
 import { experienceDisplay } from '../lib/ratings'
 import type { Experience, Technique, TechniqueAssessment, TrainingSession } from '../types'
 import AssessmentList, { type Assessment } from '../components/AssessmentList'
+import { arsenalProgress } from '../lib/evaluation'
 import { assessTechnique } from '../lib/api'
 import StarRating from '../components/StarRating'
 import Visual from '../components/Visual'
@@ -78,20 +79,18 @@ export default function BaggagePage() {
   const mine = experiences.rows.filter((e) => e.owner_id === me && byId.has(e.technique_id))
   const recent = recentExperiences(mine, 8)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
-  const efficacy = new Map(assessments.rows.map((a) => [a.technique_id, a.efficacy]))
-  Object.entries(local).forEach(([id, patch]) => { if (patch.efficacy !== undefined) efficacy.set(id, patch.efficacy) })
-  const scored = myTech.map((t) => efficacy.get(t.id)).filter((n): n is number => n != null)
-  const forces = scored.filter((n) => n >= 4).length
-  const weak = scored.filter((n) => n >= 1 && n <= 3).length
+  const merged = assessments.rows.map((a) => ({ ...a, ...(local[a.technique_id] ?? {}) }))
+  Object.entries(local).forEach(([id, patch]) => { if (!merged.some((a) => a.technique_id === id)) merged.push({ user_id: '', technique_id: id, efficacy: null, difficulty: null, preference: null, updated_at: '', ...patch }) })
+  const arsenal = arsenalProgress(merged as TechniqueAssessment[], myTech)
 
   return (
     <div className="space-y-5">
       <header className="carbon rounded-3xl border border-line p-5 lg:p-7">
         <h1 className="font-fight break-words text-[2.5rem] text-bone sm:text-5xl">Mon arsenal technique</h1>
-        <p className="mt-1 max-w-2xl text-sm text-ash">{myTech.length} technique{myTech.length > 1 ? 's' : ''} dans ta bibliothèque. Tes notes d’efficacité alimentent ton profil de combattant.</p>
+        <p className="mt-1 max-w-2xl text-sm text-ash">{myTech.length} technique{myTech.length > 1 ? 's' : ''} dans ta bibliothèque. Ton arsenal est la source de tes évaluations : il alimente automatiquement ton profil de combattant.</p>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link to="/" data-testid="arsenal-profile-link" className="inline-flex font-semibold text-gold-light">
-            Mon profil de combattant · {forces} force{forces > 1 ? 's' : ''} (notes 4–5) · {weak} à renforcer (notes 1–3)
+            Mon profil de combattant · {arsenal.badges.length} badge{arsenal.badges.length > 1 ? 's' : ''} · {arsenal.stripes} stripe{arsenal.stripes > 1 ? 's' : ''} · {arsenal.reinforce.length} à renforcer · {arsenal.incomplete.length} à compléter
           </Link>
           <Link to="/referentiel" className="inline-flex font-semibold text-gold-light">Voir la couverture du référentiel</Link>
         </div>
@@ -99,11 +98,11 @@ export default function BaggagePage() {
 
       <section aria-labelledby="noter-titre" className="card p-4 sm:p-6">
         <h2 id="noter-titre" className="font-display text-2xl text-bone">Noter mes techniques</h2>
-        <p className="mt-1 text-sm text-ash">Un clic sur une étoile enregistre ton efficacité. Notes 4 et 5 : tes forces ; notes 1 à 3 : techniques à renforcer dès plus de trois tentatives confirmées. Cette autoévaluation ne crée aucune expérience et ne rapporte aucun point.</p>
+        <p className="mt-1 text-sm text-ash">Note chaque technique sur trois axes : facilité, efficacité et expérience. 4/5 minimum sur les trois axes : badge et point fort ; un axe sous 4/5 : technique à renforcer. Cinq badges : une stripe. Chaque clic est enregistré aussitôt.</p>
         <div className="mt-3">
           {assessments.loading || techniques.loading ? <p className="text-sm text-ash">Chargement…</p> : assessments.error ? <p role="alert" className="text-sm text-red-400">Notes indisponibles : {assessments.error}</p> : (
             <AssessmentList key={assessments.rows.length} techniques={myTech}
-              assessments={Object.fromEntries(assessments.rows.map((a) => [a.technique_id, { efficacy: a.efficacy, difficulty: a.difficulty, preference: a.preference } satisfies Assessment]))}
+              assessments={Object.fromEntries(assessments.rows.map((a) => [a.technique_id, { ease: a.ease ?? null, efficacy: a.efficacy, experience: a.experience ?? null, difficulty: a.difficulty, preference: a.preference } satisfies Assessment]))}
               save={async (id, patch) => {
                 const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]
                 await assessTechnique(id, field, value)

@@ -133,25 +133,25 @@ describe('api — volume hebdomadaire', () => {
 
 describe('ESG-0055 — saveAssessment', () => {
   it('écrit chaque note renseignée via la fonction atomique puis relit la ligne en base', async () => {
-    result = { data: { technique_id: 'k', efficacy: 4, difficulty: 2, preference: 5 }, error: null }
-    const r = await saveAssessment('k', { efficacy: 4, difficulty: 2, preference: 5 })
+    result = { data: { technique_id: 'k', ease: 2, efficacy: 4, experience: 5 }, error: null }
+    const r = await saveAssessment('k', { ease: 2, efficacy: 4, experience: 5 })
     const rpcs = calls.ops.filter((o) => o[0] === 'rpc').map((o) => o[2])
     expect(rpcs).toEqual([
+      { p_technique: 'k', p_field: 'ease', p_value: 2 },
       { p_technique: 'k', p_field: 'efficacy', p_value: 4 },
-      { p_technique: 'k', p_field: 'difficulty', p_value: 2 },
-      { p_technique: 'k', p_field: 'preference', p_value: 5 },
+      { p_technique: 'k', p_field: 'experience', p_value: 5 },
     ])
     expect(calls.table).toBe('esg_technique_assessments')
     expect(calls.ops).toContainEqual(['eq', 'technique_id', 'k'])
-    expect(r).toEqual({ efficacy: 4, difficulty: 2, preference: 5 })
+    expect(r).toEqual({ ease: 2, efficacy: 4, experience: 5 })
   })
   it('notes vides non envoyées ; erreur de la base propagée', async () => {
     result = { data: null, error: { message: 'permission denied' } }
-    await expect(saveAssessment('k', { efficacy: 3, difficulty: null, preference: null })).rejects.toThrow('permission denied')
+    await expect(saveAssessment('k', { ease: null, efficacy: 3, experience: null })).rejects.toThrow('permission denied')
     expect(calls.ops.filter((o) => o[0] === 'rpc')).toHaveLength(1)
   })
   it('relecture sans notes : valeurs nulles renvoyées (la fiche ne confirme pas)', async () => {
     result = { data: {}, error: null }
-    expect(await saveAssessment('k', { efficacy: 3 })).toEqual({ efficacy: null, difficulty: null, preference: null })
+    expect(await saveAssessment('k', { efficacy: 3 })).toEqual({ ease: null, efficacy: null, experience: null })
   })
 })

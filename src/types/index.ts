@@ -203,7 +203,13 @@ export interface TechniqueAssessment {
   user_id: string
   technique_id: string
   efficacy: number | null
+  /** Facilité (1 très difficile à 5 très facile), axe de l'arbitrage du 09/12/2026. */
+  ease?: number | null
+  /** Expérience en combat (jalons 1 à 5), axe de l'arbitrage du 09/12/2026. */
+  experience?: number | null
+  /** Ancienne note conservée, hors calcul depuis le 09/12/2026. */
   difficulty: number | null
+  /** Ancienne note conservée, hors calcul depuis le 09/12/2026. */
   preference: number | null
   updated_at: string
 }

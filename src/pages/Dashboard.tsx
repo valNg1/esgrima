@@ -11,10 +11,10 @@ import Visual from '../components/Visual'
 import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
-import { combatStyle, progressTile, reinforcementOverview, strengthsFromAssessments } from '../lib/profileInsights'
+import { progressTile } from '../lib/profileInsights'
 import ProfileForces from '../components/ProfileForces'
 import ReinforcementList from '../components/ReinforcementList'
-import { BADGES_PER_STRIPE, nextExpertGoals, expertProgress } from '../lib/expertBadges'
+import { BADGES_PER_STRIPE, arsenalProgress, styleSummary } from '../lib/evaluation'
 import { FIGHTER_STATUSES } from '../lib/fighterConfig'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
@@ -40,15 +40,15 @@ export default function Dashboard() {
   if (!p.member) return null
   const { xp, conquistas } = p
   const videos = videosFeed.rows
-  const expert = expertProgress(reports.rows)
-  const { stripes } = expert
-  const goals = nextExpertGoals(expert.successes, p.library ?? [])
+  const arsenal = arsenalProgress(assessments.rows, p.library ?? [])
+  const { stripes } = arsenal
+  const goals = arsenal.nextGoals
   const status = fighterStatus(xp.training.minutes, stripes)
   const emblem = FIGHTER_STATUSES[STATUS_LEVELS.indexOf(status.current)]
-  const statusAvailable = !p.loading && !reports.loading && !reports.error
+  const statusAvailable = !p.loading && !assessments.loading && !assessments.error
   const name = p.member.display_name || 'Combattant'
-  const forces = strengthsFromAssessments(assessments.rows, p.library ?? [])
-  const style = combatStyle(forces)
+  const forces = arsenal.badges
+  const style = styleSummary(arsenal)
   const tile = statusAvailable ? progressTile(status) : { value: '—', detail: '', label: '' }
   const favoriteIds = new Set(assessments.rows.filter((row) => (row.preference ?? 0) >= 4).map((row) => row.technique_id))
   const favorites = (p.library ?? []).filter((item) => favoriteIds.has(item.id))
@@ -90,15 +90,17 @@ export default function Dashboard() {
             <DeclaredGrade />
             {!assessments.loading && <ProfileForces forces={forces} error={assessments.error} />}
             <ProfileStrengths />
-            {!reports.loading && !assessments.loading && !reports.error && !assessments.error &&
-              <ReinforcementList {...reinforcementOverview(reports.rows, assessments.rows, p.library ?? [])} />}
+            {!assessments.loading && !assessments.error && <ReinforcementList items={arsenal.reinforce} />}
+            {!assessments.loading && !assessments.error && arsenal.incomplete.length > 0 && <p data-testid="profile-incomplete" className="mt-3 text-sm text-ash">
+              <Link to="/bagage" className="text-gold-light">{arsenal.incomplete.length} technique{arsenal.incomplete.length > 1 ? 's' : ''} à compléter</Link> sur les trois axes pour décider badge ou renforcement.
+            </p>}
             {!assessments.loading && <details data-testid="profile-style" className="mt-3 text-sm text-ash">
-              <summary className="cursor-pointer">Mon style de combat{style.length ? ` · ${style[0].family}` : ''}</summary>
+              <summary className="cursor-pointer">Mon style de combat{style.strong.length ? ` · ${style.strong[0].family}` : ''}</summary>
               <ul className="mt-1 space-y-1">
-                <li><strong>Selon mes notes d’efficacité :</strong> {assessments.error ? 'notes indisponibles.' : style.length
-                  ? style.map((s) => `${s.family} · ${s.count}`).join(', ')
-                  : 'données insuffisantes. Note des techniques 4 ou 5 en efficacité pour faire apparaître tes familles fortes.'}</li>
-                {favorites.length > 0 && <li><strong>Préférences notées :</strong> {favorites.slice(0, 3).map((technique) => technique.name).join(', ')}</li>}
+                <li><strong>Points forts :</strong> {assessments.error ? 'notes indisponibles.' : style.strong.length
+                  ? style.strong.map((s) => `${s.family} · ${s.count}`).join(', ')
+                  : 'données insuffisantes. Évalue tes techniques sur les trois axes dans ton arsenal.'}</li>
+                {style.weak.length > 0 && <li><strong>À travailler :</strong> {style.weak.map((s) => `${s.family} · ${s.count}`).join(', ')}</li>}
                 {reportedNames.length > 0 && <li><strong>Faits du dernier compte rendu :</strong> {reportedNames.join(', ')}</li>}
               </ul>
             </details>}
@@ -132,9 +134,9 @@ export default function Dashboard() {
           ) : <p className="mt-3 text-gold-light">Statut le plus élevé atteint.</p>)}
           {statusAvailable && <details className="mt-3 text-sm text-ash">
             <summary className="cursor-pointer">Prochains badges et stripes</summary>
-            <p className="mt-1">Encore {BADGES_PER_STRIPE - expert.towardStripe} badge(s) avant la prochaine stripe.</p>
-            {goals.length > 0 && <ul className="mt-1 space-y-1">{goals.map(goal => (
-              <li key={goal.id}><Link className="text-gold-light" to={`/capsule/${goal.id}`}>{goal.name}</Link> · encore {goal.remaining} réussite(s)</li>
+            <p className="mt-1">{arsenal.badges.length} badge(s) · encore {BADGES_PER_STRIPE - arsenal.towardStripe} badge(s) avant la prochaine stripe.</p>
+            {goals.length > 0 && <ul data-testid="next-badges" className="mt-1 space-y-1">{goals.map(goal => (
+              <li key={goal.id}><Link className="text-gold-light" to={`/capsule/${goal.id}`}>{goal.name}</Link> · manque {goal.missing.join(', ').toLowerCase()}</li>
             ))}</ul>}
           </details>}
           <Link to="/conquistas" className="mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-gold-light">

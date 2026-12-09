@@ -1,33 +1,24 @@
+// FCT-16 inchangé : consolidation = réussites qualifiantes sur trois séances distinctes.
+// Les badges et stripes relèvent désormais de l'Arsenal (lib/evaluation, arbitrage du 09/12).
 import { expect, it } from 'vitest'
-import { expertProgress, nextExpertGoals } from './expertBadges'
+import { consolidatedTechniqueIds, latestSessionReports } from './expertBadges'
 import type { ReportEvent, SessionReport } from './sessionReport'
 
-const event = (id: string, count: number): ReportEvent => ({
-  id, technique_id: id, context: 'opposition', outcome: 'success', relative_grade: 'equal', attempts: count, successes: count,
+const event = (id: string, extra: Partial<ReportEvent> = {}): ReportEvent => ({
+  id, technique_id: 'a', context: 'opposition', outcome: 'success', relative_grade: 'equal', attempts: 1, successes: 1, ...extra,
 })
-const report = (events: ReportEvent[], revision = 1): SessionReport => ({
-  session_id: 'session', original_body: '', body: '', events, revision,
-})
+const report = (session_id: string, events: ReportEvent[], revision = 1): SessionReport => ({ session_id, original_body: '', body: '', events, revision })
 
-it('attribue un badge à dix, ignore les faits non qualifiants et recalcule après correction', () => {
-  const below = report([event('a', 9), { ...event('x', 30), context: 'drill' },
-    { ...event('y', 30), relative_grade: 'lower' }, { ...event('z', 10), successes: null },
-    { ...event('w', 10), outcome: 'received' }])
-  expect(expertProgress([below, below]).badgeIds).toEqual([])
-  const qualified = report([{ ...event('a', 10), relative_grade: 'higher' }], 2)
-  expect(expertProgress([below, qualified]).badgeIds).toEqual(['a'])
-  expect(expertProgress([qualified, report([event('a', 8)], 3)]).badgeIds).toEqual([])
+it('consolide après trois séances distinctes qualifiantes, pas avant', () => {
+  expect(consolidatedTechniqueIds([report('s1', [event('1')]), report('s2', [event('2')])])).toEqual([])
+  expect(consolidatedTechniqueIds([report('s1', [event('1')]), report('s2', [event('2')]), report('s3', [event('3')])])).toEqual(['a'])
 })
-
-it('donne une stripe seulement après cinq badges techniques distincts', () => {
-  const four = ['a', 'b', 'c', 'd'].map((id) => event(id, 20))
-  expect(expertProgress([report(four)]).stripes).toBe(0)
-  expect(expertProgress([report([...four, event('e', 10)])]).stripes).toBe(1)
+it('ignore drill, grade inférieur, action subie et réussite non renseignée', () => {
+  const bad = [event('1', { context: 'drill' }), event('2', { relative_grade: 'lower' }), event('3', { outcome: 'received' }), event('4', { successes: null })]
+  expect(consolidatedTechniqueIds(bad.map((e, i) => report(`s${i}`, [e])))).toEqual([])
 })
-
-it('propose les trois techniques les plus proches sans inventer de réussite', () => {
-  const techniques = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: id }))
-  const counts = new Map([['a', 2], ['b', 8], ['c', 9], ['d', 7], ['e', 10]])
-  expect(nextExpertGoals(counts, techniques).map(({ id, remaining }) => [id, remaining]))
-    .toEqual([['c', 1], ['b', 2], ['d', 3]])
+it('seule la dernière révision d’un compte rendu compte', () => {
+  const reports = [report('s1', [event('1')], 1), report('s1', [], 2)]
+  expect(latestSessionReports(reports)).toHaveLength(1)
+  expect(latestSessionReports(reports)[0].revision).toBe(2)
 })

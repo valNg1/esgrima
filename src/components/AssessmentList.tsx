@@ -2,19 +2,31 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Technique } from '../types'
 import StarRating from './StarRating'
-import { DIFFICULTY_LABELS, EFFICACY_LABELS, PREFERENCE_LABELS } from '../lib/ratings'
+import { AXES, BADGE_MIN, evaluationStatus } from '../lib/evaluation'
+import type { TechniqueAssessment } from '../types'
 
-/* P0 07/12 : notation rapide depuis le profil. Autoévaluation distincte des expériences :
- * aucune expérience créée, aucun point attribué. La confirmation n'apparaît qu'après persistance. */
-export type AssessmentField = 'efficacy' | 'difficulty' | 'preference'
-export type Assessment = Partial<Record<AssessmentField, number | null>>
+/* Arbitrage DT/PO du 09/12 : l'Arsenal est la source unique des évaluations, trois axes Facilité / Efficacité / Expérience.
+ * Aucune expérience créée, aucun point attribué. La confirmation n'apparaît qu'après persistance.
+ * Les anciennes notes difficulté et préférence sont conservées et affichées, hors calcul. */
+export type AssessmentField = 'ease' | 'efficacy' | 'experience'
+export type Assessment = Partial<Record<AssessmentField | 'difficulty' | 'preference', number | null>>
 type RowState = { status: 'idle' | 'saving' | 'saved' | 'error'; error?: string }
-type Filter = 'all' | 'todo' | 'confirmed'
+type Filter = 'all' | 'todo' | 'reinforce' | 'badge'
 
-const FILTERS: [Filter, string][] = [['all', 'Toutes'], ['todo', 'À évaluer'], ['confirmed', 'Efficacité confirmée']]
+const FILTERS: [Filter, string][] = [['all', 'Toutes'], ['todo', 'À compléter'], ['reinforce', 'À renforcer'], ['badge', 'Badges']]
 
 type ConfirmState = { status: 'idle' | 'saving' | 'confirmed' | 'error'; error?: string }
-const FIELDS: AssessmentField[] = ['efficacy', 'difficulty', 'preference']
+const FIELDS: AssessmentField[] = ['ease', 'efficacy', 'experience']
+const asRow = (a: Assessment | undefined) => ({ ease: a?.ease ?? null, efficacy: a?.efficacy ?? null, experience: a?.experience ?? null }) as TechniqueAssessment
+
+function StatusChip({ a }: { a: Assessment | undefined }) {
+  const status = evaluationStatus(asRow(a))
+  const label = (keys: AssessmentField[]) => AXES.filter((x) => keys.includes(x.key)).map((x) => x.label.toLowerCase()).join(', ')
+  if (status === 'badge') return <span className="w-fit self-start rounded-full bg-gold/20 px-2 py-0.5 text-xs font-semibold text-gold-light">Badge ✓</span>
+  if (status === 'reinforce') return <span className="w-fit self-start rounded-full bg-red-400/15 px-2 py-0.5 text-xs font-semibold text-red-300">À renforcer · {label(FIELDS.filter((f) => a?.[f] != null && (a[f] as number) < BADGE_MIN))}</span>
+  if (status === 'incomplete') return <span className="w-fit self-start rounded-full border border-line px-2 py-0.5 text-xs text-ash">À compléter · {label(FIELDS.filter((f) => a?.[f] == null))}</span>
+  return null
+}
 const same = (a: Assessment, b: Assessment) => FIELDS.every((f) => (a[f] ?? null) === (b[f] ?? null))
 
 export default function AssessmentList({ techniques, assessments, save, saveAll, compact = false }: {
@@ -28,14 +40,13 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
   const [persisted, setPersisted] = useState<Record<string, Assessment>>(assessments)
   const [shown, setShown] = useState<Record<string, Assessment>>(assessments)
   const [state, setState] = useState<Record<string, RowState>>({})
-  const [open, setOpen] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const seq = useRef<Record<string, number>>({})
   const [confirm, setConfirm] = useState<Record<string, ConfirmState>>({})
 
   async function saveEvaluation(id: string) {
     if (!saveAll) return
-    const values: Assessment = { efficacy: shown[id]?.efficacy ?? null, difficulty: shown[id]?.difficulty ?? null, preference: shown[id]?.preference ?? null }
+    const values: Assessment = { ease: shown[id]?.ease ?? null, efficacy: shown[id]?.efficacy ?? null, experience: shown[id]?.experience ?? null }
     setConfirm((c) => ({ ...c, [id]: { status: 'saving' } }))
     try {
       const stored = await saveAll(id, values)
@@ -66,8 +77,13 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
     }
   }
 
-  const eff = (id: string) => persisted[id]?.efficacy ?? null
-  const visible = techniques.filter((t) => filter === 'all' || (filter === 'todo' ? eff(t.id) == null : (eff(t.id) ?? 0) >= 4))
+  const statusOf = (id: string) => evaluationStatus(asRow(persisted[id]))
+  const visible = techniques.filter((t) => filter === 'all' || (filter === 'todo' ? ['unrated', 'incomplete'].includes(statusOf(t.id)) : statusOf(t.id) === filter))
+  const legacy = (id: string) => {
+    const a = persisted[id]
+    if (a?.difficulty == null && a?.preference == null) return null
+    return <p className="mt-1 text-xs text-ash">Anciennes notes conservées, hors calcul :{a.difficulty != null && ` difficulté ${a.difficulty}/5`}{a.difficulty != null && a.preference != null && ' ·'}{a.preference != null && ` préférence ${a.preference}/5`}</p>
+  }
 
   return (
     <div>
@@ -86,14 +102,16 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
                 <div className="space-y-2">
                   <p className="font-display text-lg leading-tight text-bone">{t.name}</p>
                   <div className="grid grid-cols-[6.5rem_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[7rem_auto_1fr]">
-                    {([['efficacy', 'Efficacité', EFFICACY_LABELS], ['difficulty', 'Difficulté', DIFFICULTY_LABELS], ['preference', 'Préférence', PREFERENCE_LABELS]] as const).map(([f, label, labels]) => (
-                      <div key={f} className="contents">
-                        <span className="text-sm text-ash">{label}</span>
-                        <StarRating value={shown[t.id]?.[f] ?? null} label={label} labels={labels} onChange={(n) => void rate(t.id, f, n)} />
+                    {AXES.map((axis) => (
+                      <div key={axis.key} className="contents">
+                        <span className="text-sm text-ash">{axis.label}</span>
+                        <StarRating value={shown[t.id]?.[axis.key] ?? null} label={axis.label} labels={axis.levels} onChange={(n) => void rate(t.id, axis.key, n)} />
                         <span className="hidden sm:block" />
                       </div>
                     ))}
                   </div>
+                  <StatusChip a={persisted[t.id]} />
+                  {legacy(t.id)}
                   <p className="min-h-5 text-xs" aria-live="polite">
                     {st?.status === 'saving' && <span className="text-ash">Enregistrement…</span>}
                     {st?.status === 'saved' && <span className="text-emerald-400">Enregistré ✓</span>}
@@ -103,22 +121,22 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
               ) : (<>
               <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
                   <Link to={`/capsule/${t.id}`} className="min-w-0 break-words font-semibold leading-snug text-bone hover:text-gold-light sm:flex-1 sm:truncate">{t.name}</Link>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <StarRating value={shown[t.id]?.efficacy ?? null} label="Efficacité" labels={EFFICACY_LABELS} onChange={(n) => void rate(t.id, 'efficacy', n)} />
-                  <span className="w-24 text-right text-xs" aria-live="polite">
+                  <StatusChip a={persisted[t.id]} />
+                  <span className="text-xs" aria-live="polite">
                     {st?.status === 'saving' && <span className="text-ash">Enregistrement…</span>}
                     {st?.status === 'saved' && <span className="text-emerald-400">Enregistré ✓</span>}
                   </span>
-                  {!compact && <button type="button" className="text-xs text-gold-light underline-offset-2 hover:underline" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>Difficulté et préférence</button>}
-                  </div>
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                  {AXES.map((axis) => (
+                    <span key={axis.key} className="inline-flex items-center gap-2 text-xs text-ash">
+                      <span className="w-16">{axis.label}</span>
+                      <StarRating value={shown[t.id]?.[axis.key] ?? null} label={axis.label} labels={axis.levels} size="sm" onChange={(n) => void rate(t.id, axis.key, n)} />
+                    </span>
+                  ))}
                 </div>
                 {st?.status === 'error' && <p role="alert" className="mt-1 text-xs text-red-400">Non enregistré : {st.error}</p>}
-                {(compact || open === t.id) && (
-                  <div className="mt-2 flex flex-wrap gap-4 text-xs text-ash">
-                    <span>Difficulté <StarRating value={shown[t.id]?.difficulty ?? null} label="Difficulté" labels={DIFFICULTY_LABELS} size="sm" onChange={(n) => void rate(t.id, 'difficulty', n)} /></span>
-                    <span>Préférence <StarRating value={shown[t.id]?.preference ?? null} label="Préférence" labels={PREFERENCE_LABELS} size="sm" onChange={(n) => void rate(t.id, 'preference', n)} /></span>
-                  </div>
-                )}
+                {legacy(t.id)}
               </>)}
               {compact && saveAll && (() => {
                 const c = confirm[t.id] ?? { status: 'idle' }

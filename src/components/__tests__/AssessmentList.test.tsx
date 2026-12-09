@@ -16,10 +16,27 @@ function setup(save = vi.fn().mockResolvedValue(undefined), initial: Record<stri
 }
 
 describe('Liste de notation', () => {
-  it('une ligne par technique avec cinq étoiles d’efficacité', () => {
+  it('une ligne par technique, trois axes de cinq étoiles : Facilité, Efficacité, Expérience', () => {
     setup()
     expect(screen.getAllByRole('listitem')).toHaveLength(10)
-    expect(within(row('Technique 0')).getAllByRole('radio')).toHaveLength(5)
+    expect(within(row('Technique 0')).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Facilité', 'Efficacité', 'Expérience'])
+    expect(within(row('Technique 0')).getAllByRole('radio')).toHaveLength(15)
+  })
+  it('jalons 1 à 5 affichés sur chaque étoile', () => {
+    setup()
+    expect(star('Technique 0', 'Facilité', 5)).toHaveAccessibleName(/très facile/i)
+    expect(star('Technique 0', 'Expérience', 5)).toHaveAccessibleName(/au moins 5 fois/i)
+  })
+  it('statut de chaque technique : badge, à renforcer, à compléter', () => {
+    setup(undefined, { t0: { ease: 4, efficacy: 5, experience: 4 }, t1: { efficacy: 3 }, t2: { efficacy: 4 } })
+    expect(row('Technique 0')).toHaveTextContent(/badge ✓/i)
+    expect(row('Technique 1')).toHaveTextContent(/à renforcer · efficacité/i)
+    expect(row('Technique 2')).toHaveTextContent(/à compléter · facilité, expérience/i)
+  })
+  it('le statut suit aussitôt une note enregistrée (badge dès le troisième axe à 4)', async () => {
+    setup(undefined, { t0: { ease: 4, efficacy: 5 } })
+    await userEvent.click(star('Technique 0', 'Expérience', 4))
+    expect(await within(row('Technique 0')).findByText(/badge ✓/i)).toBeInTheDocument()
   })
   it('un clic = sauvegarde ; confirmation seulement après persistance', async () => {
     let resolve!: () => void
@@ -55,22 +72,24 @@ describe('Liste de notation', () => {
     expect(star('Technique 2', 'Efficacité', 5)).toBeChecked()
     expect(within(row('Technique 2')).getByText(/enregistré ✓/i)).toBeInTheDocument()
   })
-  it('filtres Toutes / À évaluer / Efficacité confirmée', async () => {
-    setup(undefined, { t0: { efficacy: 5 }, t1: { efficacy: 3 }, t2: { efficacy: 4 } })
-    await userEvent.click(screen.getByRole('tab', { name: /à évaluer/i }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(7)
-    await userEvent.click(screen.getByRole('tab', { name: /efficacité confirmée/i }))
-    expect(screen.getAllByRole('listitem').map((l) => l.getAttribute('aria-label'))).toEqual(['Technique 0', 'Technique 2'])
+  it('filtres Toutes / À compléter / À renforcer / Badges', async () => {
+    setup(undefined, { t0: { ease: 5, efficacy: 5, experience: 4 }, t1: { efficacy: 3 }, t2: { efficacy: 4 } })
+    await userEvent.click(screen.getByRole('tab', { name: /à compléter/i }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(8)
+    await userEvent.click(screen.getByRole('tab', { name: /à renforcer/i }))
+    expect(screen.getAllByRole('listitem').map((l) => l.getAttribute('aria-label'))).toEqual(['Technique 1'])
+    await userEvent.click(screen.getByRole('tab', { name: /badges/i }))
+    expect(screen.getAllByRole('listitem').map((l) => l.getAttribute('aria-label'))).toEqual(['Technique 0'])
     await userEvent.click(screen.getByRole('tab', { name: /toutes/i }))
     expect(screen.getAllByRole('listitem')).toHaveLength(10)
   })
-  it('difficulté et préférence conservées, notées indépendamment', async () => {
-    const save = setup()
-    await userEvent.click(within(row('Technique 3')).getByRole('button', { name: /difficulté et préférence/i }))
-    await userEvent.click(star('Technique 3', 'Difficulté', 4))
-    expect(save).toHaveBeenCalledWith('t3', { difficulty: 4 })
-    await userEvent.click(star('Technique 3', 'Préférence', 5))
-    expect(save).toHaveBeenCalledWith('t3', { preference: 5 })
+  it('facilité et expérience notées indépendamment ; les anciennes notes restent visibles, hors calcul', async () => {
+    const save = setup(undefined, { t3: { efficacy: 4, difficulty: 4, preference: 4 } })
+    await userEvent.click(star('Technique 3', 'Facilité', 4))
+    expect(save).toHaveBeenCalledWith('t3', { ease: 4 })
+    await userEvent.click(star('Technique 3', 'Expérience', 5))
+    expect(save).toHaveBeenCalledWith('t3', { experience: 5 })
+    expect(row('Technique 3')).toHaveTextContent(/anciennes notes conservées.*difficulté 4\/5.*préférence 4\/5/i)
   })
   it('lien vers la fiche technique', () => {
     setup()
@@ -89,30 +108,30 @@ describe('ESG-0055 — bouton « Enregistrer » sur la fiche (mode compact)', ()
 
   it('les trois notes sont visibles d’emblée ; la sauvegarde automatique reste active', async () => {
     const save = renderCompact(vi.fn())
-    expect(screen.getByRole('radiogroup', { name: 'Difficulté' })).toBeInTheDocument()
-    expect(screen.getByRole('radiogroup', { name: 'Préférence' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Facilité' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Expérience' })).toBeInTheDocument()
     await userEvent.click(s('Efficacité', 4))
     expect(save).toHaveBeenCalledWith('k', { efficacy: 4 })
   })
   it('« Enregistrer » envoie les trois notes et confirme uniquement après réponse de la base', async () => {
     let resolve!: (a: Assessment) => void
     const saveAll = vi.fn(() => new Promise<Assessment>((r) => { resolve = r }))
-    renderCompact(saveAll, { k: { efficacy: 4, difficulty: 2, preference: 5 } })
+    renderCompact(saveAll, { k: { ease: 2, efficacy: 4, experience: 5 } })
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
-    expect(saveAll).toHaveBeenCalledWith('k', { efficacy: 4, difficulty: 2, preference: 5 })
+    expect(saveAll).toHaveBeenCalledWith('k', { ease: 2, efficacy: 4, experience: 5 })
     expect(screen.queryByText('Évaluation enregistrée ✓')).toBeNull()
     expect(screen.getByRole('button', { name: /enregistrement/i })).toBeDisabled()
-    await act(async () => resolve({ efficacy: 4, difficulty: 2, preference: 5 }))
+    await act(async () => resolve({ ease: 2, efficacy: 4, experience: 5 }))
     expect(screen.getByText('Évaluation enregistrée ✓')).toBeInTheDocument()
   })
   it('valeurs relues différentes de celles envoyées : pas de confirmation, message explicite', async () => {
-    renderCompact(vi.fn().mockResolvedValue({ efficacy: 4, difficulty: null, preference: 5 }), { k: { efficacy: 4, difficulty: 2, preference: 5 } })
+    renderCompact(vi.fn().mockResolvedValue({ ease: null, efficacy: 4, experience: 5 }), { k: { ease: 2, efficacy: 4, experience: 5 } })
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/n’a pas été confirmée/i)
     expect(screen.queryByText('Évaluation enregistrée ✓')).toBeNull()
   })
   it('échec : message explicite et « Réessayer » relance l’enregistrement', async () => {
-    const saveAll = vi.fn().mockRejectedValueOnce(new Error('Réseau indisponible')).mockResolvedValueOnce({ efficacy: 3, difficulty: null, preference: null })
+    const saveAll = vi.fn().mockRejectedValueOnce(new Error('Réseau indisponible')).mockResolvedValueOnce({ ease: null, efficacy: 3, experience: null })
     renderCompact(saveAll, { k: { efficacy: 3 } })
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Réseau indisponible')
@@ -125,10 +144,10 @@ describe('ESG-0055 — bouton « Enregistrer » sur la fiche (mode compact)', ()
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
   })
   it('une nouvelle note après confirmation retire la confirmation', async () => {
-    renderCompact(vi.fn().mockResolvedValue({ efficacy: 4, difficulty: null, preference: null }), { k: { efficacy: 4 } })
+    renderCompact(vi.fn().mockResolvedValue({ ease: null, efficacy: 4, experience: null }), { k: { efficacy: 4 } })
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await screen.findByText('Évaluation enregistrée ✓')
-    await userEvent.click(s('Préférence', 5))
+    await userEvent.click(s('Expérience', 5))
     expect(screen.queryByText('Évaluation enregistrée ✓')).toBeNull()
   })
   it('liste du profil (non compacte) : pas de bouton, notation rapide inchangée', () => {

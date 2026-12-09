@@ -149,7 +149,7 @@ export default function Capsule() {
           const mine = assessments.rows.find((a) => a.technique_id === t.id)
           return (
             <AssessmentList key={t.id} compact techniques={[t]}
-              assessments={mine ? { [t.id]: { efficacy: mine.efficacy, difficulty: mine.difficulty, preference: mine.preference } satisfies Assessment } : {}}
+              assessments={mine ? { [t.id]: { ease: mine.ease ?? null, efficacy: mine.efficacy, experience: mine.experience ?? null, difficulty: mine.difficulty, preference: mine.preference } satisfies Assessment } : {}}
               save={async (id, patch) => { const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]; await assessTechnique(id, field, value) }}
               saveAll={async (id, values) => { const stored = await saveAssessment(id, values); void assessments.reload(); return stored }} />
           )
