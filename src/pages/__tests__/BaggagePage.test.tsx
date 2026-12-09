@@ -54,9 +54,40 @@ describe('P0 07/12 — notation rapide dans Mon arsenal technique', () => {
     expect(assessTechnique).toHaveBeenCalledWith('t', 'efficacy', 4)
     expect(await within(tri).findByText(/enregistré ✓/i)).toBeInTheDocument()
   })
-  it('l’autoévaluation ne compte pas comme une technique évaluée par expérience (aucun point)', async () => {
+})
+
+describe('RW-0002 (FCT-06) — Arsenal simplifié et relié au profil', () => {
+  const renderPage = () => {
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'Val' }, refresh: async () => {} }
+    render(<SessionContext.Provider value={value}><MemoryRouter><BaggagePage /></MemoryRouter></SessionContext.Provider>)
+  }
+  it('« Premiers pas » et les niveaux de couverture ne sont plus affichés', async () => {
     renderPage()
     await screen.findByRole('region', { name: /noter mes techniques/i })
-    expect(screen.getByRole('tab', { name: /explorées et évaluées · 1/i })).toBeInTheDocument()
+    expect(screen.queryByText(/premiers pas/i)).toBeNull()
+    expect(screen.queryByRole('list', { name: /niveaux de couverture/i })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: /mon arsenal technique/i })).toBeInTheDocument()
+  })
+  it('la section « Explorées et évaluées » est supprimée, les autres vues restent', async () => {
+    renderPage()
+    await screen.findByRole('region', { name: /noter mes techniques/i })
+    expect(screen.queryByRole('tab', { name: /explorées et évaluées/i })).toBeNull()
+    expect(screen.queryByText(/explorées et évaluées/i)).toBeNull()
+    expect(screen.getByRole('tab', { name: /enseignées/i })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /pratiquées en séance/i })).toBeInTheDocument()
+  })
+  it('les notes alimentent le profil : forces et lien vers le profil de combattant', async () => {
+    renderPage()
+    const link = await screen.findByTestId('arsenal-profile-link')
+    expect(link).toHaveTextContent(/1 force/)
+    expect(link.closest('a') ?? link).toHaveAttribute('href', '/')
+  })
+  it('une nouvelle note 4 se reflète aussitôt dans le profil', async () => {
+    renderPage()
+    const box = await screen.findByRole('region', { name: /noter mes techniques/i })
+    const tri = await within(box).findByRole('listitem', { name: 'Triangle' })
+    await userEvent.click(within(within(tri).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^4 étoiles/ }))
+    await within(tri).findByText(/enregistré ✓/i)
+    expect(screen.getByTestId('arsenal-profile-link')).toHaveTextContent(/2 forces/)
   })
 })

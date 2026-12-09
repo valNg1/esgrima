@@ -12,7 +12,7 @@ export default function ProfileStrengths() {
   if (profiles.loading) return null
   return (
     <details className="mt-3 text-sm text-ash">
-      <summary className="cursor-pointer">Mes forces{strengths.length ? ' · ' + strengths.join(', ') : ''}</summary>
+      <summary className="cursor-pointer">Mes points forts déclarés{strengths.length ? ' · ' + strengths.join(', ') : ''}</summary>
       <form className="mt-2 grid gap-2" onSubmit={async (event) => {
         event.preventDefault()
         if (!draft || saving) return

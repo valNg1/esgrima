@@ -5,7 +5,6 @@ import { useStaffIds } from '../hooks/useStaffIds'
 import { useSession } from '../lib/session'
 import { libraryTechniques } from '../lib/sharing'
 import { technicalBaggage, type ExploredCapsule } from '../lib/baggage'
-import { TECHNIQUE_LEVELS } from '../lib/personas'
 import { capsuleDate, isoWeek } from '../lib/weeklyActivity'
 import { weekKey } from '../lib/journal'
 import { formatDateFr, todayIso } from '../lib/dates'
@@ -16,11 +15,10 @@ import { experienceDisplay } from '../lib/ratings'
 import type { Experience, Technique, TechniqueAssessment, TrainingSession } from '../types'
 import AssessmentList, { type Assessment } from '../components/AssessmentList'
 import { assessTechnique } from '../lib/api'
-import PersonaAvatar from '../components/PersonaAvatar'
 import StarRating from '../components/StarRating'
 import Visual from '../components/Visual'
 
-type View = 'enseignees' | 'pratiquees' | 'explorees' | 'consolider' | 'positives'
+type View = 'enseignees' | 'pratiquees' | 'consolider' | 'positives'
 const CONTEXT_ICON: Record<Experience['context'], string> = { cours: '🥋', drill: '🔁', randori: '🤼', competition: '🏆' }
 
 interface Tile { technique: Technique; explored?: ExploredCapsule }
@@ -62,7 +60,8 @@ export default function BaggagePage() {
   const sessions = useRows<TrainingSession>('sessions')
   const assessments = useRows<TechniqueAssessment>('assessments')
   const staff = useStaffIds()
-  const [view, setView] = useState<View>('explorees')
+  const [view, setView] = useState<View>('enseignees')
+  const [local, setLocal] = useState<Record<string, Partial<Assessment>>>({})
   if (!member) return null
   const me = member.user_id
   const myTech = libraryTechniques(techniques.rows, me, staff)
@@ -72,48 +71,49 @@ export default function BaggagePage() {
   const tiles: Record<View, Tile[]> = {
     enseignees: taught,
     pratiquees: b.practicedNotEvaluated.map((t) => ({ technique: t })),
-    explorees: b.explored.map((e) => ({ technique: e.technique, explored: e })),
     consolider: b.toConsolidate.map((e) => ({ technique: e.technique, explored: e })),
     positives: b.positive.map((e) => ({ technique: e.technique, explored: e })),
   }
-  const tabs: [View, string][] = [['enseignees', 'Enseignées'], ['pratiquees', 'Pratiquées en séance'], ['explorees', 'Explorées et évaluées'], ['consolider', 'À consolider'], ['positives', 'Évaluées positivement']]
+  const tabs: [View, string][] = [['enseignees', 'Enseignées'], ['pratiquees', 'Pratiquées en séance'], ['consolider', 'À consolider'], ['positives', 'Évaluées positivement']]
   const mine = experiences.rows.filter((e) => e.owner_id === me && byId.has(e.technique_id))
   const recent = recentExperiences(mine, 8)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
+  const efficacy = new Map(assessments.rows.map((a) => [a.technique_id, a.efficacy]))
+  Object.entries(local).forEach(([id, patch]) => { if (patch.efficacy !== undefined) efficacy.set(id, patch.efficacy) })
+  const scored = myTech.map((t) => efficacy.get(t.id)).filter((n): n is number => n != null)
+  const forces = scored.filter((n) => n >= 4).length
+  const weak = scored.filter((n) => n >= 1 && n <= 3).length
 
   return (
     <div className="space-y-5">
-      <header className="carbon flex flex-col gap-4 rounded-3xl border border-line p-5 sm:flex-row sm:items-center lg:p-7">
-        <PersonaAvatar level={b.level} className="h-28 w-28 shrink-0 self-center sm:self-auto lg:h-36 lg:w-36" />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Mon arsenal technique</p>
-          <h1 className="font-fight mt-1 break-words text-[2.5rem] text-bone sm:text-5xl">{b.level.name}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ash">{b.level.description}</p>
-          <p className="mt-2 text-sm text-bone">{b.count} technique{b.count > 1 ? 's' : ''} explorée{b.count > 1 ? 's' : ''}{b.progress.next ? ` · encore ${b.progress.remaining} pour ${b.progress.next.name}` : ''}</p>
-          <Link to="/referentiel" className="mt-2 inline-flex text-sm font-semibold text-gold-light">Voir la couverture du référentiel</Link>
+      <header className="carbon rounded-3xl border border-line p-5 lg:p-7">
+        <h1 className="font-fight break-words text-[2.5rem] text-bone sm:text-5xl">Mon arsenal technique</h1>
+        <p className="mt-1 max-w-2xl text-sm text-ash">{myTech.length} technique{myTech.length > 1 ? 's' : ''} dans ta bibliothèque. Tes notes d’efficacité alimentent ton profil de combattant.</p>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link to="/" data-testid="arsenal-profile-link" className="inline-flex font-semibold text-gold-light">
+            Mon profil de combattant · {forces} force{forces > 1 ? 's' : ''} (notes 4–5) · {weak} à renforcer (notes 1–3)
+          </Link>
+          <Link to="/referentiel" className="inline-flex font-semibold text-gold-light">Voir la couverture du référentiel</Link>
         </div>
-        <ol aria-label="Niveaux de couverture technique" className="flex gap-1.5 self-center">
-          {TECHNIQUE_LEVELS.map((l) => (
-            <li key={l.id} title={`${l.name} · dès ${l.min} technique${l.min > 1 ? 's' : ''}`} aria-current={l.id === b.level.id ? 'true' : undefined}>
-              <PersonaAvatar level={l} className={`h-10 w-10 ${b.count >= l.min ? '' : 'opacity-35 grayscale'}`} />
-            </li>
-          ))}
-        </ol>
       </header>
 
       <section aria-labelledby="noter-titre" className="card p-4 sm:p-6">
         <h2 id="noter-titre" className="font-display text-2xl text-bone">Noter mes techniques</h2>
-        <p className="mt-1 text-sm text-ash">Un clic sur une étoile enregistre ton efficacité. Cette autoévaluation ne crée aucune expérience et ne rapporte aucun point.</p>
+        <p className="mt-1 text-sm text-ash">Un clic sur une étoile enregistre ton efficacité. Notes 4 et 5 : tes forces ; notes 1 à 3 : techniques à renforcer dès plus de trois tentatives confirmées. Cette autoévaluation ne crée aucune expérience et ne rapporte aucun point.</p>
         <div className="mt-3">
           {assessments.loading || techniques.loading ? <p className="text-sm text-ash">Chargement…</p> : assessments.error ? <p role="alert" className="text-sm text-red-400">Notes indisponibles : {assessments.error}</p> : (
             <AssessmentList key={assessments.rows.length} techniques={myTech}
               assessments={Object.fromEntries(assessments.rows.map((a) => [a.technique_id, { efficacy: a.efficacy, difficulty: a.difficulty, preference: a.preference } satisfies Assessment]))}
-              save={async (id, patch) => { const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]; await assessTechnique(id, field, value) }} />
+              save={async (id, patch) => {
+                const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]
+                await assessTechnique(id, field, value)
+                setLocal((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [field]: value } }))
+              }} />
           )}
         </div>
       </section>
 
-      <p className="text-xs text-ash">Les étoiles traduisent ton ressenti personnel lors de la pratique : elles ne certifient aucune maîtrise technique. Une technique compte dans ton arsenal dès que tu l’as explorée et évaluée.</p>
+      <p className="text-xs text-ash">Les étoiles traduisent ton ressenti personnel lors de la pratique : elles ne certifient aucune maîtrise technique. </p>
 
       <div role="tablist" aria-label="Vues de mon arsenal technique" className="flex flex-wrap gap-2">
         {tabs.map(([k, label]) => (
@@ -126,7 +126,7 @@ export default function BaggagePage() {
         <ul aria-label="Galerie des techniques" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
           {tiles[view].map((t) => <CapsuleTile key={t.technique.id} tile={t} />)}
         </ul>
-      ) : <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ash">{view === 'explorees' ? 'Ouvre une technique et touche une étoile pour commencer ton arsenal.' : 'Aucune technique dans cette vue pour l’instant.'}</p>}
+      ) : <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ash">Aucune technique dans cette vue pour l’instant.</p>}
 
       <section className="card p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between">

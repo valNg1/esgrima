@@ -1,5 +1,5 @@
 import type { TechniqueAssessment } from '../types'
-import { techniquesToStrengthen } from '../lib/reinforcement'
+import { reinforcementOverview } from '../lib/profileInsights'
 import ReinforcementList from '../components/ReinforcementList'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
@@ -47,7 +47,7 @@ export default function ProgressionPage() {
         {consolidatedIds.length ? <ul>{showTechniques(consolidatedIds)}</ul> : <p className="text-sm text-ash">Aucune consolidation confirmée.</p>}
         <h3 className="mt-3 font-semibold">{signatureIds.length > 1 ? 'Techniques signatures ex æquo' : 'Technique signature'}</h3>
         {signatureIds.length ? <ul>{showTechniques(signatureIds)}</ul> : <p className="text-sm text-ash">Aucun badge Expert à départager.</p>}
-        {!assessments.loading && !assessments.error && <ReinforcementList items={techniquesToStrengthen(reports.rows, assessments.rows, personal.library ?? [])} />}
+        {!assessments.loading && !assessments.error && <ReinforcementList items={reinforcementOverview(reports.rows, assessments.rows, personal.library ?? []).items} />}
       </section>}
       <section className="card p-4 sm:p-6" aria-labelledby="paliers">
         <h2 id="paliers" className="font-display text-2xl text-bone">Seuils de statut</h2>

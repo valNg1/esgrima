@@ -24,14 +24,14 @@ function renderLib(path = '/bibliotheque') {
 }
 
 describe('Library — vues', () => {
-  it('ouvre par défaut le calendrier de saison', async () => {
+  it('RW-0002 (FCT-06) : le calendrier de la saison est supprimé, la liste des fiches s’ouvre directement', async () => {
     renderLib()
-    expect(await screen.findByRole('button', { name: /case 1.*kimura/i })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /calendrier/i })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('ESG-T-0037')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /calendrier/i })).toBeNull()
+    expect(screen.queryByText(/calendrier de saison/i)).toBeNull()
   })
-  it('bascule vers la liste et conserve les fiches', async () => {
-    renderLib()
-    await userEvent.click(await screen.findByRole('tab', { name: /liste/i }))
+  it('un ancien lien ?vue=liste reste valide', async () => {
+    renderLib('/bibliotheque?vue=liste')
     expect(await screen.findByText('ESG-T-0037')).toBeInTheDocument()
   })
   it('ouvre directement une fiche en vue liste via ?t=', async () => {

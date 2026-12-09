@@ -70,16 +70,18 @@ describe('Vue détaillée Intensité', () => {
 })
 
 describe('Vue détaillée Bagage technique', () => {
-  it('galerie chronologique des capsules explorées, vignette, note, semaine', async () => {
+  it('galerie : vignette, note, semaine (RW-0002 : vue « Explorées et évaluées » supprimée)', async () => {
     renderAs(<BaggagePage />)
-    const gallery = await screen.findByRole('list', { name: /galerie/i })
-    const items = within(gallery).getAllByRole('link')
-    expect(items.map((a) => a.getAttribute('href'))).toEqual(['/capsule/t', '/capsule/k'])
+    await screen.findByRole('list', { name: /galerie/i })
+    expect(screen.queryByRole('tab', { name: /explorées/i })).toBeNull()
+    await userEvent.click(screen.getByRole('tab', { name: /évaluées positivement · 1/i }))
+    const items = [null, ...within(screen.getByRole('list', { name: /galerie/i })).getAllByRole('link')] as HTMLElement[]
+    expect(items[1].getAttribute('href')).toBe('/capsule/k')
     expect(items[1]).toHaveTextContent('S41')
     expect(within(items[1]).getByRole('img', { name: /5 sur 5/i })).toBeInTheDocument()
     expect(items[1].querySelector('img[src*="ytimg"]')).not.toBeNull()
   })
-  it('quatre vues : enseignées, explorées, à consolider, positives', async () => {
+  it('vues conservées : enseignées, à consolider, positives', async () => {
     renderAs(<BaggagePage />)
     await screen.findByRole('list', { name: /galerie/i })
     await userEvent.click(screen.getByRole('tab', { name: /enseignées · 3/i }))

@@ -10,10 +10,8 @@ import { giftEventKey } from '../lib/gifts'
 import { filterTechniques, masteryLabel, MASTERY_LEVELS, relatedTechniques, techniqueFacets } from '../lib/library'
 import { formatDateFr } from '../lib/dates'
 import { giLabel, kindLabel } from '../lib/labels'
-import type { ChainLink, CrossRef, Experience, GiMode, Lesson, ReferenceTechnique, Technique, TechniqueDraft, TrainingSession } from '../types'
+import type { ChainLink, CrossRef, GiMode, Lesson, ReferenceTechnique, Technique, TechniqueDraft, TrainingSession } from '../types'
 import TechniqueForm from '../components/TechniqueForm'
-import TechniqueCalendar from '../components/TechniqueCalendar'
-import { todayIso } from '../lib/dates'
 import { Badge, Card, CardTitle, Empty, ErrorText, Loading, PageHeader } from '../components/ui'
 
 export default function Library() {
@@ -25,7 +23,6 @@ export default function Library() {
   const chains = useRows<ChainLink>('chains')
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
   const lessons = useRows<Lesson>('lessons', 'planned_date', false)
-  const experiences = useRows<Experience>('experiences')
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('')
@@ -36,7 +33,6 @@ export default function Library() {
   const [error, setError] = useState<string | null>(null)
   const uncertainOnly = params.get('incertaines') === '1'
   const selected = params.get('t')
-  const view = params.get('vue') === 'liste' || selected ? 'liste' : 'calendrier'
 
   const staff = useStaffIds()
   const mine = useMemo(() => libraryTechniques(techniques.rows, member?.user_id ?? '', staff), [techniques.rows, member, staff])
@@ -55,13 +51,6 @@ export default function Library() {
     else next.delete('t')
     setParams(next)
     if (id && window.innerWidth < 1024) setTimeout(() => document.getElementById('fiche')?.scrollIntoView({ behavior: 'smooth' }), 50)
-  }
-  function setView(v: 'liste' | 'calendrier') {
-    const next = new URLSearchParams(params)
-    next.delete('t')
-    if (v === 'liste') next.set('vue', 'liste')
-    else next.delete('vue')
-    setParams(next)
   }
   function toggleUncertain(on: boolean) {
     const next = new URLSearchParams(params)
@@ -94,11 +83,7 @@ export default function Library() {
           <TechniqueForm initial={editing === 'new' ? undefined : editing} techniques={mine} onSubmit={save} onCancel={() => setEditing(null)} />
         </Card>
       )}
-      <div className="mb-5 inline-flex rounded-xl border border-sand-dark bg-white p-1 text-sm" role="tablist" aria-label="Vue de la bibliothèque">
-        <button role="tab" aria-selected={view === 'calendrier'} className={`rounded-md px-3 py-1.5 ${view === 'calendrier' ? 'bg-brand-green text-white' : 'text-stone-600 hover:text-ink'}`} onClick={() => setView('calendrier')}>Calendrier de saison</button>
-        <button role="tab" aria-selected={view === 'liste'} className={`rounded-md px-3 py-1.5 ${view === 'liste' ? 'bg-brand-green text-white' : 'text-stone-600 hover:text-ink'}`} onClick={() => setView('liste')}>Liste & fiches</button>
-      </div>
-      {view === 'calendrier' ? (techniques.loading ? <Loading /> : <TechniqueCalendar techniques={mine} today={todayIso()} onOpen={(id) => navigate(`/capsule/${id}`)} experienceCounts={experiences.rows.reduce<Record<string, number>>((acc, e) => { if (e.owner_id === member?.user_id) acc[e.technique_id] = (acc[e.technique_id] ?? 0) + 1; return acc }, {})} />) : (<>
+      <>
       <div className="mb-4 flex flex-wrap gap-2">
         <input className="input max-w-xs" placeholder="Rechercher (nom FR/EN/PT, ID, note)…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
         <select className="input w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Famille">
@@ -222,7 +207,7 @@ export default function Library() {
           </div>
         </div>
       )}
-      </>)}
+      </>
     </>
   )
 }

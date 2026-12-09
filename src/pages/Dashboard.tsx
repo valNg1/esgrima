@@ -11,18 +11,21 @@ import Visual from '../components/Visual'
 import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
-import { techniquesToStrengthen } from '../lib/reinforcement'
+import { combatStyle, progressTile, reinforcementOverview, strengthsFromAssessments } from '../lib/profileInsights'
+import ProfileForces from '../components/ProfileForces'
 import ReinforcementList from '../components/ReinforcementList'
 import { BADGES_PER_STRIPE, nextExpertGoals, expertProgress } from '../lib/expertBadges'
 import { FIGHTER_STATUSES } from '../lib/fighterConfig'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
-function Stat({ id, value, label }: { id: string; value: string; label: string }) {
+function Stat({ id, value, label, to, detail }: { id: string; value: string; label: string; to: string; detail?: string }) {
   return (
-    <div data-testid={id} className="min-w-0 rounded-2xl border border-gold/25 bg-carbon/70 px-1.5 py-2.5 sm:px-3 text-center backdrop-blur-sm">
+    <Link to={to} data-testid={id} aria-label={`${label} : ${value}${detail ? ' et ' + detail : ''}`}
+      className="block min-w-0 rounded-2xl border border-gold/25 bg-carbon/70 px-1.5 py-2.5 text-center backdrop-blur-sm transition hover:border-gold/70 hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold sm:px-3">
       <span className="block whitespace-nowrap font-fight text-2xl leading-none text-bone not-italic sm:text-4xl">{value}</span>
+      {detail && <span className="mt-0.5 block whitespace-nowrap text-xs font-semibold text-gold-light">{detail}</span>}
       <span className="mt-1 block text-[9px] font-semibold uppercase leading-tight tracking-[0.08em] text-ash sm:text-[10px] sm:tracking-[0.18em]">{label}</span>
-    </div>
+    </Link>
   )
 }
 
@@ -44,6 +47,9 @@ export default function Dashboard() {
   const emblem = FIGHTER_STATUSES[STATUS_LEVELS.indexOf(status.current)]
   const statusAvailable = !p.loading && !reports.loading && !reports.error
   const name = p.member.display_name || 'Combattant'
+  const forces = strengthsFromAssessments(assessments.rows, p.library ?? [])
+  const style = combatStyle(forces)
+  const tile = statusAvailable ? progressTile(status) : { value: '—', detail: '', label: '' }
   const favoriteIds = new Set(assessments.rows.filter((row) => (row.preference ?? 0) >= 4).map((row) => row.technique_id))
   const favorites = (p.library ?? []).filter((item) => favoriteIds.has(item.id))
   const lastSession = sessions.rows.find((session) => reports.rows.some((report) => report.session_id === session.id))
@@ -70,28 +76,32 @@ export default function Dashboard() {
             <div className="min-w-0">
               <p id="profil-title" className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon profil de combattant</p>
               <p className="mt-0.5 truncate text-base text-stone-700 sm:text-lg">{name}</p>
-              <h1 className="font-fight mt-0.5 break-words text-[2.25rem] text-bone sm:text-5xl 2xl:text-6xl">{statusAvailable ? status.current.name : 'Progression'}</h1>
+              <h1 className="font-fight mt-0.5 text-[1.75rem] leading-tight text-bone [overflow-wrap:normal] min-[400px]:text-[2.1rem] sm:text-5xl 2xl:text-6xl">{statusAvailable ? status.current.name : 'Progression'}</h1>
 
               <p className="mt-2 hidden text-sm text-ash sm:block">{emblem.tagline}</p>
             </div>
           </div>
           <div className="min-w-0">
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <Stat id="stat-hours" value={`${nf(hours)} h`} label="Entraînement" />
-              <Stat id="stat-techniques" value={nf(techniques)} label="Techniques" />
-              <Stat id="stat-stripes" value={statusAvailable ? nf(stripes) : "—"} label="Stripes Esgrima" />
+              <Stat id="stat-hours" to="/journal" value={`${nf(hours)} h`} label="Entraînement" />
+              <Stat id="stat-techniques" to="/bagage" value={nf(techniques)} label="Techniques" />
+              <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
             <DeclaredGrade />
+            {!assessments.loading && <ProfileForces forces={forces} error={assessments.error} />}
             <ProfileStrengths />
             {!reports.loading && !assessments.loading && !reports.error && !assessments.error &&
-              <ReinforcementList items={techniquesToStrengthen(reports.rows, assessments.rows, p.library ?? [])} />}
-            <details className="mt-3 text-sm text-ash">
-              <summary className="cursor-pointer">Mon style de combat</summary>
-              {favorites.length || reportedNames.length ? <ul className="mt-1 space-y-1">
+              <ReinforcementList {...reinforcementOverview(reports.rows, assessments.rows, p.library ?? [])} />}
+            {!assessments.loading && <details data-testid="profile-style" className="mt-3 text-sm text-ash">
+              <summary className="cursor-pointer">Mon style de combat{style.length ? ` · ${style[0].family}` : ''}</summary>
+              <ul className="mt-1 space-y-1">
+                <li><strong>Selon mes notes d’efficacité :</strong> {assessments.error ? 'notes indisponibles.' : style.length
+                  ? style.map((s) => `${s.family} · ${s.count}`).join(', ')
+                  : 'données insuffisantes. Note des techniques 4 ou 5 en efficacité pour faire apparaître tes familles fortes.'}</li>
                 {favorites.length > 0 && <li><strong>Préférences notées :</strong> {favorites.slice(0, 3).map((technique) => technique.name).join(', ')}</li>}
                 {reportedNames.length > 0 && <li><strong>Faits du dernier compte rendu :</strong> {reportedNames.join(', ')}</li>}
-              </ul> : <p className="mt-1">Données insuffisantes. Les favoris et les faits confirmés du dernier compte rendu alimentent cette synthèse.</p>}
-            </details>
+              </ul>
+            </details>}
             {higher.counted > 0 && <p className="mt-2 text-sm text-gold-light">Contre plus gradés : {higher.successes}/{higher.attempts} réussites · {Math.round(higher.successes / higher.attempts * 100)} %</p>}
             <Link to="/progression" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>
