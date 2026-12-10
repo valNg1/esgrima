@@ -13,6 +13,8 @@ import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
 import { progressTile } from '../lib/profileInsights'
 import ProfileForces from '../components/ProfileForces'
+import { useStaffIds } from '../hooks/useStaffIds'
+import { matrixCrossRefs } from '../lib/sharing'
 import TechnicalMatrix from '../components/TechnicalMatrix'
 import { FighterIdentity, PlayGoals, TrainingProfileCard, Trajectory } from '../components/FighterJourney'
 import { buildMatrix, technicalLevel } from '../lib/matrix'
@@ -44,6 +46,7 @@ export default function Dashboard() {
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
   const reports = useRows<SessionReport>('sessionReports', 'updated_at', false)
   const videosFeed = useRows<{ id: string; title: string; video_id: string }>('followedVideos', 'created_at', false)
+  const staff = useStaffIds()
   const references = useRows<ReferenceTechnique>('references', 'name')
   const crossRefs = useRows<CrossRef>('crossRefs')
   const profiles = useRows<{ belt: Belt | null }>('practitionerProfiles')
@@ -76,7 +79,7 @@ export default function Dashboard() {
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
   const me = p.member.user_id
   const matrixReady = !assessments.loading && !assessments.error && !references.loading && !crossRefs.loading
-  const matrix = buildMatrix({ references: references.rows, crossRefs: crossRefs.rows.filter((c) => c.owner_id === me), assessments: assessments.rows, techniques: p.library ?? [] })
+  const matrix = buildMatrix({ references: references.rows, crossRefs: matrixCrossRefs(crossRefs.rows, me, staff), assessments: assessments.rows, techniques: p.library ?? [] })
   const level = references.rows.length ? technicalLevel(matrix.byBelt) : null
   const tprofile = trainingProfile({ sessions: sessions.rows, me, today: p.today })
   const jouer = matrixReady && !sessions.loading ? playGoals({ matrix, profile: tprofile }) : []

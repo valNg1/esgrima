@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useStaffIds } from '../hooks/useStaffIds'
 import { useSession } from '../lib/session'
-import { libraryTechniques } from '../lib/sharing'
+import { libraryTechniques, matrixCrossRefs } from '../lib/sharing'
 import { arsenalProgress } from '../lib/evaluation'
 import { MAIN_FAMILIES, familyProfile, isMainFamily, type MainFamily } from '../lib/families'
 import { assessTechnique, updateRow } from '../lib/api'
@@ -40,7 +40,7 @@ export default function BaggagePage() {
   const selected = isMainFamily(famille) ? famille : null
   const grade = MATRIX_BELTS.find((b) => b === params.get('grade')) ?? null
   const axis = grade ? undefined : profile.axes.find((a) => a.family === selected)
-  const matrix = buildMatrix({ references: references.rows, crossRefs: crossRefs.rows.filter((c) => c.owner_id === me), assessments: merged as TechniqueAssessment[], techniques: library })
+  const matrix = buildMatrix({ references: references.rows, crossRefs: matrixCrossRefs(crossRefs.rows, me, staff), assessments: merged as TechniqueAssessment[], techniques: library })
   const cell = selected && grade ? matrix.cells.find((c) => c.family === selected && c.belt === grade) : undefined
   const cellTechniques = cell ? library.filter((t) => cell.references.some((r) => r.linked.some((l) => l.technique.id === t.id))) : []
   const ready = !techniques.loading && !assessments.loading && !assessments.error && !references.loading && !crossRefs.loading

@@ -44,3 +44,23 @@ describe('DEC-015 — volume collectif', () => {
     expect(collectiveVolumes(v, new Set([ADMIN, 'dir']))).toEqual([v[1]])
   })
 })
+
+import { matrixCrossRefs } from '../sharing'
+describe('ESG-0070 — correspondances prises en compte dans la matrice', () => {
+  const x = (id: string, owner_id: string, technique_id = 't', reference_id = 'r') => ({ id, owner_id, technique_id, reference_id, relation: 'identique' as const, note: null, created_at: '' })
+  it('élève : ses correspondances + celles du staff (bibliothèque partagée), jamais celles d’un autre élève', () => {
+    const rows = [x('a', 'me', 't1'), x('b', 'prof', 't2'), x('c', 'autre', 't3')]
+    expect(matrixCrossRefs(rows, 'me', new Set(['prof'])).map((r) => r.id)).toEqual(['a', 'b'])
+  })
+  it('admin (staff) : n’intègre pas les correspondances personnelles des élèves', () => {
+    const rows = [x('a', 'me', 't1'), x('c', 'eleve', 't3')]
+    expect(matrixCrossRefs(rows, 'me', new Set(['me'])).map((r) => r.id)).toEqual(['a'])
+  })
+  it('doublon (même technique, même fiche) : compté une seule fois, la sienne prioritaire', () => {
+    const rows = [x('b', 'prof', 't1', 'r1'), x('a', 'me', 't1', 'r1')]
+    expect(matrixCrossRefs(rows, 'me', new Set(['prof'])).map((r) => r.id)).toEqual(['a'])
+  })
+  it('liste du staff pas encore chargée : uniquement les siennes', () => {
+    expect(matrixCrossRefs([x('a', 'me'), x('b', 'prof', 't2')], 'me', null).map((r) => r.id)).toEqual(['a'])
+  })
+})

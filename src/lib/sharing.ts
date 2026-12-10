@@ -6,6 +6,14 @@ export function libraryTechniques(rows: Technique[], me: string, staff: StaffIds
   return rows.filter((t) => t.owner_id === me || (!!staff && staff.has(t.owner_id)))
 }
 
+export function matrixCrossRefs<T extends { owner_id: string; technique_id: string; reference_id: string }>(rows: T[], me: string, staff: StaffIds): T[] {
+  const kept = rows.filter((r) => r.owner_id === me || (!!staff && staff.has(r.owner_id) && r.owner_id !== me))
+  const ordered = [...kept.filter((r) => r.owner_id === me), ...kept.filter((r) => r.owner_id !== me)]
+  const seen = new Set<string>()
+  const out = ordered.filter((r) => { const k = `${r.technique_id}|${r.reference_id}`; if (seen.has(k)) return false; seen.add(k); return true })
+  return rows.filter((r) => out.includes(r))
+}
+
 export function isOwner(row: { owner_id: string }, me: string | undefined): boolean {
   return !!me && row.owner_id === me
 }

@@ -27,7 +27,7 @@ function seed() {
       { id: 'rt', name: 'Triangle depuis la garde fermée', aliases: [], category: null, technique_type: null, position_start: null, description: null, source_label: null, source_url: null, belt_level: 'blanche', created_at: '', kind: 'technique', family: 'Soumissions' },
       { id: 'rd', name: 'La garde De La Riva', aliases: [], category: null, technique_type: null, position_start: null, description: null, source_label: null, source_url: null, belt_level: 'bleue', created_at: '', kind: 'technique', family: 'Gardes' }],
     crossRefs: [{ id: 'x1', owner_id: 'u1', technique_id: 'k', reference_id: 'rk', relation: 'identique', note: null, created_at: '' },
-      { id: 'x2', owner_id: 'u1', technique_id: 't', reference_id: 'rt', relation: 'identique', note: null, created_at: '' }],
+      { id: 'x2', owner_id: 'prof', technique_id: 't', reference_id: 'rt', relation: 'identique', note: null, created_at: '' }],
   }
   ;(db.assessments as { technique_id: string; preference: number | null }[]).forEach((a) => { if (a.technique_id === 'k') a.preference = 5; if (a.technique_id === 't') a.preference = 1 })
 }
@@ -133,7 +133,7 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes>
       <Route path="/" element={<Dashboard />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
   }
-  it('le profil de combattant affiche la Technical Fighter Matrix à la place du spider chart', async () => {
+  it('le profil de combattant affiche la Technical Fighter Matrix à la place du spider chart (correspondances du staff partagées incluses)', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(await within(box).findByRole('table', { name: /technical fighter matrix/i })).toBeInTheDocument()
