@@ -29,8 +29,10 @@ function StatusChip({ a }: { a: Assessment | undefined }) {
 }
 const same = (a: Assessment, b: Assessment) => FIELDS.every((f) => (a[f] ?? null) === (b[f] ?? null))
 
-export default function AssessmentList({ techniques, assessments, save, saveAll, compact = false }: {
+export default function AssessmentList({ techniques, assessments, save, saveAll, compact = false, filters = true }: {
   compact?: boolean
+  /** ESG-0061 : liste d'une famille sans onglets de filtre. */
+  filters?: boolean
   /** ESG-0055 (fiche) : enregistre les trois notes et renvoie les valeurs relues en base. */
   saveAll?: (techniqueId: string, values: Assessment) => Promise<Assessment>
   techniques: Technique[]
@@ -87,7 +89,7 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
 
   return (
     <div>
-      {!compact && <div role="tablist" aria-label="Filtrer les techniques" className="mb-3 flex flex-wrap gap-2">
+      {!compact && filters && <div role="tablist" aria-label="Filtrer les techniques" className="mb-3 flex flex-wrap gap-2">
         {FILTERS.map(([f, label]) => (
           <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
             className={`rounded-full px-3 py-1.5 text-sm font-semibold ${filter === f ? 'gold' : 'border border-line text-ash'}`}>{label}</button>

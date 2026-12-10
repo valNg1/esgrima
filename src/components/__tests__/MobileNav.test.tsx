@@ -11,6 +11,6 @@ describe('Navigation mobile', () => {
     const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'V' }, refresh: async () => {} }
     render(<SessionContext.Provider value={value}><MemoryRouter><Layout /></MemoryRouter></SessionContext.Provider>)
     const bar = screen.getByRole('navigation', { name: /navigation mobile/i })
-    expect([...bar.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/bibliotheque', '/progression', '/journal', '/inspiration'])
+    expect([...bar.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/bagage', '/progression', '/journal', '/inspiration'])
   })
 })

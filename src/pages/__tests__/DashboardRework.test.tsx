@@ -2,7 +2,8 @@
 // badges et stripes sans condition d'opposition, techniques du profil cliquables.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, session } from '../../test/fixtures'
 
@@ -115,5 +116,29 @@ describe('Profil alimenté automatiquement par l’Arsenal', () => {
     renderDash()
     expect(await screen.findByTestId('profile-forces')).toHaveTextContent(/notes indisponibles/i)
     vi.restoreAllMocks()
+  })
+})
+
+describe('ESG-0061 — spider chart et note audio sur l’Accueil', () => {
+  function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + decodeURIComponent(l.search)}</p> }
+  function renderRouted() {
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+    return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes>
+      <Route path="/" element={<Dashboard />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
+  }
+  it('le profil de combattant affiche le spider chart des familles', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    expect(await within(box).findByRole('img', { name: /profil de combattant par famille/i })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: /soumissions · 4,3 sur 5/i })).toBeInTheDocument()
+  })
+  it('clic sur un axe : ouvre la famille dans Mes techniques', async () => {
+    renderRouted()
+    await userEvent.click(await screen.findByRole('button', { name: /soumissions · /i }))
+    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions')
+  })
+  it('note audio accessible depuis l’Accueil', async () => {
+    renderDash()
+    expect(await screen.findByRole('link', { name: /note audio de séance/i })).toHaveAttribute('href', '/note-audio')
   })
 })

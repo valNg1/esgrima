@@ -24,10 +24,11 @@ describe('Sprint 1 UX 2.0 — navigation à 5 entrées', () => {
   it('exactement Accueil, Techniques, Progression, Entraînement, Inspiration', () => {
     expect(SECTIONS.map((s) => s.label)).toEqual(['Accueil', 'Techniques', 'Progression', 'Entraînement', 'Inspiration'])
   })
-  it('aucune fonctionnalité perdue : chaque page est rangée sous une entrée ou dans le menu profil', () => {
+  it('chaque page conservée est rangée sous une entrée ou dans le menu profil (Bibliothèque, Enchaînements et Ressources retirés du menu à la demande du PO, ESG-0061)', () => {
     const inSections = SECTIONS.flatMap((s) => s.links.map((l) => l.to))
     const inProfile = profileLinks('admin').map((l) => l.to)
-    for (const p of ['/', '/bibliotheque', '/bagage', '/enchainements', '/correspondances', '/referentiel', '/journal', '/intensite', '/chief-of-staff', '/ressources', '/saison', '/culture', '/presentes', '/planning', '/progression', '/conquistas']) expect(inSections).toContain(p)
+    expect(SECTIONS.find((s) => s.label === 'Techniques')!.links).toEqual([{ to: '/bagage', label: 'Mes techniques' }])
+    for (const p of ['/', '/bagage', '/note-audio', '/correspondances', '/referentiel', '/journal', '/intensite', '/chief-of-staff', '/saison', '/culture', '/presentes', '/planning', '/progression', '/conquistas']) expect(inSections).toContain(p)
     expect(inProfile).toEqual(['/cours', '/admin'])
   })
   it('Cours et Administration : menu profil Admin/Dirigeant uniquement', () => {

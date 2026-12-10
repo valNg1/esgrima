@@ -49,10 +49,10 @@ describe('AC-01 / AC-02 — cinq entrées principales, identiques sur PC et mobi
 })
 
 describe('AC-03 / AC-04 — pages auparavant cachées', () => {
-  it('Mon arsenal technique (/bagage) accessible depuis Techniques', () => {
-    renderLayout('/bibliotheque')
-    const sub = screen.getByRole('navigation', { name: 'Techniques' })
-    expect(within(sub).getByRole('link', { name: 'Mon arsenal technique' })).toHaveAttribute('href', '/bagage')
+  it('ESG-0061 : Mes techniques (/bagage) est l’unique entrée de Techniques', () => {
+    renderLayout('/bagage')
+    expect(screen.queryByRole('navigation', { name: 'Techniques' })).toBeNull()
+    expect(SECTIONS.find((s) => s.label === 'Techniques')!.links.map((l) => l.to)).toEqual(['/bagage'])
     expect(sectionFor('/bagage')?.label).toBe('Techniques')
   })
   it('Mon activité sportive (/intensite) accessible depuis Entraînement', () => {
@@ -74,7 +74,7 @@ describe('Réorganisation des pages existantes (aucune perte, AC-10)', () => {
   })
   it('toutes les routes historiques restent atteignables par un sous-onglet', () => {
     const all = SECTIONS.flatMap((s) => s.links.map((l) => l.to))
-    for (const p of ['/', '/bibliotheque', '/bagage', '/enchainements', '/ressources', '/progression', '/conquistas', '/chief-of-staff', '/referentiel', '/correspondances', '/journal', '/intensite', '/planning', '/saison', '/inspiration', '/culture', '/presentes']) expect(all).toContain(p)
+    for (const p of ['/', '/bagage', '/note-audio', '/progression', '/conquistas', '/chief-of-staff', '/referentiel', '/correspondances', '/journal', '/intensite', '/planning', '/saison', '/inspiration', '/culture', '/presentes']) expect(all).toContain(p)
   })
   it('Progression : Mes accomplissements et Mes objectifs', () => {
     const prog = SECTIONS.find((s) => s.label === 'Progression')!
@@ -97,11 +97,11 @@ describe('AC-06 — aucun libellé portugais non technique dans la navigation', 
 
 describe('AC-08 — pas de défilement horizontal involontaire sur mobile', () => {
   it('barre mobile en 5 colonnes, sous-onglets qui passent à la ligne', () => {
-    renderLayout('/bibliotheque')
+    renderLayout('/journal')
     const mobile = screen.getByRole('navigation', { name: /navigation mobile/i })
     expect(mobile.className).toMatch(/grid-cols-5/)
     expect(mobile.className).toMatch(/safe-area-inset-bottom/)
-    const sub = screen.getByRole('navigation', { name: 'Techniques' })
+    const sub = screen.getByRole('navigation', { name: 'Entraînement' })
     expect(sub.className).toMatch(/flex-wrap/)
     expect(sub.className).not.toMatch(/overflow-x-auto/)
   })

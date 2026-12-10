@@ -4,7 +4,7 @@ import { useRows } from '../hooks/useRows'
 import type { TechniqueAssessment, TrainingSession } from '../types'
 import type { SessionReport } from '../lib/sessionReport'
 import { oppositionStats } from '../lib/opposition'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { visualUrl } from '../lib/visuals'
 import Visual from '../components/Visual'
@@ -13,6 +13,8 @@ import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
 import { progressTile } from '../lib/profileInsights'
 import ProfileForces from '../components/ProfileForces'
+import SpiderChart from '../components/SpiderChart'
+import { familyProfile } from '../lib/families'
 import ReinforcementList from '../components/ReinforcementList'
 import { BADGES_PER_STRIPE, arsenalProgress, styleSummary } from '../lib/evaluation'
 import { FIGHTER_STATUSES } from '../lib/fighterConfig'
@@ -32,6 +34,7 @@ function Stat({ id, value, label, to, detail }: { id: string; value: string; lab
 /* Sprint 2 UX 2.0 : accueil en cinq blocs — profil, enregistrer, progression, mon jeu, mes inspirations.
  * L'engagement hebdomadaire et les objectifs sont dans Entraînement (DEC-UX2-08). */
 export default function Dashboard() {
+  const navigate = useNavigate()
   const p = useProgression()
   const assessments = useRows<TechniqueAssessment>('assessments')
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
@@ -87,6 +90,9 @@ export default function Dashboard() {
               <Stat id="stat-techniques" to="/bagage" value={statusAvailable ? nf(evaluated) : '—'} label="Techniques évaluées" />
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
+            {!assessments.loading && !assessments.error && <div className="mt-4" data-testid="profile-spider">
+              <SpiderChart axes={familyProfile(arsenal.rows).axes} onSelect={(family) => navigate(`/bagage?famille=${encodeURIComponent(family)}`)} />
+            </div>}
             <DeclaredGrade />
             {!assessments.loading && <ProfileForces forces={forces} promising={arsenal.incomplete} error={assessments.error} />}
             <ProfileStrengths />
@@ -114,6 +120,9 @@ export default function Dashboard() {
       <section data-home="enregistrer" aria-label="Enregistrer un entraînement">
         <Link to="/journal?nouvelle=1" className="gold flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-6 font-display text-xl shadow-[0_10px_30px_rgba(201,161,91,.25)] sm:text-2xl">
           <span aria-hidden="true" className="text-2xl">+</span>Enregistrer un entraînement
+        </Link>
+        <Link to="/note-audio" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/50 px-6 font-semibold text-gold-light hover:bg-gold/10">
+          <span aria-hidden="true">🎙</span>Note audio de séance
         </Link>
       </section>
 

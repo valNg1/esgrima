@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useStaffIds } from '../hooks/useStaffIds'
@@ -8,6 +8,7 @@ import { todayIso } from '../lib/dates'
 import { assessTechnique, insertRow, saveSessionReport, updateRow } from '../lib/api'
 import { AXES, type AxisKey } from '../lib/evaluation'
 import { parseVoiceNote, type VoiceNoteProposal } from '../lib/voiceNote'
+import { MAIN_FAMILIES } from '../lib/families'
 import { PageHeader } from '../components/ui'
 import VoiceDictation from '../components/VoiceDictation'
 import type { Technique, TechniqueAssessment, TrainingSession } from '../types'
@@ -15,7 +16,7 @@ import type { Technique, TechniqueAssessment, TrainingSession } from '../types'
 /* ESG-0060 — Note audio de séance : la proposition n'écrit rien tant que le pratiquant n'a pas confirmé. */
 type Draft = {
   date: string; duration: string; intensity: string; rating: string
-  techniques: Record<string, boolean>; changes: { apply: boolean; axis: AxisKey }[]; create: Record<string, boolean>
+  techniques: Record<string, boolean>; changes: { apply: boolean; axis: AxisKey }[]; create: Record<string, boolean>; family: Record<string, string>
 }
 type Done = { sessionId?: string; rated?: boolean; reported?: boolean; changes: Set<number>; created: Set<string> }
 
@@ -32,6 +33,8 @@ export default function VoiceNotePage() {
   const [saved, setSaved] = useState(false)
   const [partial, setPartial] = useState(false)
   const done = useRef<Done>({ changes: new Set(), created: new Set() })
+  const proposalRef = useRef<HTMLElement | null>(null)
+  useEffect(() => { if (proposal) proposalRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }, [proposal])
   if (!member) return null
   const myTech = libraryTechniques(techniques.rows, member.user_id, staff)
   const current = new Map(assessments.rows.map((a) => [a.technique_id, a]))
@@ -43,7 +46,8 @@ export default function VoiceNotePage() {
     setDraft({
       date: p.date, duration: p.durationMin == null ? '' : String(p.durationMin), intensity: p.intensity == null ? '' : String(p.intensity),
       rating: p.rating == null ? '' : String(p.rating), techniques: Object.fromEntries(p.techniques.map((t) => [t.id, true])),
-      changes: p.ratingChanges.map((c) => ({ apply: true, axis: c.axis })), create: Object.fromEntries(p.newTechniques.map((n) => [n, true])),
+      changes: p.ratingChanges.map((c) => ({ apply: true, axis: c.axis })), create: Object.fromEntries(p.newTechniques.map((n) => [n.name, true])),
+      family: Object.fromEntries(p.newTechniques.map((n) => [n.name, n.family ?? ''])),
     })
   }
 
@@ -67,9 +71,9 @@ export default function VoiceNotePage() {
         await assessTechnique(change.techniqueId, draft.changes[i].axis, change.to)
         d.changes.add(i)
       }
-      for (const name of proposal.newTechniques) {
+      for (const { name } of proposal.newTechniques) {
         if (!draft.create[name] || d.created.has(name)) continue
-        await insertRow('techniques', { name, description: `Fiche créée depuis la note audio du ${draft.date}.` })
+        await insertRow('techniques', { name, category: draft.family[name], description: `Fiche créée depuis la note audio du ${draft.date}.` })
         d.created.add(name)
       }
       setSaved(true)
@@ -80,6 +84,7 @@ export default function VoiceNotePage() {
     } finally { setSaving(false) }
   }
 
+  const familyMissing = !!draft && !!proposal && proposal.newTechniques.some(({ name }) => draft.create[name] && !draft.family[name])
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d))
   const label = (axis: AxisKey) => AXES.find((a) => a.key === axis)!.label
 
@@ -96,7 +101,7 @@ export default function VoiceNotePage() {
       </section>
 
       {proposal && draft && (
-        <section aria-label="Proposition à confirmer" className="card mt-4 space-y-4 p-4 sm:p-6">
+        <section ref={proposalRef} aria-label="Proposition à confirmer" className="card mt-4 scroll-mt-24 space-y-4 p-4 sm:p-6">
           <h2 className="font-display text-2xl text-bone">Proposition à confirmer</h2>
           <p className="text-sm text-ash">Rien n’est enregistré avant ta confirmation. Corrige ce qui ne va pas.</p>
           <div className="grid gap-3 sm:grid-cols-4">
@@ -142,9 +147,15 @@ export default function VoiceNotePage() {
 
           {proposal.newTechniques.length > 0 && <div>
             <h3 className="font-semibold text-bone">Techniques absentes de ton arsenal</h3>
-            <ul className="mt-1 space-y-1">{proposal.newTechniques.map((name) => <li key={name}>
+            <ul className="mt-1 space-y-2">{proposal.newTechniques.map(({ name }) => <li key={name} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.create[name] ?? false}
-                onChange={(e) => set({ create: { ...draft.create, [name]: e.target.checked } })} />Créer la fiche « {name} »</label></li>)}</ul>
+                onChange={(e) => set({ create: { ...draft.create, [name]: e.target.checked } })} />Créer la fiche « {name} »</label>
+              {draft.create[name] && <label className="inline-flex items-center gap-2 text-sm text-ash">Famille
+                <select aria-label={`Famille de « ${name} »`} className="input w-auto" value={draft.family[name] ?? ''}
+                  onChange={(e) => set({ family: { ...draft.family, [name]: e.target.value } })}>
+                  <option value="">Choisir…</option>{MAIN_FAMILIES.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>}
+              {draft.create[name] && !draft.family[name] && <span className="w-full text-sm text-gold-light">Choisis la famille de « {name} » pour la ranger dans ton profil.</span>}
+            </li>)}</ul>
           </div>}
 
           {proposal.highlights.length > 0 && <div>
@@ -156,7 +167,7 @@ export default function VoiceNotePage() {
           <p className="text-xs text-ash">Le texte dicté sera enregistré tel quel comme compte rendu de la séance.</p>
           {error && <p role="alert" className="text-sm text-red-400">Enregistrement incomplet : {error}. Ta saisie est conservée.</p>}
           {saved ? <p role="status" className="text-emerald-400">Séance enregistrée ✓ · <Link to="/journal" className="underline">voir mes séances</Link> · <Link to="/" className="underline">mon profil</Link></p>
-            : <button type="button" className="btn-primary" disabled={saving || !draft.duration || Number(draft.duration) <= 0} onClick={() => void save()}>
+            : <button type="button" className="btn-primary" disabled={saving || !draft.duration || Number(draft.duration) <= 0 || familyMissing} onClick={() => void save()}>
                 {saving ? 'Enregistrement…' : partial ? 'Réessayer' : 'Enregistrer'}</button>}
         </section>
       )}

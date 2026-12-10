@@ -17,8 +17,8 @@ export interface Section {
 // Les routes historiques sont conservées ; chaque page est rangée sous une entrée.
 export const SECTIONS: Section[] = [
   { label: 'Accueil', icon: 'home', to: '/', match: ['/'], links: [{ to: '/', label: 'Accueil' }] },
-  { label: 'Techniques', icon: 'book', to: '/bibliotheque', match: ['/bibliotheque', '/capsule', '/bagage', '/enchainements', '/ressources'],
-    links: [{ to: '/bibliotheque', label: 'Bibliothèque' }, { to: '/bagage', label: 'Mon arsenal technique' }, { to: '/enchainements', label: 'Enchaînements' }, { to: '/ressources', label: 'Mes ressources' }] },
+  { label: 'Techniques', icon: 'book', to: '/bagage', match: ['/bagage', '/capsule', '/bibliotheque', '/enchainements', '/ressources'],
+    links: [{ to: '/bagage', label: 'Mes techniques' }] },
   { label: 'Progression', icon: 'trend', to: '/progression', match: ['/progression', '/conquistas', '/chief-of-staff', '/referentiel', '/correspondances'],
     links: [{ to: '/progression', label: 'Ma progression' }, { to: '/conquistas', label: 'Mes accomplissements' }, { to: '/chief-of-staff', label: 'Mes objectifs' }, { to: '/referentiel', label: 'Référentiel' }, { to: '/correspondances', label: 'Correspondances' }] },
   { label: 'Entraînement', icon: 'calendar', to: '/journal', match: ['/journal', '/note-audio', '/intensite', '/planning', '/saison'],

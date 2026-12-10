@@ -30,8 +30,8 @@ describe('note de référence du PO', () => {
     expect(r.ratingChanges[0]).toMatchObject({ techniqueId: 'sp', from: 4, to: 3, axis: 'experience', axisSource: 'dit' })
     expect(r.ratingChanges[0].quote).toMatch(/rétrograde mon score de 4 à 3/)
   })
-  it('technique hors arsenal : la correction dictée est retenue (« paper shock, non, paper cut »)', () => {
-    expect(r.newTechniques).toEqual(['Paper cut'])
+  it('technique hors arsenal : la correction dictée est retenue (« paper shock, non, paper cut »), famille devinée', () => {
+    expect(r.newTechniques).toEqual([{ name: 'Paper cut', family: 'Soumissions' }])
   })
   it('point positif extrait', () => {
     expect(r.highlights).toEqual(["j'étais pris sur le dos et on m'a pas soumis une fois que j'étais sur le dos"])
@@ -92,5 +92,33 @@ describe('techniques citées', () => {
   })
   it('texte vide : rien proposé', () => {
     expect(parse('   ')).toMatchObject({ techniques: [], ratingChanges: [], newTechniques: [], highlights: [], intensity: null, rating: null, durationMin: null })
+  })
+})
+
+// Correctif ESG-0061 (10/12) : la dictée Android ne ponctue pas ; l'analyse doit fonctionner quand même.
+const PO_DICTATED = "ouais séance super intense on a retravaillé position 100 kg enfin en croix et ce qu'on a travaillé là c'est un étranglement qu'on appelle paper shock non paper cut super intéressant voilà principalement paper cut écoute après sur l'expérience j'ai eu du mal à repasser Sao Paulo c'est trop prévisible sur prise de main donc ça c'est un gradé qui me l'a dit donc je rétrograde mon score de 4 à 3 sur Sao Paulo pass ensuite parmi les trucs positifs c'est j'étais pris sur le dos et on m'a pas soumis une fois que j'étais sur le dos donc voilà petit compte rendu de la séance intense très bien 4 sur 5 voilà"
+
+describe('dictée sans ponctuation (note du PO telle que dictée)', () => {
+  const r = parse(PO_DICTATED)
+  it('détecte Paper cut et sa famille', () => {
+    expect(r.newTechniques).toEqual([{ name: 'Paper cut', family: 'Soumissions' }])
+  })
+  it('point positif, intensité, note de séance', () => {
+    expect(r.highlights).toEqual(["j'étais pris sur le dos et on m'a pas soumis une fois que j'étais sur le dos"])
+    expect([r.intensity, r.rating]).toEqual([5, 4])
+  })
+  it('changement de note avec une citation courte et l’axe dit', () => {
+    expect(r.ratingChanges).toHaveLength(1)
+    expect(r.ratingChanges[0]).toMatchObject({ techniqueId: 'sp', from: 4, to: 3, axis: 'experience' })
+    expect(r.ratingChanges[0].quote).toBe('donc je rétrograde mon score de 4 à 3 sur Sao Paulo pass')
+  })
+})
+
+describe('famille d’une nouvelle technique', () => {
+  it('sans indice : famille inconnue, le combattant choisira', () => {
+    expect(parse("on a vu une technique qu'on appelle le moulin").newTechniques).toEqual([{ name: 'Le moulin', family: null }])
+  })
+  it('indice dans le contexte : balayage = Renversements', () => {
+    expect(parse("un balayage qu'on appelle le pendule").newTechniques).toEqual([{ name: 'Le pendule', family: 'Renversements' }])
   })
 })

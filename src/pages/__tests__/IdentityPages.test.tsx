@@ -25,7 +25,6 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof'])
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-06' }))
 
 import IntensityPage from '../IntensityPage'
-import BaggagePage from '../BaggagePage'
 
 function renderAs(ui: React.ReactNode, role: Role = 'eleve') {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role, display_name: 'Val' }, refresh: async () => {} }
@@ -69,42 +68,8 @@ describe('Vue détaillée Intensité', () => {
   })
 })
 
-describe('Vue détaillée Bagage technique', () => {
-  it('galerie : vignette, note, semaine (RW-0002 : vue « Explorées et évaluées » supprimée)', async () => {
-    renderAs(<BaggagePage />)
-    await screen.findByRole('list', { name: /galerie/i })
-    expect(screen.queryByRole('tab', { name: /explorées/i })).toBeNull()
-    await userEvent.click(screen.getByRole('tab', { name: /évaluées positivement · 1/i }))
-    const items = [null, ...within(screen.getByRole('list', { name: /galerie/i })).getAllByRole('link')] as HTMLElement[]
-    expect(items[1].getAttribute('href')).toBe('/capsule/k')
-    expect(items[1]).toHaveTextContent('S41')
-    expect(within(items[1]).getByRole('img', { name: /5 sur 5/i })).toBeInTheDocument()
-    expect(items[1].querySelector('img[src*="ytimg"]')).not.toBeNull()
-  })
-  it('vues conservées : enseignées, à consolider, positives', async () => {
-    renderAs(<BaggagePage />)
-    await screen.findByRole('list', { name: /galerie/i })
-    await userEvent.click(screen.getByRole('tab', { name: /enseignées · 3/i }))
-    expect(within(screen.getByRole('list', { name: /galerie/i })).getAllByRole('link')).toHaveLength(3)
-    await userEvent.click(screen.getByRole('tab', { name: /à consolider · 1/i }))
-    expect(within(screen.getByRole('list', { name: /galerie/i })).getByText('Triangle')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('tab', { name: /évaluées positivement · 1/i }))
-    expect(within(screen.getByRole('list', { name: /galerie/i })).getByText('Kimura')).toBeInTheDocument()
-  })
-  it('note subjective ≠ maîtrise certifiée ; pas de verbatim', async () => {
-    renderAs(<BaggagePage />)
-    expect(await screen.findByText(/ressenti personnel/i)).toBeInTheDocument()
-    expect(screen.queryByText(/verbatim secret/)).toBeNull()
-    expect(screen.queryByText(/Perso autre/)).toBeNull()
-  })
-  it('évaluations récentes conservées (consultation)', async () => {
-    renderAs(<BaggagePage />)
-    const box = (await screen.findByRole('heading', { name: /mes évaluations/i })).closest('section')!
-    expect(box).toHaveTextContent('Kimura')
-    expect(box).toHaveTextContent('Randori')
-  })
-})
-
+// ESG-0061 (10/12) : la vue détaillée de l'arsenal (galerie, onglets, évaluations récentes) est retirée à la demande du PO ;
+// la page Techniques est couverte par BaggagePage.test.tsx.
 describe('Sprint 1 UX 2.0 — Entraînement › Mon activité sportive', () => {
   it('revue PO 07/12 : « Mon rythme d’entraînement » remplace « Mon engagement » (ni jauge ni réglage)', async () => {
     renderAs(<IntensityPage />)

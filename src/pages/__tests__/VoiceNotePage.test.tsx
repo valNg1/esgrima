@@ -82,7 +82,7 @@ describe('enregistrement confirmé', () => {
     expect(api.updateRow).toHaveBeenCalledWith('sessions', 's-new', expect.objectContaining({ rating: 4 }))
     expect(api.saveSessionReport).toHaveBeenCalledWith('s-new', PO_NOTE, [], null)
     expect(api.assessTechnique).toHaveBeenCalledWith('sp', 'experience', 3)
-    expect(api.insertRow).toHaveBeenCalledWith('techniques', expect.objectContaining({ name: 'Paper cut' }))
+    expect(api.insertRow).toHaveBeenCalledWith('techniques', expect.objectContaining({ name: 'Paper cut', category: 'Soumissions' }))
   })
   it('choix corrigés : axe Efficacité, fiche non créée, technique décochée', async () => {
     const box = await analyse()
@@ -109,6 +109,34 @@ describe('enregistrement confirmé', () => {
     expect(api.insertRow.mock.calls.filter(([k]) => k === 'sessions')).toHaveLength(1)
     expect(api.saveSessionReport).toHaveBeenCalledTimes(1)
     expect(api.assessTechnique).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('correctif ESG-0061', () => {
+  it('« Analyser » amène la proposition à l’écran (mobile)', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    await analyse()
+    expect(scroll).toHaveBeenCalled()
+  })
+  it('famille devinée proposée dans un menu, modifiable', async () => {
+    const box = await analyse()
+    const family = within(box).getByRole('combobox', { name: /famille de « paper cut »/i })
+    expect(family).toHaveValue('Soumissions')
+    await userEvent.type(within(box).getByLabelText(/durée/i), '90')
+    await userEvent.selectOptions(family, 'Contrôles et immobilisations')
+    await userEvent.click(within(box).getByRole('button', { name: /enregistrer/i }))
+    await screen.findByText(/séance enregistrée ✓/i)
+    expect(api.insertRow).toHaveBeenCalledWith('techniques', expect.objectContaining({ name: 'Paper cut', category: 'Contrôles et immobilisations' }))
+  })
+  it('famille introuvable : le combattant doit la choisir avant d’enregistrer', async () => {
+    const box = await analyse("Séance d'une heure. On a vu une technique qu'on appelle le moulin. Très bien, 4 sur 5.")
+    const family = within(box).getByRole('combobox', { name: /famille de « le moulin »/i })
+    expect(family).toHaveValue('')
+    expect(within(box).getByRole('button', { name: /enregistrer/i })).toBeDisabled()
+    expect(box).toHaveTextContent(/choisis la famille/i)
+    await userEvent.selectOptions(family, 'Renversements')
+    expect(within(box).getByRole('button', { name: /enregistrer/i })).toBeEnabled()
   })
 })
 

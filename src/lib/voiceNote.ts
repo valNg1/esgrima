@@ -1,6 +1,8 @@
 import { addDays } from './dates'
 import { normalizeText } from './text'
 import type { AxisKey } from './evaluation'
+import { inferCategory } from './notesImport'
+import { MAIN_FAMILIES } from './families'
 
 /* ESG-0060 — Analyse locale d'une note de séance dictée (aucun service distant, aucune IA payante).
    Tout résultat reste une proposition : rien n'est enregistré sans confirmation du pratiquant. */
@@ -8,9 +10,10 @@ type Known = { id: string; name: string }
 type Notes = { technique_id: string; ease?: number | null; efficacy?: number | null; experience?: number | null }
 
 export interface RatingChange { techniqueId: string; techniqueName: string; from: number | null; to: number; axis: AxisKey; axisSource: 'dit' | 'note actuelle' | 'par défaut'; quote: string }
+export interface NewTechnique { name: string; family: string | null }
 export interface VoiceNoteProposal {
   transcript: string; date: string; durationMin: number | null; intensity: number | null; rating: number | null
-  techniques: Known[]; ratingChanges: RatingChange[]; newTechniques: string[]; highlights: string[]; unmatched: string[]
+  techniques: Known[]; ratingChanges: RatingChange[]; newTechniques: NewTechnique[]; highlights: string[]; unmatched: string[]
 }
 
 const STOP = new Set(['passage', 'pass', 'passing', 'de', 'du', 'des', 'le', 'la', 'les', 'l', 'd', 'depuis', 'vers', 'et', 'en', 'a', 'au', 'aux',
@@ -62,9 +65,34 @@ const axisIn = (n: string) => AXIS_WORDS.find(([, re]) => re.test(n))?.[0] ?? nu
 const stripAxis = (n: string) => n.replace(/\b(en|pour|sur)\s+(l\s+)?(experience|facilite|efficacite)\b.*$/, '').trim()
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+const CONNECTORS = /\s+(?=(?:donc|ensuite|apr[eè]s|[eé]coute|voil[aà]|alors|puis|par contre|mais|bref|sinon)\b)/i
+/** Phrases ponctuées ; une dictée sans ponctuation est découpée sur les mots de liaison. */
+function splitClauses(text: string) {
+  return text.split(/(?<=[.!?])\s+/).flatMap((s) => s.split(CONNECTORS)).map((s) => s.trim()).filter(Boolean)
+}
+
+const FILLERS = new Set(['super', 'tres', 'hyper', 'vraiment', 'trop', 'voila', 'cest', 'c', 'est', 'et', 'qui', 'que', 'mais', 'donc', 'ensuite', 'interessant', 'sympa', 'bien'])
+/** « paper shock, non, paper cut super intéressant » → « Paper cut » : la correction dictée l'emporte, trois mots au plus. */
+function techniqueName(rest: string) {
+  const head = rest.split(/[.;!?]/)[0].replace(/[,]/g, ' ').trim().split(/\s+/)
+  const correction = head.slice(0, 6).findIndex((w) => normalizeText(w) === 'non')
+  const words = correction >= 0 ? head.slice(correction + 1) : head
+  const kept: string[] = []
+  for (const w of words) {
+    if (FILLERS.has(normalizeText(w).replace(/\s+/g, '')) || kept.length === 3) break
+    kept.push(w)
+  }
+  return kept.length ? capitalize(kept.join(' ').toLowerCase()) : ''
+}
+
+export function guessFamily(text: string): string | null {
+  const family = inferCategory(text)
+  return family && (MAIN_FAMILIES as readonly string[]).includes(family) ? family : null
+}
+
 export function parseVoiceNote<T extends Known>(transcript: string, techniques: T[], notes: Notes[], today: string): VoiceNoteProposal {
   const n = normalizeText(transcript)
-  const sentences = transcript.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean)
+  const sentences = splitClauses(transcript)
   const normalized = sentences.map(normalizeText)
   const current = new Map(notes.map((a) => [a.technique_id, a]))
 
@@ -87,15 +115,17 @@ export function parseVoiceNote<T extends Known>(transcript: string, techniques: 
       axis: said ?? byValue ?? 'efficacy', axisSource: said ? 'dit' : byValue ? 'note actuelle' : 'par défaut' })
   })
 
-  const newTechniques: string[] = []
-  for (const m of transcript.matchAll(/(?:qu['’]on appelle|qu['’]on nomme|s['’]appelle|appel[ée]e?s?)\s+([^.,;!?]+?)(?:\s*,\s*non\s*,\s*([^.,;!?]+))?\s*(?=[.,;!?]|$)/gi)) {
-    const name = capitalize((m[2] ?? m[1]).trim().toLowerCase())
-    if (!name || matchTechniques(name, techniques).length || newTechniques.some((x) => normalizeText(x) === normalizeText(name))) continue
-    newTechniques.push(name)
+  const newTechniques: NewTechnique[] = []
+  for (const clause of sentences) {
+    const m = clause.match(/^(.*?)(?:qu['’]on appelle|qu['’]on nomme|s['’]appelle|appel[ée]e?s?)\s+(.+)$/i)
+    if (!m) continue
+    const name = techniqueName(m[2])
+    if (!name || matchTechniques(name, techniques).length || newTechniques.some((x) => normalizeText(x.name) === normalizeText(name))) continue
+    newTechniques.push({ name, family: guessFamily(`${m[1].split(/\s+/).slice(-6).join(' ')} ${name}`) })
   }
 
   const highlights = sentences.flatMap((s) => {
-    const m = s.match(/positi(?:f|fs|ve|ves)\b[^,]*,\s*(?:c['’]est\s+)?(.+?)[.!]?$/i)
+    const m = s.match(/positi(?:f|fs|ve|ves)\b(?:[^,]*?,\s*(?:c['’]est\s+)?|.*?\bc['’]est\s+)(.+?)[.!]?$/i)
     return m ? [m[1].trim()] : []
   })
 
