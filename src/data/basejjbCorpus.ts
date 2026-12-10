@@ -1,11 +1,15 @@
 /* ESG-0062 — Inventaire du corpus Base JJB (https://basejjb.fr/techniques/, relevé du 10/12/2026 : 165 fiches, 151 techniques et 14 principes).
    Champs repris de la source : nom, URL, rubrique, ceinture, étape (E1 à E5) et position de départ.
    Famille ESGRIMA et description : rédaction originale ESGRIMA, jamais copiée de la source, à valider pédagogiquement.
-   Position d'arrivée, Gi/No-Gi et fondamental/complémentaire : absents de la liste source, laissés inconnus. */
+   Compléments du 10/12/2026 (165 fiches individuelles lues une à une) : Gi/No-Gi relevé sur chaque fiche (champ structuré) ;
+   ceinture, étape et type recoupés (0 écart). Position d'arrivée : absente des fiches, renseignée seulement quand l'intitulé l'impose.
+   Fondamental/complémentaire : non indiqué par la source, laissé inconnu (arbitrage DT). */
 import type { MainFamily } from '../lib/families'
 
 export type Belt = 'blanche' | 'bleue' | 'violette' | 'marron' | 'noire'
 export type CorpusKind = 'technique' | 'principe'
+export type FamilyStatus = 'source' | 'argumentee' | 'a_valider'
+export type Gi = 'gi' | 'nogi' | 'both'
 export interface CorpusEntry {
   canonicalKey: string
   kind: CorpusKind
@@ -17,8 +21,14 @@ export interface CorpusEntry {
   step: number | null
   positionStart: string | null
   family: MainFamily | null
-  familyStatus: 'source' | 'a_valider' | null
+  familyStatus: FamilyStatus | null
+  familyArgument: string | null
   description: string
+  gi: Gi
+  positionEnd: string | null
+  fundamental: null
+  evaluable: boolean
+  fieldSources: Record<string, string>
 }
 
 export const CORPUS_SOURCE = { label: 'Base JJB', url: 'https://basejjb.fr/techniques/', announced: { techniques: 151, principles: 14 } } as const
@@ -34,13 +44,58 @@ function build(sourceFamily: string, rows: Raw[]): CorpusEntry[] {
   return rows.map(([path, name, belt, step, position, family, description, aliases = []]) => {
     const kind: CorpusKind = path.startsWith('principes/') ? 'principe' : 'technique'
     const resolved = kind === 'principe' ? null : family
+    const canonicalKey = `basejjb:${path}`
+    const argument = FAMILY_ARGUMENTS[canonicalKey] ?? null
+    const positionEnd = POSITION_END_FROM_TITLE[canonicalKey] ?? null
     return {
-      canonicalKey: `basejjb:${path}`, kind, name, aliases, sourceUrl: `https://basejjb.fr/${path}/`, sourceFamily,
+      canonicalKey, kind, name, aliases, sourceUrl: `https://basejjb.fr/${path}/`, sourceFamily,
       belt, step, positionStart: position, family: resolved,
-      familyStatus: resolved == null ? null : DIRECT[sourceFamily] === resolved ? 'source' : 'a_valider',
-      description,
+      familyStatus: resolved == null ? null : DIRECT[sourceFamily] === resolved ? 'source' : argument?.status ?? 'a_valider',
+      familyArgument: resolved == null || DIRECT[sourceFamily] === resolved ? null : argument?.argument ?? null,
+      description, gi: GI_ONLY.includes(canonicalKey) ? 'gi' : 'both', positionEnd, fundamental: null, evaluable: kind === 'technique',
+      fieldSources: { gi: 'fiche Base JJB', ...(positionEnd ? { position_end: 'intitulé de la technique' } : {}) },
     }
   })
+}
+
+/** Fiches dont le bandeau indique « Gi » seul (prises de manche ou de revers). Les 155 autres indiquent « Gi + No-gi ». */
+export const GI_ONLY = [
+  'basejjb:techniques/casser-la-garde-araignee', 'basejjb:techniques/passer-la-garde-araignee', 'basejjb:techniques/casser-le-lasso',
+  'basejjb:techniques/passer-le-lasso', 'basejjb:techniques/garde-araignee', 'basejjb:techniques/garde-lasso', 'basejjb:techniques/garde-lapel',
+  'basejjb:techniques/garde-squid', 'basejjb:techniques/etranglement-croise-garde-fermee', 'basejjb:techniques/etranglement-croise-depuis-la-montee',
+]
+
+/** Position d'arrivée imposée par l'intitulé lui-même ; toutes les autres restent inconnues. */
+export const POSITION_END_FROM_TITLE: Record<string, string> = {
+  'basejjb:techniques/passer-en-montee': 'Montée',
+  'basejjb:techniques/placer-genou-sur-le-ventre': 'Genou sur le ventre',
+  'basejjb:techniques/prendre-le-dos': 'Contrôle du dos',
+  'basejjb:techniques/tirer-la-garde': 'Garde',
+  'basejjb:techniques/sortie-montee-vers-la-tortue': 'Tortue',
+  'basejjb:techniques/remise-en-garde-depuis-la-tortue': 'Garde',
+}
+
+const ARG = (status: 'argumentee' | 'a_valider', argument: string) => ({ status, argument })
+const STAND = 'Rubrique source « Fondamentaux » ; fiche classée Debout, travail de saisie ou de déplacement avant l\'amenée au sol : Combat debout.'
+const GUARD = 'Rubrique source « Contrôles » ; position de garde ouverte travaillée du dessous (fiche : La garde ouverte) : Gardes.'
+const TOP = 'Rubrique source « Contrôles » ; immobilisation tenue du dessus : Contrôles et immobilisations.'
+const LEGS = 'Rubrique source « Contrôles », fiche « Les jambes emmêlées » : contrôle de jambe qui sert d\'entrée aux clés de pied et aux renversements. Gardes, Contrôles et immobilisations ou Soumissions sont défendables : arbitrage.'
+const BACK = 'Rubrique source « Transitions », fiche classée Debout : le mouvement sert autant à passer dans le dos qu\'à amener au sol. Combat debout ou Prises du dos : arbitrage.'
+/** Classification argumentée des 37 familles qui ne découlent pas directement de la rubrique source. */
+export const FAMILY_ARGUMENTS: Record<string, { status: 'argumentee' | 'a_valider'; argument: string }> = {
+  ...Object.fromEntries(['changement-de-niveau', 'combat-de-mains', 'placer-sa-tete-debout', 'se-deplacer-debout', 'inside-tie', 'overhook', 'collar-tie',
+    'pas-de-penetration', 'pummeling', 'russian-tie'].map((k) => [`basejjb:techniques/${k}`, ARG('argumentee', STAND)])),
+  'basejjb:techniques/crossface': ARG('argumentee', 'Rubrique source « Fondamentaux » ; fiche « Le contrôle latéral », contrôle de la tête du dessus : Contrôles et immobilisations.'),
+  ...Object.fromEntries(['stabiliser-le-controle-lateral', 'tenir-la-montee', 'kesa-gatame', 'nord-sud', 'kuzure-kesa-gatame'].map((k) => [`basejjb:techniques/${k}`, ARG('argumentee', TOP)])),
+  'basejjb:techniques/front-headlock': ARG('argumentee', 'Rubrique source « Contrôles » ; contrôle de la tête par l\'avant d\'un adversaire en appui, du dessus : Contrôles et immobilisations.'),
+  ...Object.fromEntries(['garde-papillon', 'garde-araignee', 'garde-de-la-riva', 'garde-lasso', 'garde-de-la-riva-inversee', 'garde-x', 'garde-lapel', 'garde-squid']
+    .map((k) => [`basejjb:techniques/${k}`, ARG('argumentee', GUARD)])),
+  ...Object.fromEntries(['single-leg-x', 'cinquante-cinquante', 'ushiro-ashi-garami', 'saddle', 'leg-knot'].map((k) => [`basejjb:techniques/${k}`, ARG('a_valider', LEGS)])),
+  'basejjb:techniques/tirer-la-garde': ARG('argumentee', 'Rubrique source « Transitions » ; l\'action aboutit à une garde (position d\'arrivée imposée par l\'intitulé) : Gardes.'),
+  'basejjb:techniques/passer-en-montee': ARG('argumentee', 'Rubrique source « Transitions » ; passage d\'une immobilisation à une autre (contrôle latéral vers montée) : Contrôles et immobilisations.'),
+  'basejjb:techniques/placer-genou-sur-le-ventre': ARG('argumentee', 'Rubrique source « Transitions » ; aboutit à l\'immobilisation genou sur le ventre : Contrôles et immobilisations.'),
+  'basejjb:techniques/prendre-le-dos': ARG('argumentee', 'Rubrique source « Transitions » ; aboutit au contrôle du dos (fiche « Le contrôle du dos ») : Prises du dos.'),
+  ...Object.fromEntries(['arm-drag', 'duck-under', 'slide-by'].map((k) => [`basejjb:techniques/${k}`, ARG('a_valider', BACK)])),
 }
 
 const D = 'Combat debout', G = 'Gardes', P = 'Passages de garde', R = 'Renversements', C = 'Contrôles et immobilisations'
@@ -236,15 +291,16 @@ export const HISTORICAL_LINKS: Record<string, string> = {
 }
 
 /** Rapprochements ambigus : fiche historique générique ↔ fiche source rattachée à une position. À arbitrer, rien n'est fusionné. */
-export const AMBIGUOUS_CANDIDATES: Record<string, { ids: string[]; reason: string }> = {
-  'basejjb:techniques/americaine-controle-lateral': { ids: ['bb1fedb4-b3e1-4a40-aeba-ac381feb0fa2'], reason: 'Fiche historique « Americana » générique ; la source la rattache au contrôle latéral.' },
-  'basejjb:techniques/kimura-garde-fermee': { ids: ['7e62e9b6-ecb2-47e7-892e-3440789ec702'], reason: 'Fiche historique « Kimura » générique ; deux fiches source (garde fermée, contrôle latéral).' },
-  'basejjb:techniques/kimura-controle-lateral': { ids: ['7e62e9b6-ecb2-47e7-892e-3440789ec702'], reason: 'Fiche historique « Kimura » générique ; deux fiches source (garde fermée, contrôle latéral).' },
-  'basejjb:techniques/cle-de-bras-garde-fermee': { ids: ['6261397f-7c2a-4fc0-977a-575ac832db17'], reason: 'Fiche historique « Juji Gatame » générique ; deux fiches source (garde fermée, montée).' },
-  'basejjb:techniques/cle-de-bras-depuis-la-montee': { ids: ['6261397f-7c2a-4fc0-977a-575ac832db17'], reason: 'Fiche historique « Juji Gatame » générique ; deux fiches source (garde fermée, montée).' },
-  'basejjb:techniques/triangle-garde-fermee': { ids: ['b4199da6-ac3a-49c2-8ea6-cbf551ea9042'], reason: 'Fiche historique « Triangle » générique ; la source la rattache à la garde fermée.' },
-  'basejjb:techniques/omoplata-garde-fermee': { ids: ['45321cca-c12e-40f0-bea0-926a4308a72e'], reason: 'Fiche historique « Omoplata » générique ; la source la rattache à la garde fermée.' },
-  'basejjb:techniques/stabiliser-le-controle-lateral': { ids: ['f8dd2abf-ba8a-45d4-a822-cebf2c1552f0'], reason: 'Fiche historique « Side Control » (position) ; la source décrit l\'action de stabiliser.' },
-  'basejjb:techniques/demi-garde-sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de cette technique et du principe du sous-crochet.' },
-  'basejjb:principes/sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de ce principe et de la technique en demi-garde.' },
+export type Proposal = 'meme_technique' | 'distinctes' | null
+export const AMBIGUOUS_CANDIDATES: Record<string, { ids: string[]; reason: string; proposal: Proposal; argument: string }> = {
+  'basejjb:techniques/americaine-controle-lateral': { ids: ['bb1fedb4-b3e1-4a40-aeba-ac381feb0fa2'], reason: 'Fiche historique « Americana » générique ; la source la rattache au contrôle latéral.', proposal: 'meme_technique', argument: 'Même clé d\'épaule (rotation externe) ; la fiche source fixe la position d\'apprentissage. Proposition : la fiche historique reste la fiche générique, la fiche source en est la déclinaison depuis le contrôle latéral.' },
+  'basejjb:techniques/kimura-garde-fermee': { ids: ['7e62e9b6-ecb2-47e7-892e-3440789ec702'], reason: 'Fiche historique « Kimura » générique ; deux fiches source (garde fermée, contrôle latéral).', proposal: 'meme_technique', argument: 'Même clé d\'épaule (figure-quatre, rotation interne) ; la source la décline depuis la garde fermée. Même famille (Soumissions) et même grade (blanche) : aucun effet sur la matrice.' },
+  'basejjb:techniques/kimura-controle-lateral': { ids: ['7e62e9b6-ecb2-47e7-892e-3440789ec702'], reason: 'Fiche historique « Kimura » générique ; deux fiches source (garde fermée, contrôle latéral).', proposal: 'meme_technique', argument: 'Même clé d\'épaule (figure-quatre, rotation interne) ; la source la décline depuis le contrôle latéral. Même famille (Soumissions) et même grade (blanche) : aucun effet sur la matrice.' },
+  'basejjb:techniques/cle-de-bras-garde-fermee': { ids: ['6261397f-7c2a-4fc0-977a-575ac832db17'], reason: 'Fiche historique « Juji Gatame » générique ; deux fiches source (garde fermée, montée).', proposal: 'meme_technique', argument: 'Juji gatame = clé de bras en hyperextension du coude ; la source la décline depuis la garde fermée. Même famille et même grade (blanche).' },
+  'basejjb:techniques/cle-de-bras-depuis-la-montee': { ids: ['6261397f-7c2a-4fc0-977a-575ac832db17'], reason: 'Fiche historique « Juji Gatame » générique ; deux fiches source (garde fermée, montée).', proposal: 'meme_technique', argument: 'Juji gatame = clé de bras en hyperextension du coude ; la source la décline depuis la montée. Même famille et même grade (blanche).' },
+  'basejjb:techniques/triangle-garde-fermee': { ids: ['b4199da6-ac3a-49c2-8ea6-cbf551ea9042'], reason: 'Fiche historique « Triangle » générique ; la source la rattache à la garde fermée.', proposal: 'meme_technique', argument: 'Même étranglement de jambes en triangle ; la source le place en garde fermée. Le triangle inversé reste une fiche distincte.' },
+  'basejjb:techniques/omoplata-garde-fermee': { ids: ['45321cca-c12e-40f0-bea0-926a4308a72e'], reason: 'Fiche historique « Omoplata » générique ; la source la rattache à la garde fermée.', proposal: 'meme_technique', argument: 'Même clé d\'épaule avec les jambes ; la source la place en garde fermée. Le balayage omoplata reste une fiche distincte (renversement).' },
+  'basejjb:techniques/stabiliser-le-controle-lateral': { ids: ['f8dd2abf-ba8a-45d4-a822-cebf2c1552f0'], reason: 'Fiche historique « Side Control » (position) ; la source décrit l\'action de stabiliser.', proposal: 'distinctes', argument: '« Side Control » décrit la position ; la fiche source décrit l\'action de la stabiliser. Proposition : fiches distinctes, la position reste le point de départ de l\'action.' },
+  'basejjb:techniques/demi-garde-sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de cette technique et du principe du sous-crochet.', proposal: null, argument: '« Esgrima » décrit la demi-garde du dessous avec underhook (une position) ; la fiche source décrit l\'action d\'obtenir cet underhook, dont le résultat est cette position. Même technique ou position et action distinctes : arbitrage nécessaire.' },
+  'basejjb:principes/sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de ce principe et de la technique en demi-garde.', proposal: 'distinctes', argument: 'Un principe pédagogique (le sous-crochet en général) n\'est pas une position ni une technique évaluable : fiches distinctes.' },
 }

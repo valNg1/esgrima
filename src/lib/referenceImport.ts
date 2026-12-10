@@ -4,6 +4,7 @@ import type { Belt, CorpusEntry } from '../data/basejjbCorpus'
 
 export type ExistingReference = { id: string; name: string; aliases: string[]; canonical_key: string | null; source_url: string | null }
 export type Ambiguity = { entry: CorpusEntry; ids: string[]; reason: string }
+type Candidates = Record<string, { ids: string[]; reason: string; proposal?: string | null; argument?: string }>
 export type DuplicateReport = { reason: 'clé' | 'url' | 'nom'; first: string; second: string }
 export type Rejection = { entry: CorpusEntry; reason: 'source invalide' | 'nom vide' }
 
@@ -37,7 +38,7 @@ export function validateCorpus(corpus: CorpusEntry[]): { duplicates: DuplicateRe
 
 export function planReferenceImport(
   existing: ExistingReference[], corpus: CorpusEntry[],
-  links: Record<string, string>, candidates: Record<string, { ids: string[]; reason: string }>,
+  links: Record<string, string>, candidates: Candidates,
 ) {
   const { duplicates, rejected } = validateCorpus(corpus)
   const excluded = new Set([...rejected.map((r) => r.entry), ...duplicates.map((d) => corpus.find((c) => c.canonicalKey === d.second))])
@@ -66,27 +67,29 @@ export function planReferenceImport(
     inserts.push(entry)
   }
   const touched = new Set([...linked, ...known].map((l) => l.id))
-  return { inserts, links: linked, known, ambiguous, duplicates, rejected, preserved: existing.filter((r) => !r.canonical_key || touched.has(r.id)) }
+  return { candidates, inserts, links: linked, known, ambiguous, duplicates, rejected, preserved: existing.filter((r) => !r.canonical_key || touched.has(r.id)) }
 }
 
 export type ImportPlan = ReturnType<typeof planReferenceImport>
 export interface ImportPayloadRow {
   canonical_key: string; kind: string; name: string; aliases: string[]; source_url: string; source_label: string; source_family: string
-  family: string | null; family_status: string | null; belt_level: Belt | null; pedagogical_step: number | null
-  position_start: string | null; position_end: null; gi: null; fundamental: null; description: string
-  link_reference_id: string | null; candidate_ids: string[] | null; review_reason: string | null
+  family: string | null; family_status: string | null; family_argument: string | null; belt_level: Belt | null; pedagogical_step: number | null
+  position_start: string | null; position_end: string | null; gi: string; fundamental: null; description: string; field_sources: Record<string, string>
+  link_reference_id: string | null; candidate_ids: string[] | null; review_reason: string | null; proposed_status: string | null; proposal: string | null
 }
 
 export function buildImportPayload(plan: ImportPlan): ImportPayloadRow[] {
+  const { candidates } = plan
   const rows = [...plan.known.map((k) => k.entry), ...plan.links.map((l) => l.entry), ...plan.inserts]
   return rows.map((e) => {
     const link = plan.links.find((l) => l.entry === e)
     const amb = plan.ambiguous.find((a) => a.entry === e)
     return {
       canonical_key: e.canonicalKey, kind: e.kind, name: e.name, aliases: e.aliases, source_url: e.sourceUrl, source_label: 'Base JJB',
-      source_family: e.sourceFamily, family: e.family, family_status: e.familyStatus, belt_level: e.belt, pedagogical_step: e.step,
-      position_start: e.positionStart, position_end: null, gi: null, fundamental: null, description: e.description,
+      source_family: e.sourceFamily, family: e.family, family_status: e.familyStatus, family_argument: e.familyArgument, belt_level: e.belt, pedagogical_step: e.step,
+      position_start: e.positionStart, position_end: e.positionEnd, gi: e.gi, fundamental: null, description: e.description, field_sources: e.fieldSources,
       link_reference_id: link?.id ?? null, candidate_ids: amb?.ids ?? null, review_reason: amb?.reason ?? null,
+      proposed_status: amb ? candidates[e.canonicalKey]?.proposal ?? null : null, proposal: amb ? candidates[e.canonicalKey]?.argument ?? null : null,
     }
   })
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BASEJJB_CORPUS, HISTORICAL_LINKS, AMBIGUOUS_CANDIDATES, type CorpusEntry } from '../../data/basejjbCorpus'
+import { BASEJJB_CORPUS, HISTORICAL_LINKS, AMBIGUOUS_CANDIDATES, GI_ONLY, POSITION_END_FROM_TITLE, FAMILY_ARGUMENTS, type CorpusEntry } from '../../data/basejjbCorpus'
 import { MAIN_FAMILIES } from '../families'
 import { buildImportPayload, canonicalName, corpusBreakdown, planReferenceImport, validateCorpus, type ExistingReference } from '../referenceImport'
 
@@ -46,7 +46,7 @@ describe('inventaire du corpus Base JJB', () => {
   it('classe chaque technique dans une des huit familles ESGRIMA, avec un grade et une étape valides', () => {
     for (const e of BASEJJB_CORPUS.filter((x) => x.kind === 'technique')) {
       expect(MAIN_FAMILIES).toContain(e.family)
-      expect(['source', 'a_valider']).toContain(e.familyStatus)
+      expect(['source', 'argumentee', 'a_valider']).toContain(e.familyStatus)
     }
     for (const e of BASEJJB_CORPUS) {
       expect(['blanche', 'bleue', 'violette', 'marron', 'noire']).toContain(e.belt)
@@ -55,9 +55,9 @@ describe('inventaire du corpus Base JJB', () => {
       expect(e.description.trim().length).toBeGreaterThan(10)
     }
   })
-  it('marque « à valider » toute famille qui ne découle pas directement de la rubrique source', () => {
+  it('distingue famille issue de la rubrique source, famille argumentée et famille à arbitrer', () => {
     const crossface = BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/crossface')
-    expect(crossface).toMatchObject({ family: 'Contrôles et immobilisations', familyStatus: 'a_valider' })
+    expect(crossface).toMatchObject({ family: 'Contrôles et immobilisations', familyStatus: 'argumentee' })
     const ds = BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/double-jambe')
     expect(ds).toMatchObject({ family: 'Combat debout', familyStatus: 'source' })
   })
@@ -131,7 +131,7 @@ describe('buildImportPayload et répartition', () => {
     expect(payload.find((r) => r.canonical_key === 'basejjb:techniques/balayage-old-school')?.link_reference_id).toBe('e5ddf313-1356-4d36-9603-9a37f11bf908')
     const kimura = payload.find((r) => r.canonical_key === 'basejjb:techniques/kimura-garde-fermee')
     expect(kimura).toMatchObject({ candidate_ids: ['7e62e9b6-ecb2-47e7-892e-3440789ec702'], link_reference_id: null })
-    expect(payload.every((r) => r.source_label === 'Base JJB' && r.gi === null && r.fundamental === null && r.position_end === null)).toBe(true)
+    expect(payload.every((r) => r.source_label === 'Base JJB' && r.fundamental === null)).toBe(true)
   })
   it('répartit les techniques par famille et par ceinture, principes à part', () => {
     const b = corpusBreakdown(BASEJJB_CORPUS)
@@ -139,5 +139,51 @@ describe('buildImportPayload et répartition', () => {
     expect(Object.values(b.byFamily).reduce((s, n) => s + n, 0)).toBe(151)
     expect(Object.values(b.byBelt).reduce((s, n) => s + n, 0)).toBe(151)
     expect(b.byBelt.noire ?? 0).toBe(0)
+  })
+})
+
+describe('ESG-0063 compléments du 10/12 (fiches individuelles Base JJB)', () => {
+  it('renseigne Gi/No-Gi pour les 165 fiches depuis leur fiche source : 155 Gi + No-Gi, 10 Gi uniquement', () => {
+    expect(BASEJJB_CORPUS.every((e) => e.gi && e.fieldSources.gi === 'fiche Base JJB')).toBe(true)
+    expect(BASEJJB_CORPUS.filter((e) => e.gi === 'gi').map((e) => e.canonicalKey).sort()).toEqual([...GI_ONLY].sort())
+    expect(BASEJJB_CORPUS.filter((e) => e.gi === 'both')).toHaveLength(155)
+  })
+  it('ne renseigne la position d\'arrivée que lorsque l\'intitulé l\'impose, avec sa provenance', () => {
+    const withEnd = BASEJJB_CORPUS.filter((e) => e.positionEnd)
+    expect(withEnd.map((e) => e.canonicalKey).sort()).toEqual(Object.keys(POSITION_END_FROM_TITLE).sort())
+    expect(withEnd.every((e) => e.fieldSources.position_end === 'intitulé de la technique')).toBe(true)
+    expect(BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/passer-en-montee')?.positionEnd).toBe('Montée')
+    expect(BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/kimura-garde-fermee')?.positionEnd).toBeNull()
+  })
+  it('laisse fondamental/complémentaire inconnu : la source ne l\'indique pas', () => {
+    expect(BASEJJB_CORPUS.every((e) => e.fundamental === null)).toBe(true)
+  })
+  it('argumente les 37 familles hors rubrique directe : 29 argumentées, 8 arbitrages résiduels', () => {
+    const indirect = BASEJJB_CORPUS.filter((e) => e.kind === 'technique' && e.familyStatus !== 'source')
+    expect(indirect).toHaveLength(37)
+    expect(indirect.every((e) => FAMILY_ARGUMENTS[e.canonicalKey]?.argument.length > 20)).toBe(true)
+    expect(indirect.filter((e) => e.familyStatus === 'argumentee')).toHaveLength(29)
+    expect(indirect.filter((e) => e.familyStatus === 'a_valider').map((e) => e.canonicalKey).sort()).toEqual([
+      'basejjb:techniques/arm-drag', 'basejjb:techniques/cinquante-cinquante', 'basejjb:techniques/duck-under', 'basejjb:techniques/leg-knot',
+      'basejjb:techniques/saddle', 'basejjb:techniques/single-leg-x', 'basejjb:techniques/slide-by', 'basejjb:techniques/ushiro-ashi-garami',
+    ])
+  })
+  it('les principes ne sont pas évaluables, les techniques le sont', () => {
+    expect(BASEJJB_CORPUS.filter((e) => e.evaluable)).toHaveLength(151)
+    expect(BASEJJB_CORPUS.filter((e) => e.kind === 'principe').every((e) => !e.evaluable)).toBe(true)
+  })
+  it('propose une résolution argumentée pour chacun des 10 rapprochements, une seule restant à arbitrer', () => {
+    const all = Object.values(AMBIGUOUS_CANDIDATES)
+    expect(all).toHaveLength(10)
+    expect(all.filter((a) => a.proposal === 'meme_technique')).toHaveLength(7)
+    expect(all.filter((a) => a.proposal === 'distinctes')).toHaveLength(2)
+    expect(all.filter((a) => a.proposal === null)).toHaveLength(1)
+    expect(all.every((a) => a.argument.length > 20)).toBe(true)
+  })
+  it('transmet gi, position d\'arrivée, provenance et proposition à la fonction d\'import', () => {
+    const payload = buildImportPayload(plan(HISTORICAL))
+    expect(payload.find((r) => r.canonical_key === 'basejjb:techniques/garde-lasso')).toMatchObject({ gi: 'gi', field_sources: { gi: 'fiche Base JJB' } })
+    expect(payload.find((r) => r.canonical_key === 'basejjb:techniques/prendre-le-dos')?.position_end).toBe('Contrôle du dos')
+    expect(payload.find((r) => r.canonical_key === 'basejjb:techniques/kimura-garde-fermee')).toMatchObject({ proposed_status: 'meme_technique' })
   })
 })

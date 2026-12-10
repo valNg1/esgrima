@@ -73,12 +73,14 @@ export interface ReferenceTechnique {
   canonical_key?: string | null
   kind?: 'technique' | 'principe'
   family?: string | null
-  family_status?: 'source' | 'a_valider' | null
+  family_status?: 'source' | 'argumentee' | 'a_valider' | null
   position_end?: string | null
   gi?: 'gi' | 'nogi' | 'both' | null
   fundamental?: boolean | null
   pedagogical_step?: number | null
   source_family?: string | null
+  evaluable?: boolean
+  field_sources?: Record<string, string>
 }
 
 export interface ReferenceReview {
@@ -88,6 +90,8 @@ export interface ReferenceReview {
   candidate_ids: string[]
   reason: string
   status: 'a_arbitrer' | 'meme_technique' | 'distinctes'
+  proposed_status?: 'meme_technique' | 'distinctes' | null
+  proposal?: string | null
   resolved_by: string | null
   resolved_at: string | null
   created_at: string

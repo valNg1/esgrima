@@ -114,7 +114,7 @@ export default function Reference() {
       <ErrorText error={error} />
       {!refs.loading && (
         <p className="mb-4 text-sm text-stone-600">
-          {plural(rows.length, 'fiche')} · {plural(counts.techniques, 'technique')} · {plural(counts.principles, 'principe')} · {counts.source} issues de Base JJB
+          {plural(rows.length, 'fiche')} · {plural(counts.techniques, 'technique')} évaluable{counts.techniques > 1 ? 's' : ''} · {plural(counts.principles, 'principe')} pédagogique{counts.principles > 1 ? 's' : ''} (non évalué{counts.principles > 1 ? 's' : ''}) · {counts.source} issues de Base JJB
         </p>
       )}
 
@@ -142,7 +142,9 @@ export default function Reference() {
                   <p className="font-semibold">{byId.get(rv.reference_id ?? '')?.name ?? rv.canonical_key}</p>
                   <p className="text-stone-600">Fiche existante : {rv.candidate_ids.map((id) => byId.get(id)?.name ?? id).join(', ')}</p>
                   <p className="mt-1 text-stone-500">{rv.reason}</p>
+                  <p className="mt-1"><strong>Proposition : {rv.proposed_status === 'meme_technique' ? 'même technique' : rv.proposed_status === 'distinctes' ? 'techniques distinctes' : 'aucune, arbitrage requis'}</strong>{rv.proposal ? ` — ${rv.proposal}` : ''}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
+                    {rv.proposed_status && <button className="btn-primary text-xs" onClick={() => void decide(rv, rv.proposed_status as ReferenceReview['status'])}>Valider la proposition</button>}
                     <button className="btn-secondary text-xs" onClick={() => void decide(rv, 'meme_technique')}>Même technique</button>
                     <button className="btn-secondary text-xs" onClick={() => void decide(rv, 'distinctes')}>Techniques distinctes</button>
                   </div>

@@ -4,7 +4,7 @@ export function referenceCoverage(references: ReferenceTechnique[], links: Cross
   const linked = new Set(links.map((link) => link.reference_id))
   function groupBy(key: 'category' | 'position_start') {
     const groups = new Map<string, { name: string; matched: number; total: number }>()
-    for (const reference of references) {
+    for (const reference of references.filter((r) => r.kind !== 'principe')) {
       const name = reference[key]?.trim() || 'Non renseignée'
       const group = groups.get(name) ?? { name, matched: 0, total: 0 }
       group.total++

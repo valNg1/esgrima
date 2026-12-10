@@ -55,7 +55,15 @@ describe('describeRef', () => {
     expect(d.fundamental).toBe('Complémentaire')
     expect(d.origin).toBe('Base JJB · Contrôles')
   })
-  it('un principe n\'a pas de famille technique', () => {
-    expect(describeRef(rows[2]).family).toBe('Principe pédagogique')
+  it('un principe n\'a pas de famille technique et n\'est pas évaluable', () => {
+    expect(describeRef(rows[2]).family).toBe('Principe pédagogique · non évaluable')
+  })
+})
+
+describe('describeRef — statuts de classification', () => {
+  it('une famille argumentée s\'affiche sans réserve, une famille à valider avec réserve, Gi seul explicitement', () => {
+    expect(describeRef({ ...rows[0], family_status: 'argumentee' }).family).toBe('Soumissions')
+    expect(describeRef({ ...rows[0], family_status: 'a_valider' }).family).toBe('Soumissions (à valider)')
+    expect(describeRef({ ...rows[0], gi: 'gi' }).gi).toBe('Gi uniquement')
   })
 })

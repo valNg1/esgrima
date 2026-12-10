@@ -22,6 +22,10 @@ describe('suggestReferences', () => {
     const s = suggestReferences(tech({ id: 't', name: 'Kimura' }), refs, ['r2'])
     expect(s.find((x) => x.reference.id === 'r2')).toBeUndefined()
   })
+  it('ESG-0063 : ne propose jamais un principe pédagogique (non évaluable)', () => {
+    const withPrinciple = [...refs, ref({ id: 'p1', name: 'Le sous-crochet (underhook)', aliases: ['Underhook'], kind: 'principe' })]
+    expect(suggestReferences(tech({ id: 't', name: 'Underhook' }), withPrinciple)).toEqual([])
+  })
   it('retourne une liste vide sans correspondance', () => {
     expect(suggestReferences(tech({ id: 't', name: 'Berimbolo' }), refs)).toEqual([])
   })

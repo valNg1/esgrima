@@ -31,7 +31,7 @@ beforeEach(() => {
       ref({ id: 'h2', name: 'Knee Shield', aliases: ['Z-Guard'] }),
     ],
     crossRefs: [],
-    referenceReviews: [{ id: 'r1', canonical_key: 'basejjb:techniques/kimura-garde-fermee', reference_id: 'k1', candidate_ids: ['h1'], reason: 'Fiche historique « Kimura » générique.', status: 'a_arbitrer', resolved_by: null, resolved_at: null, created_at: '' }],
+    referenceReviews: [{ id: 'r1', canonical_key: 'basejjb:techniques/kimura-garde-fermee', reference_id: 'k1', candidate_ids: ['h1'], reason: 'Fiche historique « Kimura » générique.', proposed_status: 'meme_technique', proposal: 'Même clé d\'épaule ; la fiche source précise la position.', status: 'a_arbitrer', resolved_by: null, resolved_at: null, created_at: '' }],
   }
   api.importReference.mockReset().mockResolvedValue({ inserted: 0, linked: 0, updated: 0, unchanged: 165, new_reviews: 0, total: 177, open_reviews: 1 })
   api.updateRow.mockReset().mockImplementation(async (_k: string, id: string, patch: Record<string, unknown>) => ({ id, ...patch }))
@@ -40,7 +40,7 @@ beforeEach(() => {
 describe('Référentiel technique', () => {
   it('résume le corpus : techniques, principes et origine', async () => {
     renderPage()
-    expect(await screen.findByText(/4 fiches · 3 techniques · 1 principe · 2 issues de Base JJB/i)).toBeInTheDocument()
+    expect(await screen.findByText(/4 fiches · 3 techniques évaluables · 1 principe pédagogique \(non évalué\) · 2 issues de Base JJB/i)).toBeInTheDocument()
   })
   it('affiche chaque fiche avec ses classifications, inconnues comprises', async () => {
     renderPage()
@@ -50,7 +50,7 @@ describe('Référentiel technique', () => {
     const kimura = screen.getByRole('article', { name: 'Kimura depuis la garde fermée' })
     expect(within(kimura).getByText('Blanche · étape 4')).toBeInTheDocument()
     expect(within(kimura).getByRole('link', { name: /base jjb/i })).toHaveAttribute('href', 'https://basejjb.fr/techniques/kimura-garde-fermee/')
-    expect(within(screen.getByRole('article', { name: 'Les cadres (frames)' })).getByText('Principe pédagogique')).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Les cadres (frames)' })).getByText('Principe pédagogique · non évaluable')).toBeInTheDocument()
   })
   it('filtre par type, famille et grade, y compris « inconnu »', async () => {
     renderPage()
@@ -93,5 +93,13 @@ describe('Référentiel technique', () => {
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: /importer ou mettre à jour/i }))
     expect(await screen.findByText('Import du référentiel réservé au staff')).toBeInTheDocument()
+  })
+  it('affiche la proposition argumentée et permet de la valider en un clic, sans fusion', async () => {
+    renderPage()
+    const box = await screen.findByRole('region', { name: /rapprochements à arbitrer/i })
+    expect(within(box).getByText(/proposition : même technique/i)).toBeInTheDocument()
+    expect(within(box).getByText(/la fiche source précise la position/i)).toBeInTheDocument()
+    await userEvent.click(within(box).getByRole('button', { name: /valider la proposition/i }))
+    expect(api.updateRow).toHaveBeenCalledWith('referenceReviews', 'r1', expect.objectContaining({ status: 'meme_technique', resolved_by: 'u1' }))
   })
 })

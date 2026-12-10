@@ -23,7 +23,7 @@ function scoreName(haystack: string, candidate: string): number {
 export function suggestReferences(t: Technique, refs: ReferenceTechnique[], alreadyLinked: string[] = []): ReferenceSuggestion[] {
   const hay = normalizeText(t.name)
   return refs
-    .filter((r) => !alreadyLinked.includes(r.id))
+    .filter((r) => r.kind !== 'principe' && !alreadyLinked.includes(r.id))
     .map((r) => {
       let best = { score: 0, matched: '' }
       for (const cand of [r.name, ...r.aliases]) {

@@ -61,7 +61,7 @@ export default function CrossReferences() {
                   <div className="flex items-center gap-2">
                     <select className="input w-56" value={manual[t.id] ?? ''} onChange={(e) => setManual({ ...manual, [t.id]: e.target.value })} aria-label={`Référence pour ${t.name}`}>
                       <option value="">Choisir une référence…</option>
-                      {refs.rows.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      {refs.rows.filter((r) => r.kind !== 'principe').map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
                     <button className="btn-secondary" disabled={!manual[t.id]} onClick={() => void link(t.id, manual[t.id])}>Lier</button>
                   </div>
