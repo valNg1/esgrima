@@ -70,6 +70,27 @@ export interface ReferenceTechnique {
   source_url: string | null
   belt_level: string | null
   created_at: string
+  canonical_key?: string | null
+  kind?: 'technique' | 'principe'
+  family?: string | null
+  family_status?: 'source' | 'a_valider' | null
+  position_end?: string | null
+  gi?: 'gi' | 'nogi' | 'both' | null
+  fundamental?: boolean | null
+  pedagogical_step?: number | null
+  source_family?: string | null
+}
+
+export interface ReferenceReview {
+  id: string
+  canonical_key: string
+  reference_id: string | null
+  candidate_ids: string[]
+  reason: string
+  status: 'a_arbitrer' | 'meme_technique' | 'distinctes'
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
 }
 
 export type CrossRefRelation = 'identique' | 'variante' | 'liee'

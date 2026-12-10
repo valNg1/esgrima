@@ -10,6 +10,7 @@ export const TABLES = {
   techniques: 'esg_techniques',
   references: 'esg_reference_techniques',
   crossRefs: 'esg_cross_refs',
+  referenceReviews: 'esg_reference_reviews',
   sessions: 'esg_sessions',
   sessionReports: 'esg_session_reports',
   lessons: 'esg_lessons',
@@ -209,4 +210,13 @@ export async function saveDeclaredGrade(belt: import('./belts').Belt | null): Pr
 export async function saveProfileStrengths(strengths: string[]): Promise<void> {
   const { error } = await supabase.from(TABLES.practitionerProfiles).upsert({ strengths })
   fail(error)
+}
+
+export type ReferenceImportResult = { inserted: number; linked: number; updated: number; unchanged: number; new_reviews: number; total: number; open_reviews: number }
+
+/** ESG-0062 — Import idempotent du corpus (fonction esg_import_reference, réservée au staff). */
+export async function importReference(entries: unknown[]): Promise<ReferenceImportResult> {
+  const { data, error } = await supabase.rpc('esg_import_reference', { p_entries: entries })
+  fail(error)
+  return data as ReferenceImportResult
 }
