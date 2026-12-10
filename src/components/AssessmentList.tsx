@@ -7,9 +7,12 @@ import type { TechniqueAssessment } from '../types'
 
 /* Arbitrage DT/PO du 09/12 : l'Arsenal est la source unique des évaluations, trois axes Facilité / Efficacité / Expérience.
  * Aucune expérience créée, aucun point attribué. La confirmation n'apparaît qu'après persistance.
- * Les anciennes notes difficulté et préférence sont conservées et affichées, hors calcul. */
+ * L'ancienne note de difficulté est conservée et affichée, hors calcul ; la préférence redevient saisissable (ESG-0065, matrice). */
 export type AssessmentField = 'ease' | 'efficacy' | 'experience'
 export type Assessment = Partial<Record<AssessmentField | 'difficulty' | 'preference', number | null>>
+/** ESG-0065 : préférence (matrice de compétences, arbitrage PO du 10/12/2026), saisie à part, sans effet sur le badge. */
+const PREFERENCE = { key: 'preference' as const, label: 'Préférence', levels: ['Je ne l’utilise jamais', 'Je l’utilise rarement', 'Je l’utilise parfois', 'Je l’utilise souvent', 'Ma technique favorite'] }
+const ROW_AXES = [...AXES, PREFERENCE]
 type RowState = { status: 'idle' | 'saving' | 'saved' | 'error'; error?: string }
 type Filter = 'all' | 'todo' | 'reinforce' | 'badge'
 
@@ -60,7 +63,7 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
     }
   }
 
-  async function rate(id: string, field: AssessmentField, value: number) {
+  async function rate(id: string, field: AssessmentField | 'preference', value: number) {
     const key = `${id}:${field}`
     const n = (seq.current[key] ?? 0) + 1
     seq.current[key] = n
@@ -83,8 +86,8 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
   const visible = techniques.filter((t) => filter === 'all' || (filter === 'todo' ? ['unrated', 'incomplete'].includes(statusOf(t.id)) : statusOf(t.id) === filter))
   const legacy = (id: string) => {
     const a = persisted[id]
-    if (a?.difficulty == null && a?.preference == null) return null
-    return <p className="mt-1 text-xs text-ash">Anciennes notes conservées, hors calcul :{a.difficulty != null && ` difficulté ${a.difficulty}/5`}{a.difficulty != null && a.preference != null && ' ·'}{a.preference != null && ` préférence ${a.preference}/5`}</p>
+    if (a?.difficulty == null) return null
+    return <p className="mt-1 text-xs text-ash">Ancienne note conservée, hors calcul : difficulté {a.difficulty}/5</p>
   }
 
   return (
@@ -104,7 +107,7 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
                 <div className="space-y-2">
                   <p className="font-display text-lg leading-tight text-bone">{t.name}</p>
                   <div className="grid grid-cols-[6.5rem_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[7rem_auto_1fr]">
-                    {AXES.map((axis) => (
+                    {ROW_AXES.map((axis) => (
                       <div key={axis.key} className="contents">
                         <span className="text-sm text-ash">{axis.label}</span>
                         <StarRating value={shown[t.id]?.[axis.key] ?? null} label={axis.label} labels={axis.levels} onChange={(n) => void rate(t.id, axis.key, n)} />
@@ -130,7 +133,7 @@ export default function AssessmentList({ techniques, assessments, save, saveAll,
                   </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                  {AXES.map((axis) => (
+                  {ROW_AXES.map((axis) => (
                     <span key={axis.key} className="inline-flex items-center gap-2 text-xs text-ash">
                       <span className="w-16">{axis.label}</span>
                       <StarRating value={shown[t.id]?.[axis.key] ?? null} label={axis.label} labels={axis.levels} size="sm" onChange={(n) => void rate(t.id, axis.key, n)} />

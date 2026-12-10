@@ -22,7 +22,14 @@ function seed() {
       note('p', 4, 2, 4), note('o', null, 4, null)],
     sessionReports: [],
     practitionerProfiles: [{ belt: 'blue', strengths: [] }],
+    references: [
+      { id: 'rk', name: 'Kimura depuis la garde fermée', aliases: [], category: null, technique_type: null, position_start: null, description: null, source_label: null, source_url: null, belt_level: 'blanche', created_at: '', kind: 'technique', family: 'Soumissions' },
+      { id: 'rt', name: 'Triangle depuis la garde fermée', aliases: [], category: null, technique_type: null, position_start: null, description: null, source_label: null, source_url: null, belt_level: 'blanche', created_at: '', kind: 'technique', family: 'Soumissions' },
+      { id: 'rd', name: 'La garde De La Riva', aliases: [], category: null, technique_type: null, position_start: null, description: null, source_label: null, source_url: null, belt_level: 'bleue', created_at: '', kind: 'technique', family: 'Gardes' }],
+    crossRefs: [{ id: 'x1', owner_id: 'u1', technique_id: 'k', reference_id: 'rk', relation: 'identique', note: null, created_at: '' },
+      { id: 'x2', owner_id: 'u1', technique_id: 't', reference_id: 'rt', relation: 'identique', note: null, created_at: '' }],
   }
+  ;(db.assessments as { technique_id: string; preference: number | null }[]).forEach((a) => { if (a.technique_id === 'k') a.preference = 5; if (a.technique_id === 't') a.preference = 1 })
 }
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []),
   saveWeeklyHours: vi.fn(), saveDeclaredGrade: vi.fn(), saveProfileStrengths: vi.fn() }))
@@ -119,24 +126,60 @@ describe('Profil alimenté automatiquement par l’Arsenal', () => {
   })
 })
 
-describe('ESG-0061 — spider chart et note audio sur l’Accueil', () => {
+describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraînement, À toi de jouer, trajectoire', () => {
   function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + decodeURIComponent(l.search)}</p> }
   function renderRouted() {
     const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
     return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes>
       <Route path="/" element={<Dashboard />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
   }
-  it('le profil de combattant affiche le spider chart des familles', async () => {
+  it('le profil de combattant affiche la Technical Fighter Matrix à la place du spider chart', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(await within(box).findByRole('img', { name: /profil de combattant par famille/i })).toBeInTheDocument()
-    expect(within(box).getByRole('button', { name: /soumissions · 4,3 sur 5/i })).toBeInTheDocument()
+    expect(await within(box).findByRole('table', { name: /technical fighter matrix/i })).toBeInTheDocument()
+    expect(within(box).queryByRole('img', { name: /profil de combattant par famille/i })).toBeNull()
+    expect(within(box).getByRole('button', { name: 'Soumissions · Blanche : score 4,0 sur 5, point fort, couverture 2 sur 2' })).toBeInTheDocument()
   })
-  it('clic sur un axe : ouvre la famille dans Mes techniques', async () => {
+  it('clic sur une cellule : ouvre la cellule dans Mes techniques', async () => {
     renderRouted()
-    await userEvent.click(await screen.findByRole('button', { name: /soumissions · /i }))
-    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions')
+    await userEvent.click(await screen.findByRole('button', { name: /^soumissions · blanche/i }))
+    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions&grade=blanche')
   })
+  it('identité : grade JJB déclaré, niveau technique estimé et statut ESGRIMA, distincts', async () => {
+    renderDash()
+    const id = await screen.findByRole('list', { name: 'Identité du combattant' })
+    expect(within(id).getByText('Grade JJB déclaré').closest('li')).toHaveTextContent(/faixa azul/i)
+    expect(within(id).getByText('Niveau technique estimé').closest('li')).toHaveTextContent(/programme faixa azul en cours · 0\/1/i)
+    expect(within(id).getByText('Statut ESGRIMA').closest('li')).toHaveTextContent(/contender/i)
+  })
+  it('À toi de jouer : au plus 3 objectifs, chacun avec son indicateur et une action directe', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /à toi de jouer/i })
+    const items = within(box).getAllByRole('listitem')
+    expect(items.length).toBeGreaterThan(0)
+    expect(items.length).toBeLessThanOrEqual(3)
+    expect(within(items[0]).getByText(/renforce « triangle depuis la garde fermée »/i)).toBeInTheDocument()
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/bagage?famille=Soumissions&grade=blanche')
+  })
+  it('profil d’entraînement : profil, volume hebdomadaire et historique, données manquantes distinctes de zéro', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /mon profil d’entraînement/i })
+    expect(within(box).getByText(/régulier/i)).toBeInTheDocument()
+    expect(within(box).getByText(/3 h par semaine/i)).toBeInTheDocument()
+    expect(within(box).getAllByRole('listitem')).toHaveLength(8)
+    expect(within(box).getAllByText('—').length).toBeGreaterThan(0)
+  })
+  it('trajectoire vers la prochaine ceinture : grade, prochaine ceinture, stripes, badges, restant, prochain objectif', async () => {
+    renderDash()
+    const t = await screen.findByRole('list', { name: 'Trajectoire vers la prochaine ceinture' })
+    for (const label of ['Grade actuel', 'Prochaine ceinture', 'Stripes acquises', 'Badges acquis', 'Compétences restant à maîtriser', 'Prochain objectif'])
+      expect(within(t).getByText(label)).toBeInTheDocument()
+    expect(within(t).getByText('Prochaine ceinture').closest('li')).toHaveTextContent(/faixa roxa/i)
+    expect(within(t).getByText('Compétences restant à maîtriser').closest('li')).toHaveTextContent(/1 sur le programme faixa azul/i)
+  })
+})
+
+describe('Note audio sur l’Accueil', () => {
   it('note audio accessible depuis l’Accueil', async () => {
     renderDash()
     expect(await screen.findByRole('link', { name: /note audio de séance/i })).toHaveAttribute('href', '/note-audio')

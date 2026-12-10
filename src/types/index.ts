@@ -82,6 +82,8 @@ export interface ReferenceTechnique {
   evaluable?: boolean
   field_sources?: Record<string, string>
   related_ids?: string[]
+  /** Fiche historique déclarée « même technique » que ces fiches du référentiel (rapprochement appliqué, sans fusion). */
+  same_technique_ids?: string[]
 }
 
 export interface ReferenceReview {

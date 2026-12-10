@@ -1,7 +1,7 @@
 import ProfileStrengths from '../components/ProfileStrengths'
 import DeclaredGrade from '../components/DeclaredGrade'
 import { useRows } from '../hooks/useRows'
-import type { TechniqueAssessment, TrainingSession } from '../types'
+import type { CrossRef, ReferenceTechnique, TechniqueAssessment, TrainingSession } from '../types'
 import type { SessionReport } from '../lib/sessionReport'
 import { oppositionStats } from '../lib/opposition'
 import { Link, useNavigate } from 'react-router-dom'
@@ -13,8 +13,12 @@ import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
 import { progressTile } from '../lib/profileInsights'
 import ProfileForces from '../components/ProfileForces'
-import SpiderChart from '../components/SpiderChart'
-import { familyProfile } from '../lib/families'
+import TechnicalMatrix from '../components/TechnicalMatrix'
+import { FighterIdentity, PlayGoals, TrainingProfileCard, Trajectory } from '../components/FighterJourney'
+import { buildMatrix, technicalLevel } from '../lib/matrix'
+import { trainingProfile } from '../lib/trainingProfile'
+import { playGoals } from '../lib/playGoals'
+import type { Belt } from '../lib/belts'
 import ReinforcementList from '../components/ReinforcementList'
 import { BADGES_PER_STRIPE, arsenalProgress, styleSummary } from '../lib/evaluation'
 import { FIGHTER_STATUSES } from '../lib/fighterConfig'
@@ -40,6 +44,9 @@ export default function Dashboard() {
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
   const reports = useRows<SessionReport>('sessionReports', 'updated_at', false)
   const videosFeed = useRows<{ id: string; title: string; video_id: string }>('followedVideos', 'created_at', false)
+  const references = useRows<ReferenceTechnique>('references', 'name')
+  const crossRefs = useRows<CrossRef>('crossRefs')
+  const profiles = useRows<{ belt: Belt | null }>('practitionerProfiles')
   if (!p.member) return null
   const { xp, conquistas } = p
   const videos = videosFeed.rows
@@ -67,6 +74,13 @@ export default function Dashboard() {
   }))).slice(0, 3)
   const hours = xp.training.minutes / 60
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
+  const me = p.member.user_id
+  const matrixReady = !assessments.loading && !assessments.error && !references.loading && !crossRefs.loading
+  const matrix = buildMatrix({ references: references.rows, crossRefs: crossRefs.rows.filter((c) => c.owner_id === me), assessments: assessments.rows, techniques: p.library ?? [] })
+  const level = references.rows.length ? technicalLevel(matrix.byBelt) : null
+  const tprofile = trainingProfile({ sessions: sessions.rows, me, today: p.today })
+  const jouer = matrixReady && !sessions.loading ? playGoals({ matrix, profile: tprofile }) : []
+  const declared = profiles.rows[0]?.belt ?? null
 
   return (
     <div className="space-y-5 lg:space-y-6">
@@ -90,8 +104,9 @@ export default function Dashboard() {
               <Stat id="stat-techniques" to="/bagage" value={statusAvailable ? nf(evaluated) : '—'} label="Techniques évaluées" />
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
-            {!assessments.loading && !assessments.error && <div className="mt-4" data-testid="profile-spider">
-              <SpiderChart axes={familyProfile(arsenal.rows).axes} onSelect={(family) => navigate(`/bagage?famille=${encodeURIComponent(family)}`)} />
+            {statusAvailable && !profiles.loading && <FighterIdentity declared={declared} level={level} status={status.current.name} />}
+            {matrixReady && <div className="mt-4" data-testid="profile-matrix">
+              <TechnicalMatrix matrix={matrix} onSelect={(family, belt) => navigate(`/bagage?famille=${encodeURIComponent(family)}&grade=${belt}`)} />
             </div>}
             <DeclaredGrade />
             {!assessments.loading && <ProfileForces forces={forces} promising={arsenal.incomplete} error={assessments.error} />}
@@ -115,6 +130,8 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+
+      {jouer.length > 0 && <PlayGoals goals={jouer} />}
 
       {/* 2. ENREGISTRER UN ENTRAÎNEMENT — action principale */}
       <section data-home="enregistrer" aria-label="Enregistrer un entraînement">
@@ -141,6 +158,7 @@ export default function Dashboard() {
           {statusAvailable && (status.next ? (
             <p className="mt-3 text-sm text-ash">Vers <strong className="text-bone">{status.next.name}</strong> · encore {nf(status.remainingHours)} h et {status.remainingStripes} stripe(s).</p>
           ) : <p className="mt-3 text-gold-light">Statut le plus élevé atteint.</p>)}
+          {statusAvailable && !profiles.loading && <Trajectory declared={declared} stripes={stripes} badges={arsenal.badges.length} level={level} goal={jouer[0]} />}
           {statusAvailable && <details className="mt-3 text-sm text-ash">
             <summary className="cursor-pointer">Prochains badges et stripes</summary>
             <p className="mt-1">{arsenal.badges.length} badge(s) · encore {BADGES_PER_STRIPE - arsenal.towardStripe} badge(s) avant la prochaine stripe.</p>
@@ -167,6 +185,8 @@ export default function Dashboard() {
           </div>
         </section>
       </div>
+
+      {!sessions.loading && <TrainingProfileCard profile={tprofile} />}
 
       {/* 5. MES INSPIRATIONS */}
       <section data-home="inspirations" aria-labelledby="inspi-title" className="relative overflow-hidden rounded-3xl border border-line">

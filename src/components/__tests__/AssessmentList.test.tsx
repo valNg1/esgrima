@@ -16,11 +16,11 @@ function setup(save = vi.fn().mockResolvedValue(undefined), initial: Record<stri
 }
 
 describe('Liste de notation', () => {
-  it('une ligne par technique, trois axes de cinq étoiles : Facilité, Efficacité, Expérience', () => {
+  it('une ligne par technique : trois axes du badge (Facilité, Efficacité, Expérience) et la Préférence (ESG-0065)', () => {
     setup()
     expect(screen.getAllByRole('listitem')).toHaveLength(10)
-    expect(within(row('Technique 0')).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Facilité', 'Efficacité', 'Expérience'])
-    expect(within(row('Technique 0')).getAllByRole('radio')).toHaveLength(15)
+    expect(within(row('Technique 0')).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Facilité', 'Efficacité', 'Expérience', 'Préférence'])
+    expect(within(row('Technique 0')).getAllByRole('radio')).toHaveLength(20)
   })
   it('jalons 1 à 5 affichés sur chaque étoile', () => {
     setup()
@@ -89,7 +89,18 @@ describe('Liste de notation', () => {
     expect(save).toHaveBeenCalledWith('t3', { ease: 4 })
     await userEvent.click(star('Technique 3', 'Expérience', 5))
     expect(save).toHaveBeenCalledWith('t3', { experience: 5 })
-    expect(row('Technique 3')).toHaveTextContent(/anciennes notes conservées.*difficulté 4\/5.*préférence 4\/5/i)
+    expect(row('Technique 3')).toHaveTextContent(/ancienne note conservée.*difficulté 4\/5/i)
+    expect(row('Technique 3')).not.toHaveTextContent(/préférence 4\/5/i)
+  })
+  it('ESG-0065 : la préférence se note et s\'enregistre seule, sans changer le badge', async () => {
+    const save = setup(undefined, { t1: { ease: 4, efficacy: 4, experience: 4 } })
+    await userEvent.click(star('Technique 1', 'Préférence', 2))
+    expect(save).toHaveBeenCalledWith('t1', { preference: 2 })
+    expect(within(row('Technique 1')).getByText(/badge/i)).toBeInTheDocument()
+  })
+  it('ESG-0065 : la préférence conservée s\'affiche comme note courante', () => {
+    setup(undefined, { t2: { preference: 5 } })
+    expect(star('Technique 2', 'Préférence', 5)).toBeChecked()
   })
   it('lien vers la fiche technique', () => {
     setup()

@@ -37,10 +37,10 @@ function renderDash(role: Role = 'eleve') {
 beforeEach(() => { localStorage.clear(); seed() })
 
 describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
-  it('ordre : profil, enregistrer, progression, mon jeu, mes inspirations', async () => {
+  it('ordre : profil, à toi de jouer, enregistrer, progression, mon jeu, profil d’entraînement, mes inspirations', async () => {
     const { container } = renderDash()
     await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'enregistrer', 'progression', 'jeu', 'inspirations'])
+    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'jouer', 'enregistrer', 'progression', 'jeu', 'entrainement-profil', 'inspirations'])
   })
   it('affiche le statut, les heures et les stripes de son profil', async () => {
     renderDash()
