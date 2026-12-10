@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BASEJJB_CORPUS, HISTORICAL_LINKS, AMBIGUOUS_CANDIDATES, GI_ONLY, POSITION_END_FROM_TITLE, FAMILY_ARGUMENTS, type CorpusEntry } from '../../data/basejjbCorpus'
+import { BASEJJB_CORPUS, HISTORICAL_LINKS, AMBIGUOUS_CANDIDATES, GI_ONLY, POSITION_END_FROM_TITLE, COMPLEMENTARY, type CorpusEntry } from '../../data/basejjbCorpus'
 import { MAIN_FAMILIES } from '../families'
 import { buildImportPayload, canonicalName, corpusBreakdown, planReferenceImport, validateCorpus, type ExistingReference } from '../referenceImport'
 
@@ -46,7 +46,7 @@ describe('inventaire du corpus Base JJB', () => {
   it('classe chaque technique dans une des huit familles ESGRIMA, avec un grade et une étape valides', () => {
     for (const e of BASEJJB_CORPUS.filter((x) => x.kind === 'technique')) {
       expect(MAIN_FAMILIES).toContain(e.family)
-      expect(['source', 'argumentee', 'a_valider']).toContain(e.familyStatus)
+      expect(['source', 'argumentee', 'arbitree']).toContain(e.familyStatus)
     }
     for (const e of BASEJJB_CORPUS) {
       expect(['blanche', 'bleue', 'violette', 'marron', 'noire']).toContain(e.belt)
@@ -131,7 +131,7 @@ describe('buildImportPayload et répartition', () => {
     expect(payload.find((r) => r.canonical_key === 'basejjb:techniques/balayage-old-school')?.link_reference_id).toBe('e5ddf313-1356-4d36-9603-9a37f11bf908')
     const kimura = payload.find((r) => r.canonical_key === 'basejjb:techniques/kimura-garde-fermee')
     expect(kimura).toMatchObject({ candidate_ids: ['7e62e9b6-ecb2-47e7-892e-3440789ec702'], link_reference_id: null })
-    expect(payload.every((r) => r.source_label === 'Base JJB' && r.fundamental === null)).toBe(true)
+    expect(payload.every((r) => r.source_label === 'Base JJB' && typeof r.fundamental === 'boolean')).toBe(true)
   })
   it('répartit les techniques par famille et par ceinture, principes à part', () => {
     const b = corpusBreakdown(BASEJJB_CORPUS)
@@ -148,36 +148,43 @@ describe('ESG-0063 compléments du 10/12 (fiches individuelles Base JJB)', () =>
     expect(BASEJJB_CORPUS.filter((e) => e.gi === 'gi').map((e) => e.canonicalKey).sort()).toEqual([...GI_ONLY].sort())
     expect(BASEJJB_CORPUS.filter((e) => e.gi === 'both')).toHaveLength(155)
   })
-  it('ne renseigne la position d\'arrivée que lorsque l\'intitulé l\'impose, avec sa provenance', () => {
-    const withEnd = BASEJJB_CORPUS.filter((e) => e.positionEnd)
-    expect(withEnd.map((e) => e.canonicalKey).sort()).toEqual(Object.keys(POSITION_END_FROM_TITLE).sort())
-    expect(withEnd.every((e) => e.fieldSources.position_end === 'intitulé de la technique')).toBe(true)
+  it('renseigne les positions d\'arrivée certaines : imposées par l\'intitulé ou par la définition d\'une soumission', () => {
+    const fromTitle = BASEJJB_CORPUS.filter((e) => e.fieldSources.position_end === 'intitulé de la technique')
+    expect(fromTitle.map((e) => e.canonicalKey).sort()).toEqual(Object.keys(POSITION_END_FROM_TITLE).sort())
+    const subs = BASEJJB_CORPUS.filter((e) => e.sourceFamily === 'Soumissions')
+    expect(subs.every((e) => e.positionEnd === 'Fin du combat (soumission)' && e.fieldSources.position_end === 'définition : soumission')).toBe(true)
     expect(BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/passer-en-montee')?.positionEnd).toBe('Montée')
-    expect(BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/kimura-garde-fermee')?.positionEnd).toBeNull()
+    expect(BASEJJB_CORPUS.find((e) => e.canonicalKey === 'basejjb:techniques/passage-genou-coupe')?.positionEnd).toBeNull()
   })
-  it('laisse fondamental/complémentaire inconnu : la source ne l\'indique pas', () => {
-    expect(BASEJJB_CORPUS.every((e) => e.fundamental === null)).toBe(true)
+  it('classe fondamental / complémentaire de façon pédagogique, indépendamment du grade, avec provenance', () => {
+    expect(BASEJJB_CORPUS.every((e) => typeof e.fundamental === 'boolean' && e.fieldSources.fundamental === 'classification pédagogique ESGRIMA')).toBe(true)
+    expect(BASEJJB_CORPUS.filter((e) => e.fundamental === false).map((e) => e.canonicalKey).sort()).toEqual([...COMPLEMENTARY].map((k) => `basejjb:techniques/${k}`).sort())
+    for (const belt of ['bleue'] as const) {
+      const ofBelt = BASEJJB_CORPUS.filter((e) => e.belt === belt && e.kind === 'technique')
+      expect(ofBelt.some((e) => e.fundamental) && ofBelt.some((e) => !e.fundamental)).toBe(true)
+    }
+    expect(BASEJJB_CORPUS.filter((e) => e.kind === 'principe').every((e) => e.fundamental)).toBe(true)
   })
-  it('argumente les 37 familles hors rubrique directe : 29 argumentées, 8 arbitrages résiduels', () => {
+  it('applique les arbitrages DT : 29 familles argumentées, 8 arbitrées, aucune en attente', () => {
     const indirect = BASEJJB_CORPUS.filter((e) => e.kind === 'technique' && e.familyStatus !== 'source')
     expect(indirect).toHaveLength(37)
-    expect(indirect.every((e) => FAMILY_ARGUMENTS[e.canonicalKey]?.argument.length > 20)).toBe(true)
     expect(indirect.filter((e) => e.familyStatus === 'argumentee')).toHaveLength(29)
-    expect(indirect.filter((e) => e.familyStatus === 'a_valider').map((e) => e.canonicalKey).sort()).toEqual([
-      'basejjb:techniques/arm-drag', 'basejjb:techniques/cinquante-cinquante', 'basejjb:techniques/duck-under', 'basejjb:techniques/leg-knot',
-      'basejjb:techniques/saddle', 'basejjb:techniques/single-leg-x', 'basejjb:techniques/slide-by', 'basejjb:techniques/ushiro-ashi-garami',
-    ])
+    expect(indirect.filter((e) => e.familyStatus === 'arbitree')).toHaveLength(8)
+    const fam = (k: string) => BASEJJB_CORPUS.find((e) => e.canonicalKey === `basejjb:techniques/${k}`)?.family
+    expect(['single-leg-x', 'cinquante-cinquante'].map(fam)).toEqual(['Gardes', 'Gardes'])
+    expect(['ushiro-ashi-garami', 'saddle', 'leg-knot'].map(fam)).toEqual(Array(3).fill('Contrôles et immobilisations'))
+    expect(['arm-drag', 'duck-under', 'slide-by'].map(fam)).toEqual(Array(3).fill('Combat debout'))
   })
   it('les principes ne sont pas évaluables, les techniques le sont', () => {
     expect(BASEJJB_CORPUS.filter((e) => e.evaluable)).toHaveLength(151)
     expect(BASEJJB_CORPUS.filter((e) => e.kind === 'principe').every((e) => !e.evaluable)).toBe(true)
   })
-  it('propose une résolution argumentée pour chacun des 10 rapprochements, une seule restant à arbitrer', () => {
+  it('propose une résolution argumentée pour chacun des 10 rapprochements, arbitrage DT appliqué', () => {
     const all = Object.values(AMBIGUOUS_CANDIDATES)
     expect(all).toHaveLength(10)
     expect(all.filter((a) => a.proposal === 'meme_technique')).toHaveLength(7)
-    expect(all.filter((a) => a.proposal === 'distinctes')).toHaveLength(2)
-    expect(all.filter((a) => a.proposal === null)).toHaveLength(1)
+    expect(all.filter((a) => a.proposal === 'distinctes')).toHaveLength(3)
+    expect(AMBIGUOUS_CANDIDATES['basejjb:techniques/demi-garde-sous-crochet'].argument).toMatch(/distinctes mais associées/i)
     expect(all.every((a) => a.argument.length > 20)).toBe(true)
   })
   it('transmet gi, position d\'arrivée, provenance et proposition à la fonction d\'import', () => {

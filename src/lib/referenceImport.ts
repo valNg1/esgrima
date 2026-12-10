@@ -74,7 +74,7 @@ export type ImportPlan = ReturnType<typeof planReferenceImport>
 export interface ImportPayloadRow {
   canonical_key: string; kind: string; name: string; aliases: string[]; source_url: string; source_label: string; source_family: string
   family: string | null; family_status: string | null; family_argument: string | null; belt_level: Belt | null; pedagogical_step: number | null
-  position_start: string | null; position_end: string | null; gi: string; fundamental: null; description: string; field_sources: Record<string, string>
+  position_start: string | null; position_end: string | null; gi: string; fundamental: boolean; description: string; field_sources: Record<string, string>
   link_reference_id: string | null; candidate_ids: string[] | null; review_reason: string | null; proposed_status: string | null; proposal: string | null
 }
 
@@ -87,7 +87,7 @@ export function buildImportPayload(plan: ImportPlan): ImportPayloadRow[] {
     return {
       canonical_key: e.canonicalKey, kind: e.kind, name: e.name, aliases: e.aliases, source_url: e.sourceUrl, source_label: 'Base JJB',
       source_family: e.sourceFamily, family: e.family, family_status: e.familyStatus, family_argument: e.familyArgument, belt_level: e.belt, pedagogical_step: e.step,
-      position_start: e.positionStart, position_end: e.positionEnd, gi: e.gi, fundamental: null, description: e.description, field_sources: e.fieldSources,
+      position_start: e.positionStart, position_end: e.positionEnd, gi: e.gi, fundamental: e.fundamental, description: e.description, field_sources: e.fieldSources,
       link_reference_id: link?.id ?? null, candidate_ids: amb?.ids ?? null, review_reason: amb?.reason ?? null,
       proposed_status: amb ? candidates[e.canonicalKey]?.proposal ?? null : null, proposal: amb ? candidates[e.canonicalKey]?.argument ?? null : null,
     }

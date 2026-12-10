@@ -8,7 +8,7 @@ import type { MainFamily } from '../lib/families'
 
 export type Belt = 'blanche' | 'bleue' | 'violette' | 'marron' | 'noire'
 export type CorpusKind = 'technique' | 'principe'
-export type FamilyStatus = 'source' | 'argumentee' | 'a_valider'
+export type FamilyStatus = 'source' | 'argumentee' | 'arbitree' | 'a_valider'
 export type Gi = 'gi' | 'nogi' | 'both'
 export interface CorpusEntry {
   canonicalKey: string
@@ -26,7 +26,7 @@ export interface CorpusEntry {
   description: string
   gi: Gi
   positionEnd: string | null
-  fundamental: null
+  fundamental: boolean
   evaluable: boolean
   fieldSources: Record<string, string>
 }
@@ -46,14 +46,17 @@ function build(sourceFamily: string, rows: Raw[]): CorpusEntry[] {
     const resolved = kind === 'principe' ? null : family
     const canonicalKey = `basejjb:${path}`
     const argument = FAMILY_ARGUMENTS[canonicalKey] ?? null
-    const positionEnd = POSITION_END_FROM_TITLE[canonicalKey] ?? null
+    const endFromTitle = POSITION_END_FROM_TITLE[canonicalKey] ?? null
+    const positionEnd = endFromTitle ?? (sourceFamily === 'Soumissions' ? 'Fin du combat (soumission)' : null)
+    const fundamental = kind === 'principe' || !COMPLEMENTARY.includes(path.replace('techniques/', ''))
     return {
       canonicalKey, kind, name, aliases, sourceUrl: `https://basejjb.fr/${path}/`, sourceFamily,
       belt, step, positionStart: position, family: resolved,
       familyStatus: resolved == null ? null : DIRECT[sourceFamily] === resolved ? 'source' : argument?.status ?? 'a_valider',
       familyArgument: resolved == null || DIRECT[sourceFamily] === resolved ? null : argument?.argument ?? null,
-      description, gi: GI_ONLY.includes(canonicalKey) ? 'gi' : 'both', positionEnd, fundamental: null, evaluable: kind === 'technique',
-      fieldSources: { gi: 'fiche Base JJB', ...(positionEnd ? { position_end: 'intitulé de la technique' } : {}) },
+      description, gi: GI_ONLY.includes(canonicalKey) ? 'gi' : 'both', positionEnd, fundamental, evaluable: kind === 'technique',
+      fieldSources: { gi: 'fiche Base JJB', fundamental: 'classification pédagogique ESGRIMA',
+        ...(endFromTitle ? { position_end: 'intitulé de la technique' } : positionEnd ? { position_end: 'définition : soumission' } : {}) },
     }
   })
 }
@@ -65,7 +68,25 @@ export const GI_ONLY = [
   'basejjb:techniques/garde-squid', 'basejjb:techniques/etranglement-croise-garde-fermee', 'basejjb:techniques/etranglement-croise-depuis-la-montee',
 ]
 
-/** Position d'arrivée imposée par l'intitulé lui-même ; toutes les autres restent inconnues. */
+/** Classification pédagogique ESGRIMA (arbitrage DT du 10/12/2026 : indépendante du grade).
+ *  Fondamental : socle commun de tout combattant quel que soit son style (survie, évasions, contrôles, gardes fermée, demi et papillon,
+ *  passages de base, amenées au sol et soumissions de base). Complémentaire : spécialisation ou système de jeu (gardes à saisies de
+ *  manche ou de revers, garde X et De La Riva, jambes emmêlées et clés de jambe autres que la cheville droite, projections de judo
+ *  techniques, soumissions de spécialiste). À valider par le PO en recette. */
+export const COMPLEMENTARY = [
+  'high-crotch', 'koshi-guruma', 'de-ashi-barai', 'mat-return', 'seoi-nage', 'harai-goshi', 'fireman-carry', 'uchi-mata', 'suplex',
+  'sortie-montee-fantome', 'sortie-montee-kip',
+  'balayage-john-wayne', 'balayage-100', 'balayage-ballon', 'balayage-de-la-riva', 'balayage-waiter', 'balayage-tomahawk',
+  'casser-la-garde-araignee', 'passer-la-garde-araignee', 'casser-le-lasso', 'passer-le-lasso', 'neutraliser-le-crochet-de-la-riva',
+  'passer-la-de-la-riva', 'passage-shin-pin', 'passage-backstep', 'sortir-de-la-garde-x',
+  'garde-araignee', 'garde-de-la-riva', 'garde-lasso', 'single-leg-x', 'garde-de-la-riva-inversee', 'garde-x', 'cinquante-cinquante',
+  'garde-lapel', 'garde-squid', 'ushiro-ashi-garami', 'saddle', 'leg-knot',
+  'cle-de-poignet', 'bulldog-choke', 'etranglement-nord-sud', 'can-opener', 'schultz-front-headlock', 'von-flue', 'ciseau-de-tete',
+  'neck-crank', 'cravate-peruvienne', 'mir-lock', 'chaise-electrique', 'triangle-inverse', 'kneebar', 'gogoplata', 'bicep-slicer',
+  'boston-crab', 'toe-hold', 'calf-slicer', 'heel-hook', 'twister',
+]
+
+/** Position d'arrivée imposée par l'intitulé lui-même. Les soumissions finissent le combat par définition ; les autres restent inconnues. */
 export const POSITION_END_FROM_TITLE: Record<string, string> = {
   'basejjb:techniques/passer-en-montee': 'Montée',
   'basejjb:techniques/placer-genou-sur-le-ventre': 'Genou sur le ventre',
@@ -75,14 +96,14 @@ export const POSITION_END_FROM_TITLE: Record<string, string> = {
   'basejjb:techniques/remise-en-garde-depuis-la-tortue': 'Garde',
 }
 
-const ARG = (status: 'argumentee' | 'a_valider', argument: string) => ({ status, argument })
+const ARG = (status: 'argumentee' | 'arbitree', argument: string) => ({ status, argument })
 const STAND = 'Rubrique source « Fondamentaux » ; fiche classée Debout, travail de saisie ou de déplacement avant l\'amenée au sol : Combat debout.'
 const GUARD = 'Rubrique source « Contrôles » ; position de garde ouverte travaillée du dessous (fiche : La garde ouverte) : Gardes.'
 const TOP = 'Rubrique source « Contrôles » ; immobilisation tenue du dessus : Contrôles et immobilisations.'
-const LEGS = 'Rubrique source « Contrôles », fiche « Les jambes emmêlées » : contrôle de jambe qui sert d\'entrée aux clés de pied et aux renversements. Gardes, Contrôles et immobilisations ou Soumissions sont défendables : arbitrage.'
-const BACK = 'Rubrique source « Transitions », fiche classée Debout : le mouvement sert autant à passer dans le dos qu\'à amener au sol. Combat debout ou Prises du dos : arbitrage.'
+const LEGS = 'Rubrique source « Contrôles », fiche « Les jambes emmêlées » : contrôle de jambe qui sert d\'entrée aux clés de pied et aux renversements. Gardes, Contrôles et immobilisations ou Soumissions étaient défendables.'
+const BACK = 'Rubrique source « Transitions », fiche classée Debout : le mouvement sert autant à passer dans le dos qu\'à amener au sol. Combat debout ou Prises du dos étaient défendables.'
 /** Classification argumentée des 37 familles qui ne découlent pas directement de la rubrique source. */
-export const FAMILY_ARGUMENTS: Record<string, { status: 'argumentee' | 'a_valider'; argument: string }> = {
+export const FAMILY_ARGUMENTS: Record<string, { status: 'argumentee' | 'arbitree'; argument: string }> = {
   ...Object.fromEntries(['changement-de-niveau', 'combat-de-mains', 'placer-sa-tete-debout', 'se-deplacer-debout', 'inside-tie', 'overhook', 'collar-tie',
     'pas-de-penetration', 'pummeling', 'russian-tie'].map((k) => [`basejjb:techniques/${k}`, ARG('argumentee', STAND)])),
   'basejjb:techniques/crossface': ARG('argumentee', 'Rubrique source « Fondamentaux » ; fiche « Le contrôle latéral », contrôle de la tête du dessus : Contrôles et immobilisations.'),
@@ -90,12 +111,13 @@ export const FAMILY_ARGUMENTS: Record<string, { status: 'argumentee' | 'a_valide
   'basejjb:techniques/front-headlock': ARG('argumentee', 'Rubrique source « Contrôles » ; contrôle de la tête par l\'avant d\'un adversaire en appui, du dessus : Contrôles et immobilisations.'),
   ...Object.fromEntries(['garde-papillon', 'garde-araignee', 'garde-de-la-riva', 'garde-lasso', 'garde-de-la-riva-inversee', 'garde-x', 'garde-lapel', 'garde-squid']
     .map((k) => [`basejjb:techniques/${k}`, ARG('argumentee', GUARD)])),
-  ...Object.fromEntries(['single-leg-x', 'cinquante-cinquante', 'ushiro-ashi-garami', 'saddle', 'leg-knot'].map((k) => [`basejjb:techniques/${k}`, ARG('a_valider', LEGS)])),
+  ...Object.fromEntries(['single-leg-x', 'cinquante-cinquante'].map((k) => [`basejjb:techniques/${k}`, ARG('arbitree', `${LEGS} Arbitrage DT du 10/12/2026 : Gardes.`)])),
+  ...Object.fromEntries(['ushiro-ashi-garami', 'saddle', 'leg-knot'].map((k) => [`basejjb:techniques/${k}`, ARG('arbitree', `${LEGS} Arbitrage DT du 10/12/2026 : Contrôles et immobilisations.`)])),
   'basejjb:techniques/tirer-la-garde': ARG('argumentee', 'Rubrique source « Transitions » ; l\'action aboutit à une garde (position d\'arrivée imposée par l\'intitulé) : Gardes.'),
   'basejjb:techniques/passer-en-montee': ARG('argumentee', 'Rubrique source « Transitions » ; passage d\'une immobilisation à une autre (contrôle latéral vers montée) : Contrôles et immobilisations.'),
   'basejjb:techniques/placer-genou-sur-le-ventre': ARG('argumentee', 'Rubrique source « Transitions » ; aboutit à l\'immobilisation genou sur le ventre : Contrôles et immobilisations.'),
   'basejjb:techniques/prendre-le-dos': ARG('argumentee', 'Rubrique source « Transitions » ; aboutit au contrôle du dos (fiche « Le contrôle du dos ») : Prises du dos.'),
-  ...Object.fromEntries(['arm-drag', 'duck-under', 'slide-by'].map((k) => [`basejjb:techniques/${k}`, ARG('a_valider', BACK)])),
+  ...Object.fromEntries(['arm-drag', 'duck-under', 'slide-by'].map((k) => [`basejjb:techniques/${k}`, ARG('arbitree', `${BACK} Arbitrage DT du 10/12/2026 : Combat debout lorsque la position de départ est debout (cas des trois fiches).`)])),
 }
 
 const D = 'Combat debout', G = 'Gardes', P = 'Passages de garde', R = 'Renversements', C = 'Contrôles et immobilisations'
@@ -231,16 +253,16 @@ export const BASEJJB_CORPUS: CorpusEntry[] = [
     ['techniques/cinquante-cinquante', 'La 50/50', 'violette', 2, 'Jambes emmêlées', G, 'Position symétrique où chacun contrôle une jambe de l\'autre.', ['50/50']],
     ['techniques/garde-lapel', 'La garde lapel', 'violette', 3, 'Garde ouverte', G, 'Garde utilisant le revers de la veste comme saisie.'],
     ['techniques/garde-squid', 'La garde squid', 'violette', 4, 'Garde ouverte', G, 'Garde à revers passé autour de la jambe adverse.'],
-    ['techniques/ushiro-ashi-garami', 'L\'ushiro ashi garami', 'marron', 1, 'Jambes emmêlées', G, 'Contrôle arrière d\'une jambe pour préparer une clé.'],
-    ['techniques/saddle', 'La selle (saddle)', 'marron', 1, 'Jambes emmêlées', G, 'Contrôle intérieur de la jambe, très utilisé pour les clés de pied.', ['Saddle', 'Honey hole', 'Inside sankaku']],
-    ['techniques/leg-knot', 'Le leg knot', 'marron', 2, 'Jambes emmêlées', G, 'Nouer les jambes pour bloquer la rotation adverse.'],
+    ['techniques/ushiro-ashi-garami', 'L\'ushiro ashi garami', 'marron', 1, 'Jambes emmêlées', C, 'Contrôle arrière d\'une jambe pour préparer une clé.'],
+    ['techniques/saddle', 'La selle (saddle)', 'marron', 1, 'Jambes emmêlées', C, 'Contrôle intérieur de la jambe, très utilisé pour les clés de pied.', ['Saddle', 'Honey hole', 'Inside sankaku']],
+    ['techniques/leg-knot', 'Le leg knot', 'marron', 2, 'Jambes emmêlées', C, 'Nouer les jambes pour bloquer la rotation adverse.'],
   ]),
   ...build('Transitions', [
     ['techniques/tirer-la-garde', 'Tirer la garde', 'blanche', 2, 'Debout', G, 'Amener le combat au sol en s\'installant en garde.'],
     ['techniques/passer-en-montee', 'Passer du contrôle latéral à la montée', 'blanche', 4, 'Contrôle latéral', C, 'Enjamber le ventre pour monter sans perdre le contrôle.'],
     ['techniques/placer-genou-sur-le-ventre', 'Placer le genou sur le ventre', 'blanche', 4, 'Genou sur le ventre', C, 'Poser le genou sur le ventre pour peser et rester mobile.'],
     ['techniques/prendre-le-dos', 'Prendre le dos', 'blanche', 4, 'Contrôle du dos', B, 'S\'installer dans le dos avec crochets et ceinture de sécurité.'],
-    ['techniques/arm-drag', 'L\'arm drag', 'blanche', 5, 'Debout', B, 'Tirer le bras en travers pour passer sur le côté ou dans le dos.'],
+    ['techniques/arm-drag', 'L\'arm drag', 'blanche', 5, 'Debout', D, 'Tirer le bras en travers pour passer sur le côté ou dans le dos.'],
     ['techniques/duck-under', 'Le duck under', 'bleue', 2, 'Debout', D, 'Passer sous le bras pour arriver sur le côté.'],
     ['techniques/slide-by', 'Le slide-by', 'bleue', 2, 'Debout', D, 'Glisser le bras adverse pour se décaler sur le flanc.'],
   ]),
@@ -301,6 +323,6 @@ export const AMBIGUOUS_CANDIDATES: Record<string, { ids: string[]; reason: strin
   'basejjb:techniques/triangle-garde-fermee': { ids: ['b4199da6-ac3a-49c2-8ea6-cbf551ea9042'], reason: 'Fiche historique « Triangle » générique ; la source la rattache à la garde fermée.', proposal: 'meme_technique', argument: 'Même étranglement de jambes en triangle ; la source le place en garde fermée. Le triangle inversé reste une fiche distincte.' },
   'basejjb:techniques/omoplata-garde-fermee': { ids: ['45321cca-c12e-40f0-bea0-926a4308a72e'], reason: 'Fiche historique « Omoplata » générique ; la source la rattache à la garde fermée.', proposal: 'meme_technique', argument: 'Même clé d\'épaule avec les jambes ; la source la place en garde fermée. Le balayage omoplata reste une fiche distincte (renversement).' },
   'basejjb:techniques/stabiliser-le-controle-lateral': { ids: ['f8dd2abf-ba8a-45d4-a822-cebf2c1552f0'], reason: 'Fiche historique « Side Control » (position) ; la source décrit l\'action de stabiliser.', proposal: 'distinctes', argument: '« Side Control » décrit la position ; la fiche source décrit l\'action de la stabiliser. Proposition : fiches distinctes, la position reste le point de départ de l\'action.' },
-  'basejjb:techniques/demi-garde-sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de cette technique et du principe du sous-crochet.', proposal: null, argument: '« Esgrima » décrit la demi-garde du dessous avec underhook (une position) ; la fiche source décrit l\'action d\'obtenir cet underhook, dont le résultat est cette position. Même technique ou position et action distinctes : arbitrage nécessaire.' },
+  'basejjb:techniques/demi-garde-sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de cette technique et du principe du sous-crochet.', proposal: 'distinctes', argument: '« Esgrima » décrit la demi-garde du dessous avec underhook (une position) ; la fiche source décrit l\'action d\'obtenir cet underhook, dont le résultat est cette position. Arbitrage DT du 10/12/2026 : distinctes mais associées (la position et l\'action qui y mène).' },
   'basejjb:principes/sous-crochet': { ids: ['30f8d8d7-8702-449a-9317-b6de728b785a'], reason: 'Fiche historique « Esgrima » (demi-garde avec underhook) ; proche de ce principe et de la technique en demi-garde.', proposal: 'distinctes', argument: 'Un principe pédagogique (le sous-crochet en général) n\'est pas une position ni une technique évaluable : fiches distinctes.' },
 }

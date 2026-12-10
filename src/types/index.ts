@@ -73,7 +73,7 @@ export interface ReferenceTechnique {
   canonical_key?: string | null
   kind?: 'technique' | 'principe'
   family?: string | null
-  family_status?: 'source' | 'argumentee' | 'a_valider' | null
+  family_status?: 'source' | 'argumentee' | 'arbitree' | 'a_valider' | null
   position_end?: string | null
   gi?: 'gi' | 'nogi' | 'both' | null
   fundamental?: boolean | null
@@ -81,6 +81,7 @@ export interface ReferenceTechnique {
   source_family?: string | null
   evaluable?: boolean
   field_sources?: Record<string, string>
+  related_ids?: string[]
 }
 
 export interface ReferenceReview {

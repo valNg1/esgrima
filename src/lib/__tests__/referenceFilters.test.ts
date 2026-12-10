@@ -63,6 +63,7 @@ describe('describeRef', () => {
 describe('describeRef — statuts de classification', () => {
   it('une famille argumentée s\'affiche sans réserve, une famille à valider avec réserve, Gi seul explicitement', () => {
     expect(describeRef({ ...rows[0], family_status: 'argumentee' }).family).toBe('Soumissions')
+    expect(describeRef({ ...rows[0], family_status: 'arbitree' }).family).toBe('Soumissions')
     expect(describeRef({ ...rows[0], family_status: 'a_valider' }).family).toBe('Soumissions (à valider)')
     expect(describeRef({ ...rows[0], gi: 'gi' }).gi).toBe('Gi uniquement')
   })

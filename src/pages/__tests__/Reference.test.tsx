@@ -27,7 +27,7 @@ beforeEach(() => {
     references: [
       ref({ id: 'k1', name: 'Kimura depuis la garde fermée', family: 'Soumissions', family_status: 'source', belt_level: 'blanche', pedagogical_step: 4, position_start: 'Garde fermée', canonical_key: 'basejjb:techniques/kimura-garde-fermee', source_family: 'Soumissions', source_label: 'Base JJB', source_url: 'https://basejjb.fr/techniques/kimura-garde-fermee/', description: 'Clé d\'épaule.' }),
       ref({ id: 'c1', name: 'Les cadres (frames)', kind: 'principe', belt_level: 'blanche', pedagogical_step: 1, position_start: 'Contrôle latéral', canonical_key: 'basejjb:principes/cadres', source_family: 'Fondamentaux', source_label: 'Base JJB', source_url: 'https://basejjb.fr/principes/cadres/' }),
-      ref({ id: 'h1', name: 'Kimura', family: null, category: 'Soumissions' }),
+      ref({ id: 'h1', name: 'Kimura', family: null, category: 'Soumissions', related_ids: ['k1'] }),
       ref({ id: 'h2', name: 'Knee Shield', aliases: ['Z-Guard'] }),
     ],
     crossRefs: [],
@@ -101,5 +101,10 @@ describe('Référentiel technique', () => {
     expect(within(box).getByText(/la fiche source précise la position/i)).toBeInTheDocument()
     await userEvent.click(within(box).getByRole('button', { name: /valider la proposition/i }))
     expect(api.updateRow).toHaveBeenCalledWith('referenceReviews', 'r1', expect.objectContaining({ status: 'meme_technique', resolved_by: 'u1' }))
+  })
+  it('affiche les fiches associées sans fusion (rapprochements appliqués)', async () => {
+    renderPage()
+    const card = await screen.findByRole('article', { name: 'Kimura' })
+    expect(within(card).getByText(/associée à : kimura depuis la garde fermée/i)).toBeInTheDocument()
   })
 })

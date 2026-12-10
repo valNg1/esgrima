@@ -233,6 +233,7 @@ export default function Reference() {
                       ))}
                     </ul>
                     {r.description && <p className="mt-2 text-stone-700">{r.description}</p>}
+                    {(r.related_ids ?? []).length > 0 && <p className="mt-1 text-xs text-ash">Associée à : {(r.related_ids ?? []).map((id) => byId.get(id)?.name).filter(Boolean).join(', ')}</p>}
                     <footer className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
                       <span>
                         {r.source_url ? <a className="text-accent underline" href={r.source_url} target="_blank" rel="noreferrer">{info.origin} ↗</a> : info.origin}
