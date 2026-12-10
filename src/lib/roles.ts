@@ -17,10 +17,10 @@ export interface Section {
 // Les routes historiques sont conservées ; chaque page est rangée sous une entrée.
 export const SECTIONS: Section[] = [
   { label: 'Accueil', icon: 'home', to: '/', match: ['/'], links: [{ to: '/', label: 'Accueil' }] },
-  { label: 'Techniques', icon: 'book', to: '/bagage', match: ['/bagage', '/capsule', '/bibliotheque', '/enchainements', '/ressources'],
-    links: [{ to: '/bagage', label: 'Mes techniques' }] },
-  { label: 'Progression', icon: 'trend', to: '/progression', match: ['/progression', '/conquistas', '/chief-of-staff', '/referentiel', '/correspondances'],
-    links: [{ to: '/progression', label: 'Ma progression' }, { to: '/conquistas', label: 'Mes accomplissements' }, { to: '/chief-of-staff', label: 'Mes objectifs' }, { to: '/referentiel', label: 'Référentiel' }, { to: '/correspondances', label: 'Correspondances' }] },
+  { label: 'Techniques', icon: 'book', to: '/bagage', match: ['/bagage', '/referentiel', '/capsule', '/bibliotheque', '/enchainements', '/ressources'],
+    links: [{ to: '/bagage', label: 'Mes techniques' }, { to: '/referentiel', label: 'Référentiel' }] },
+  { label: 'Progression', icon: 'trend', to: '/progression', match: ['/progression', '/conquistas', '/chief-of-staff', '/correspondances'],
+    links: [{ to: '/progression', label: 'Ma progression' }, { to: '/conquistas', label: 'Mes accomplissements' }, { to: '/chief-of-staff', label: 'Mes objectifs' }, { to: '/correspondances', label: 'Correspondances' }] },
   { label: 'Entraînement', icon: 'calendar', to: '/journal', match: ['/journal', '/note-audio', '/intensite', '/planning', '/saison'],
     links: [{ to: '/journal', label: 'Mes séances' }, { to: '/note-audio', label: 'Note audio' }, { to: '/intensite', label: 'Mon activité sportive' }, { to: '/planning', label: 'Planning du club' }, { to: '/saison', label: 'Ma saison' }] },
   { label: 'Inspiration', icon: 'play', to: '/inspiration', match: ['/inspiration', '/culture', '/presentes'],

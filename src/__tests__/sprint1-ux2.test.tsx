@@ -49,10 +49,10 @@ describe('AC-01 / AC-02 — cinq entrées principales, identiques sur PC et mobi
 })
 
 describe('AC-03 / AC-04 — pages auparavant cachées', () => {
-  it('ESG-0061 : Mes techniques (/bagage) est l’unique entrée de Techniques', () => {
+  it('ESG-0061 puis ESG-0062 : Techniques = Mes techniques et le Référentiel', () => {
     renderLayout('/bagage')
-    expect(screen.queryByRole('navigation', { name: 'Techniques' })).toBeNull()
-    expect(SECTIONS.find((s) => s.label === 'Techniques')!.links.map((l) => l.to)).toEqual(['/bagage'])
+    expect(screen.getByRole('navigation', { name: 'Techniques' })).toBeInTheDocument()
+    expect(SECTIONS.find((s) => s.label === 'Techniques')!.links.map((l) => l.to)).toEqual(['/bagage', '/referentiel'])
     expect(sectionFor('/bagage')?.label).toBe('Techniques')
   })
   it('Mon activité sportive (/intensite) accessible depuis Entraînement', () => {
@@ -66,7 +66,7 @@ describe('AC-03 / AC-04 — pages auparavant cachées', () => {
 describe('Réorganisation des pages existantes (aucune perte, AC-10)', () => {
   it.each([
     ['/bagage', 'Techniques'], ['/bibliotheque', 'Techniques'], ['/capsule/abc', 'Techniques'], ['/enchainements', 'Techniques'], ['/ressources', 'Techniques'],
-    ['/progression', 'Progression'], ['/conquistas', 'Progression'], ['/chief-of-staff', 'Progression'], ['/referentiel', 'Progression'], ['/correspondances', 'Progression'],
+    ['/progression', 'Progression'], ['/conquistas', 'Progression'], ['/chief-of-staff', 'Progression'], ['/referentiel', 'Techniques'], ['/correspondances', 'Progression'],
     ['/journal', 'Entraînement'], ['/intensite', 'Entraînement'], ['/planning', 'Entraînement'], ['/saison', 'Entraînement'],
     ['/inspiration', 'Inspiration'], ['/culture', 'Inspiration'], ['/presentes', 'Inspiration'],
   ])('%s → %s', (path, label) => {

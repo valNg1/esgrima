@@ -94,4 +94,8 @@ describe('techniques à classer', () => {
     expect(within(box).queryByRole('combobox')).toBeNull()
     expect(box).toHaveTextContent(/ton professeur/i)
   })
+  it('ESG-0062 : donne un accès direct au référentiel technique', async () => {
+    renderPage()
+    expect(await screen.findByRole('link', { name: /référentiel technique/i })).toHaveAttribute('href', '/referentiel')
+  })
 })

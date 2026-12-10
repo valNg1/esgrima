@@ -18,11 +18,11 @@ describe('Layout — Sprint 1 UX 2.0', () => {
     const nav = screen.getByRole('navigation', { name: /navigation mobile/i })
     expect(within(nav).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(['Accueil', 'Techniques', 'Progression', 'Entraînement', 'Inspiration'])
   })
-  it('second niveau de l’entrée courante (Progression › Référentiel)', () => {
+  it('second niveau de l’entrée courante (Techniques › Référentiel, ESG-0062 du 10/12)', () => {
     renderAs({ member: { user_id: 'u1', role: 'eleve', display_name: 'E' } }, '/referentiel')
-    const sub = screen.getByRole('navigation', { name: 'Progression' })
+    const sub = screen.getByRole('navigation', { name: 'Techniques' })
     expect(within(sub).getByRole('link', { name: 'Référentiel' })).toHaveAttribute('aria-current', 'page')
-    expect(within(sub).getByRole('link', { name: 'Correspondances' })).toBeInTheDocument()
+    expect(within(sub).getByRole('link', { name: 'Mes techniques' })).toBeInTheDocument()
   })
   it('menu profil : Cours et Administration pour le dirigeant', async () => {
     renderAs({ member: { user_id: 'u1', role: 'dirigeant', display_name: 'D' } })

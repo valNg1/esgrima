@@ -27,7 +27,7 @@ describe('Sprint 1 UX 2.0 — navigation à 5 entrées', () => {
   it('chaque page conservée est rangée sous une entrée ou dans le menu profil (Bibliothèque, Enchaînements et Ressources retirés du menu à la demande du PO, ESG-0061)', () => {
     const inSections = SECTIONS.flatMap((s) => s.links.map((l) => l.to))
     const inProfile = profileLinks('admin').map((l) => l.to)
-    expect(SECTIONS.find((s) => s.label === 'Techniques')!.links).toEqual([{ to: '/bagage', label: 'Mes techniques' }])
+    expect(SECTIONS.find((s) => s.label === 'Techniques')!.links).toEqual([{ to: '/bagage', label: 'Mes techniques' }, { to: '/referentiel', label: 'Référentiel' }])
     for (const p of ['/', '/bagage', '/note-audio', '/correspondances', '/referentiel', '/journal', '/intensite', '/chief-of-staff', '/saison', '/culture', '/presentes', '/planning', '/progression', '/conquistas']) expect(inSections).toContain(p)
     expect(inProfile).toEqual(['/cours', '/admin'])
   })
@@ -37,7 +37,7 @@ describe('Sprint 1 UX 2.0 — navigation à 5 entrées', () => {
   it('entrée active selon la page', () => {
     expect(sectionFor('/')?.label).toBe('Accueil')
     expect(sectionFor('/capsule/abc')?.label).toBe('Techniques')
-    expect(sectionFor('/referentiel')?.label).toBe('Progression')
+    expect(sectionFor('/referentiel')?.label).toBe('Techniques')
     expect(sectionFor('/ressources')?.label).toBe('Techniques')
     expect(sectionFor('/chief-of-staff')?.label).toBe('Progression')
     expect(sectionFor('/presentes')?.label).toBe('Inspiration')

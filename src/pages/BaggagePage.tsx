@@ -52,6 +52,7 @@ export default function BaggagePage() {
     <div className="space-y-5">
       <header className="carbon rounded-3xl border border-line p-5 lg:p-7">
         <h1 className="font-fight break-words text-[2.5rem] text-bone sm:text-5xl">Mes techniques</h1>
+        <Link to="/referentiel" className="mt-2 inline-block text-sm text-gold-light underline">Consulter le référentiel technique (Base JJB et fiches ESGRIMA) →</Link>
         <p className="mt-1 text-sm text-ash">Ton profil par famille, de 1 à 5. Touche une famille pour noter ses techniques en facilité, efficacité et expérience.</p>
         {techniques.loading || assessments.loading ? <p className="mt-4 text-ash">Chargement…</p>
           : assessments.error ? <p className="mt-4 text-red-400">Notes indisponibles : {assessments.error}</p>
