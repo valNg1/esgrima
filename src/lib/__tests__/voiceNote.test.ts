@@ -122,3 +122,12 @@ describe('famille d’une nouvelle technique', () => {
     expect(parse("un balayage qu'on appelle le pendule").newTechniques).toEqual([{ name: 'Le pendule', family: 'Renversements' }])
   })
 })
+
+describe('Note audio — durées dictées en toutes lettres', () => {
+  const d = (t: string) => parseVoiceNote(t, [], [], '2026-12-11').durationMin
+  it.each([
+    ['Séance d’une heure trente ce midi.', 90], ['Une heure trente minutes de cours.', 90], ['une heure 15', 75],
+    ['Une heure quinze de drill', 75], ['une heure quarante-cinq', 105], ['une heure quarante cinq', 105], ['deux heures moins le quart', 105],
+    ['1 h et demie', 90], ['1h et quart', 75], ['1h30, super.', 90], ['Une heure et demie.', 90], ['Une heure de drill.', 60], ['deux heures vingt', 140], ['90 minutes', 90],
+  ])('« %s » → %i min', (t, m) => { expect(d(t)).toBe(m) })
+})

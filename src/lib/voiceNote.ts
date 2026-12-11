@@ -43,13 +43,25 @@ function matchTechniques<T extends Known>(text: string, techniques: T[]) {
 }
 
 const NUMBERS: Record<string, number> = { une: 1, un: 1, deux: 2, trois: 3, quatre: 4 }
+const MINUTE_WORDS: [RegExp, number][] = [[/^quarante[\s-]+cinq\b/, 45], [/^cinquante\b/, 50], [/^quarante\b/, 40], [/^trente\b/, 30], [/^vingt\b/, 20], [/^quinze\b/, 15], [/^dix\b/, 10], [/^cinq\b/, 5]]
+/** Minutes dictées après « heure(s) » : « et demie », « et quart », « moins le quart », « 15 », « trente »… */
+function minutesAfter(rest: string): number {
+  const r = rest.trim()
+  if (/^et\s+demie?\b/.test(r)) return 30
+  if (/^et\s+quart\b/.test(r)) return 15
+  if (/^moins\s+(le\s+)?quart\b/.test(r)) return -15
+  const d = r.match(/^(\d{1,2})\b/)
+  if (d && Number(d[1]) < 60) return Number(d[1])
+  return MINUTE_WORDS.find(([re]) => re.test(r))?.[1] ?? 0
+}
+
 function duration(n: string): number | null {
-  const h = n.match(/\b(\d{1,2})\s*h(?:eures?)?\s*(\d{1,2})?\b/)
-  if (h) return Number(h[1]) * 60 + Number(h[2] ?? 0)
+  const h = n.match(/\b(\d{1,2})\s*h(?:eures?)?(?=\b|\d)(.*)$/)
+  if (h) return Number(h[1]) * 60 + minutesAfter(h[2])
   const m = n.match(/\b(\d{2,3})\s*min(?:utes?)?\b/)
   if (m) return Number(m[1])
-  const w = n.match(/\b(une|un|deux|trois|quatre)\s+heures?(?:\s+et\s+(demie|quart))?\b/)
-  if (w) return NUMBERS[w[1]] * 60 + (w[2] === 'demie' ? 30 : w[2] === 'quart' ? 15 : 0)
+  const w = n.match(/\b(une|un|deux|trois|quatre)\s+heures?\b(.*)$/)
+  if (w) return NUMBERS[w[1]] * 60 + minutesAfter(w[2])
   return null
 }
 
