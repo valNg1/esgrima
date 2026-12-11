@@ -24,6 +24,25 @@ export function matrixScore(a: Partial<Scored> | undefined): number | null {
 }
 export const missingAxes = (a: Partial<Scored> | undefined) => MATRIX_AXES.filter(([k]) => a?.[k] == null).map(([, label]) => label)
 export const tierOf = (score: number): Tier => (score >= 4 ? 'fort' : score <= 3 ? 'ameliorer' : 'intermediaire')
+
+/* Recette PO ESG-0068 du 11/12/2026, précisée par le PO le même jour : classement par technique sur la moyenne des trois critères
+   (seuils inchangés). Une technique faible dont la préférence est < 2 n'est jamais proposée comme axe d'amélioration :
+   elle reste dans l'arsenal, classée « hors axes ». Aucun classement sans les trois notes. */
+export const PREFERENCE_AXIS_MIN = 2
+export type TechniqueTier = Tier | 'hors_axes'
+export const TECHNIQUE_TIER_LABELS: Record<TechniqueTier, string> = { ...TIER_LABELS, hors_axes: 'Hors axes (préférence < 2)' }
+export function techniqueTier(a: Partial<Scored> | undefined): TechniqueTier | null {
+  const score = matrixScore(a)
+  if (score == null) return null
+  const tier = tierOf(score)
+  return tier === 'ameliorer' && (a?.preference ?? 0) < PREFERENCE_AXIS_MIN ? 'hors_axes' : tier
+}
+export const MATRIX_CRITERIA = [
+  { key: 'efficacy', label: 'Efficacité', levels: ['Inefficace', 'Peu efficace', 'Moyennement efficace', 'Efficace', 'Très efficace'] },
+  { key: 'ease', label: 'Facilité', levels: ['Très difficile à placer', 'Difficile à placer', 'Moyennement facile', 'Facile à placer', 'Très facile à placer'] },
+  { key: 'preference', label: 'Préférence', levels: ['Je ne l’utilise jamais', 'Je l’utilise rarement', 'Je l’utilise parfois', 'Je l’utilise souvent', 'Ma technique favorite'] },
+] as const
+export type MatrixCriterion = (typeof MATRIX_CRITERIA)[number]['key']
 export const formatScore = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 type Known = { id: string; name: string }

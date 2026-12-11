@@ -8,7 +8,7 @@ import { SessionContext, type SessionState } from '../../lib/session'
 import { tech } from '../../test/fixtures'
 
 let db: Record<string, unknown[]> = {}
-const api = vi.hoisted(() => ({ assessTechnique: vi.fn(), updateRow: vi.fn() }))
+const api = vi.hoisted(() => ({ assessTechnique: vi.fn(), updateRow: vi.fn(), insertRow: vi.fn() }))
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1', 'prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), ...api }))
 import BaggagePage from '../BaggagePage'
 
@@ -34,6 +34,11 @@ beforeEach(() => {
   }
   api.assessTechnique.mockReset().mockResolvedValue(undefined)
   api.updateRow.mockReset().mockImplementation(async (_k: string, id: string, patch: Record<string, unknown>) => ({ id, ...patch }))
+  api.insertRow.mockReset().mockImplementation(async (k: string, row: Record<string, unknown>) => {
+    const created = k === 'techniques' ? tech({ id: 'new-' + String(row.name), owner_id: 'u1', ...(row as object) }) : { id: 'cr-' + String(row.reference_id), owner_id: 'u1', note: null, created_at: '', ...row }
+    db[k] = [...(db[k] ?? []), created]
+    return created
+  })
 })
 
 describe('Mes techniques : Technical Fighter Matrix', () => {
@@ -56,18 +61,65 @@ describe('Mes techniques : Technical Fighter Matrix', () => {
     const todo = within(panel).getByRole('list', { name: 'Techniques non évaluées' })
     expect(within(todo).getByText(/triangle depuis la garde fermée/i).closest('li')).toHaveTextContent(/manque : facilité$/i)
     expect(within(todo).getByText(/la guillotine/i).closest('li')).toHaveTextContent(/aucune de tes techniques reliée/i)
-    expect(within(panel).getByRole('list', { name: 'Mes techniques de la cellule' })).toBeInTheDocument()
+    expect(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).toBeInTheDocument()
   })
-  it('les techniques de la cellule se notent sur 4 axes, préférence comprise, et la cellule se recalcule', async () => {
+  it('recette PO 11/12 : chaque technique associée à la cellule, reliée ou non, se note sur efficacité, facilité et préférence', async () => {
     renderPage('/bagage?famille=Soumissions&grade=blanche')
     const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
-    const row = within(within(panel).getByRole('list', { name: 'Mes techniques de la cellule' })).getByRole('listitem', { name: 'Triangle' })
-    expect(within(row).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Facilité', 'Efficacité', 'Expérience', 'Préférence'])
-    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^4 étoile/ }))
-    expect(api.assessTechnique).toHaveBeenCalledWith('t', 'efficacy', 4)
-    expect(await within(panel).findByText('Couverture 1/3 techniques du référentiel')).toBeInTheDocument()
-    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Préférence' })).getByRole('radio', { name: /^5 étoile/ }))
-    expect(api.assessTechnique).toHaveBeenCalledWith('t', 'preference', 5)
+    const list = within(panel).getByRole('list', { name: 'Techniques de la cellule' })
+    expect(within(list).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Kimura', 'Triangle', 'La guillotine'])
+    for (const name of ['Kimura', 'Triangle', 'La guillotine']) {
+      const row = within(list).getByRole('listitem', { name })
+      expect(within(row).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Efficacité', 'Facilité', 'Préférence'])
+    }
+    expect(within(list).getByRole('listitem', { name: 'Kimura' })).toHaveTextContent(/4,7\/5 · point fort/i)
+    expect(within(list).getByRole('listitem', { name: 'Triangle' })).toHaveTextContent(/à compléter : facilité/i)
+    expect(within(list).getByRole('listitem', { name: 'La guillotine' })).toHaveTextContent(/ajoutée à tes techniques à la première note/i)
+  })
+  it('noter une technique reliée enregistre la note et recalcule la cellule', async () => {
+    renderPage('/bagage?famille=Soumissions&grade=blanche')
+    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
+    const row = within(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).getByRole('listitem', { name: 'Triangle' })
+    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Facilité' })).getByRole('radio', { name: /^4 étoile/ }))
+    expect(api.assessTechnique).toHaveBeenCalledWith('t', 'ease', 4)
+    expect(api.insertRow).not.toHaveBeenCalled()
+    expect(await within(panel).findByText('Couverture 2/3 techniques du référentiel')).toBeInTheDocument()
+    expect(within(row).getByText(/3,3\/5 · intermédiaire/i)).toBeInTheDocument()
+  })
+  it('noter une technique non reliée crée ma fiche, la relie au référentiel, puis enregistre la note', async () => {
+    renderPage('/bagage?famille=Soumissions&grade=blanche')
+    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
+    const row = within(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).getByRole('listitem', { name: 'La guillotine' })
+    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^3 étoile/ }))
+    expect(api.insertRow).toHaveBeenNthCalledWith(1, 'techniques', expect.objectContaining({ name: 'La guillotine', category: 'Soumissions' }))
+    expect(api.insertRow).toHaveBeenNthCalledWith(2, 'crossRefs', { technique_id: 'new-La guillotine', reference_id: 'rg', relation: 'identique' })
+    expect(api.assessTechnique).toHaveBeenCalledWith('new-La guillotine', 'efficacy', 3)
+    expect(await within(panel).findByRole('listitem', { name: 'La guillotine' })).toHaveTextContent(/à compléter : facilité, préférence/i)
+  })
+  it('création impossible : message d’erreur, aucune note enregistrée', async () => {
+    api.insertRow.mockRejectedValueOnce(new Error('RLS'))
+    renderPage('/bagage?famille=Soumissions&grade=blanche')
+    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
+    const row = within(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).getByRole('listitem', { name: 'La guillotine' })
+    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Préférence' })).getByRole('radio', { name: /^2 étoile/ }))
+    expect(await within(row).findByRole('alert')).toHaveTextContent(/RLS/)
+    expect(api.assessTechnique).not.toHaveBeenCalled()
+  })
+  it('axes de progression par technique : ≤ 3 avec préférence ≥ 2 ; préférence < 2 = hors axes, toujours dans l’arsenal', async () => {
+    db.techniques = [...db.techniques, tech({ id: 'g', name: 'Guillotine', owner_id: 'u1', category: 'Soumissions' }), tech({ id: 'e', name: 'Ézéchiel', owner_id: 'u1', category: 'Soumissions' })]
+    db.references = [...db.references, ref('re', 'L’Ézéchiel', 'Soumissions', 'blanche')]
+    db.crossRefs = [...db.crossRefs, link('g', 'rg'), link('e', 're')]
+    db.assessments = [...db.assessments, note('g', 3, 2, null, 3), note('e', 3, 3, null, 1)]
+    renderPage('/bagage?famille=Soumissions&grade=blanche')
+    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
+    const list = within(panel).getByRole('list', { name: 'Techniques de la cellule' })
+    expect(within(list).getByRole('listitem', { name: 'Guillotine' })).toHaveTextContent(/2,7\/5 · axe d['’]amélioration/i)
+    expect(within(list).getByRole('listitem', { name: 'Ézéchiel' })).toHaveTextContent(/2,3\/5 · hors axes/i)
+    const axes = within(panel).getByRole('list', { name: 'Axes de progression' })
+    expect(axes).toHaveTextContent(/guillotine/i)
+    expect(axes).not.toHaveTextContent(/ézéchiel/i)
+    expect(within(panel).getByRole('list', { name: 'Hors axes' })).toHaveTextContent(/ézéchiel/i)
+    expect(api.updateRow).not.toHaveBeenCalled()
   })
   it('liste les techniques hors référentiel avec un accès pour les relier', async () => {
     renderPage()

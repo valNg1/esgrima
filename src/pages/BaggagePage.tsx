@@ -6,15 +6,18 @@ import { useSession } from '../lib/session'
 import { libraryTechniques, matrixCrossRefs } from '../lib/sharing'
 import { arsenalProgress } from '../lib/evaluation'
 import { MAIN_FAMILIES, familyProfile, isMainFamily, type MainFamily } from '../lib/families'
-import { assessTechnique, updateRow } from '../lib/api'
+import { assessTechnique, insertRow, updateRow } from '../lib/api'
 import type { CrossRef, ReferenceTechnique, Technique, TechniqueAssessment } from '../types'
 import AssessmentList, { type Assessment } from '../components/AssessmentList'
 import TechnicalMatrix from '../components/TechnicalMatrix'
-import { FAIXA, MATRIX_BELTS, TIER_LABELS, buildMatrix, formatScore } from '../lib/matrix'
+import CellTechniqueList, { type CellTechniqueRow } from '../components/CellTechniqueList'
+import { FAIXA, MATRIX_BELTS, TIER_LABELS, buildMatrix, formatScore, missingAxes, matrixScore, techniqueTier, type MatrixCriterion } from '../lib/matrix'
 
 /* ESG-0061 puis ESG-0068 (10/12) — Mes techniques : la Technical Fighter Matrix remplace le spider chart.
    Une cellule (famille × grade) montre son score moyen et sa couverture séparément, les techniques évaluées avec leur score,
-   les fiches non évaluées, les axes de progression et mes techniques reliées, notées sur 4 axes (préférence comprise, ESG-0065).
+   les fiches non évaluées et les axes de progression. Recette PO du 11/12/2026 : chaque technique associée à la cellule, reliée ou non,
+   se note directement sur efficacité, facilité et préférence ; la première note d'une fiche non reliée crée la technique personnelle
+   et sa correspondance « identique ». Classement par technique (point fort, intermédiaire, axe d'amélioration, hors axes si préférence < 2).
    L'ouverture par famille et le classement des techniques sont conservés. */
 const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 
@@ -29,6 +32,8 @@ export default function BaggagePage() {
   const [local, setLocal] = useState<Record<string, Partial<Assessment>>>({})
   const [classified, setClassified] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<{ id: string; text: string; error?: boolean } | null>(null)
+  const [pending, setPending] = useState<Record<string, boolean>>({})
+  const [rowErrors, setRowErrors] = useState<Record<string, string | null>>({})
   if (!member) return null
   const me = member.user_id
   const library = libraryTechniques(techniques.rows, me, staff).map((t) => (classified[t.id] ? { ...t, category: classified[t.id] } : t))
@@ -42,7 +47,28 @@ export default function BaggagePage() {
   const axis = grade ? undefined : profile.axes.find((a) => a.family === selected)
   const matrix = buildMatrix({ references: references.rows, crossRefs: matrixCrossRefs(crossRefs.rows, me, staff), assessments: merged as TechniqueAssessment[], techniques: library })
   const cell = selected && grade ? matrix.cells.find((c) => c.family === selected && c.belt === grade) : undefined
-  const cellTechniques = cell ? library.filter((t) => cell.references.some((r) => r.linked.some((l) => l.technique.id === t.id))) : []
+  const byTechnique = new Map(merged.map((a) => [a.technique_id, a]))
+  const cellRows: CellTechniqueRow[] = []
+  if (cell) {
+    const linkedRows: CellTechniqueRow[] = [], openRows: CellTechniqueRow[] = [], seen = new Set<string>()
+    for (const r of cell.references) {
+      if (!r.linked.length) {
+        const key = `ref:${r.reference.id}`
+        openRows.push({ key, name: r.reference.name, referenceName: r.reference.name, linked: false, values: {}, score: null, tier: null, missing: [], busy: pending[key], error: rowErrors[key] })
+      }
+      for (const l of r.linked) {
+        if (seen.has(l.technique.id)) continue
+        seen.add(l.technique.id)
+        const a = byTechnique.get(l.technique.id), key = `tech:${l.technique.id}`
+        linkedRows.push({ key, name: l.technique.name, referenceName: r.reference.name, linked: true,
+          values: { efficacy: a?.efficacy ?? null, ease: a?.ease ?? null, preference: a?.preference ?? null },
+          score: matrixScore(a), tier: techniqueTier(a), missing: missingAxes(a), busy: pending[key], error: rowErrors[key] })
+      }
+    }
+    cellRows.push(...linkedRows, ...openRows)
+  }
+  const improve = cellRows.filter((r) => r.tier === 'ameliorer').sort((x, y) => x.score! - y.score! || x.name.localeCompare(y.name, 'fr'))
+  const outsideAxes = cellRows.filter((r) => r.tier === 'hors_axes')
   const ready = !techniques.loading && !assessments.loading && !assessments.error && !references.loading && !crossRefs.loading
   const canClassify = (t: Technique) => t.owner_id === me || member.role === 'admin'
   const persisted = Object.fromEntries(merged.map((a) => [a.technique_id, { ease: a.ease ?? null, efficacy: a.efficacy, experience: a.experience ?? null, difficulty: a.difficulty, preference: a.preference } satisfies Assessment]))
@@ -51,6 +77,27 @@ export default function BaggagePage() {
     const [[field, value]] = Object.entries(patch) as [keyof Assessment, number][]
     await assessTechnique(id, field as 'ease' | 'efficacy' | 'experience' | 'preference', value)
     setLocal((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [field]: value } }))
+  }
+
+  async function rateCell(row: CellTechniqueRow, field: MatrixCriterion, value: number) {
+    setRowErrors((e) => ({ ...e, [row.key]: null }))
+    setPending((p) => ({ ...p, [row.key]: true }))
+    try {
+      let id = row.key.slice(5)
+      if (!row.linked && cell) {
+        const reference = cell.references.find((r) => `ref:${r.reference.id}` === row.key)!.reference
+        const created = await insertRow<Technique>('techniques', { name: reference.name, category: cell.family, description: `Fiche créée depuis la matrice (référentiel : ${reference.name}).` })
+        await insertRow('crossRefs', { technique_id: created.id, reference_id: reference.id, relation: 'identique' })
+        id = created.id
+        await Promise.all([techniques.reload(), crossRefs.reload()])
+      }
+      await assessTechnique(id, field, value)
+      setLocal((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [field]: value } }))
+    } catch (e) {
+      setRowErrors((er) => ({ ...er, [row.key]: `Note non enregistrée : ${e instanceof Error ? e.message : String(e)}` }))
+    } finally {
+      setPending((p) => ({ ...p, [row.key]: false }))
+    }
   }
 
   async function classify(t: Technique, family: MainFamily) {
@@ -89,11 +136,16 @@ export default function BaggagePage() {
                   <span className="font-semibold">{formatScore(r.score!)}/5 · {TIER_LABELS[r.score! >= 4 ? 'fort' : r.score! <= 3 ? 'ameliorer' : 'intermediaire']}</span>
                 </li>))}
             </ul></>}
-          {cell.references.some((r) => r.score != null && r.score < 4) && <>
+          {improve.length > 0 && <>
             <h3 className="mt-4 font-semibold text-bone">Axes de progression</h3>
             <ul aria-label="Axes de progression" className="mt-1 space-y-1 text-sm text-ash">
-              {cell.references.filter((r) => r.score != null && r.score < 4).sort((x, y) => x.score! - y.score!).map((r) => (
-                <li key={r.reference.id}>{r.reference.name} : {formatScore(r.score!)}/5, vise 4 pour un point fort</li>))}
+              {improve.map((r) => <li key={r.key}>{r.name} : {formatScore(r.score!)}/5, vise 4 pour un point fort</li>)}
+            </ul></>}
+          {outsideAxes.length > 0 && <>
+            <h3 className="mt-4 font-semibold text-bone">Hors axes</h3>
+            <p className="text-sm text-ash">Moins de 2 étoiles en préférence : ces techniques restent dans ton arsenal mais ne sont pas proposées comme axes d’amélioration.</p>
+            <ul aria-label="Hors axes" className="mt-1 space-y-1 text-sm text-ash">
+              {outsideAxes.map((r) => <li key={r.key}>{r.name} : {formatScore(r.score!)}/5</li>)}
             </ul></>}
           {cell.references.some((r) => r.score == null) && <>
             <h3 className="mt-4 font-semibold text-bone">Techniques non évaluées</h3>
@@ -103,11 +155,10 @@ export default function BaggagePage() {
                   ? `manque : ${r.missing.join(', ')}` : 'aucune de tes techniques reliée'}</span></li>))}
             </ul>
             <Link to="/correspondances" className="mt-2 inline-block text-sm text-gold-light underline">Relier une de mes techniques au référentiel →</Link></>}
-          {cellTechniques.length > 0 && <div className="mt-4">
-            <h3 className="font-semibold text-bone">Mes techniques de la cellule</h3>
-            <div role="list" aria-label="Mes techniques de la cellule" className="mt-2">
-              <AssessmentList key={`${cell.family}-${cell.belt}-${assessments.rows.length}`} filters={false} techniques={cellTechniques} assessments={persisted} save={save} />
-            </div>
+          {cellRows.length > 0 && <div className="mt-4">
+            <h3 className="font-semibold text-bone">Noter les techniques de la cellule</h3>
+            <p className="text-sm text-ash">De 1 à 5 étoiles sur l’efficacité, la facilité et la préférence.</p>
+            <CellTechniqueList rows={cellRows} onRate={(row, field, value) => void rateCell(row, field, value)} />
           </div>}
         </section>
       )}

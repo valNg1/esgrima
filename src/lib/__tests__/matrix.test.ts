@@ -1,6 +1,6 @@
 // ESG-0064 / ESG-0065 / ESG-0066 — Matrice de compétences : score = (efficacité + facilité + préférence) / 3, à pondération égale.
 import { describe, expect, it } from 'vitest'
-import { assessmentAudit, buildMatrix, formatScore, matrixScore, MATRIX_BELTS, technicalLevel, tierOf } from '../matrix'
+import { assessmentAudit, buildMatrix, formatScore, matrixScore, MATRIX_BELTS, technicalLevel, techniqueTier, TECHNIQUE_TIER_LABELS, tierOf } from '../matrix'
 import { MAIN_FAMILIES } from '../families'
 import type { CrossRef, ReferenceTechnique, TechniqueAssessment } from '../../types'
 
@@ -96,5 +96,23 @@ describe('buildMatrix', () => {
 describe('assessmentAudit (ESG-0065)', () => {
   it('compte les notes complètes, la préférence manquante et la difficulté non convertie', () => {
     expect(assessmentAudit([a('1', 4, 4, 4), a('2', 4, 4, null), a('3', 4, null, 3, { difficulty: 2 })])).toEqual({ total: 3, complete: 1, missingPreference: 1, missingEase: 1, legacyDifficulty: 1 })
+  })
+})
+
+describe('techniqueTier (recette PO ESG-0068 du 11/12/2026)', () => {
+  it('classe chaque technique sur la moyenne des trois critères : ≥ 4 point fort, ≤ 3 axe d’amélioration, sinon intermédiaire', () => {
+    expect(techniqueTier(a('1', 4, 4, 4))).toBe('fort')
+    expect(techniqueTier(a('2', 4, 4, 3))).toBe('intermediaire')
+    expect(techniqueTier(a('3', 3, 3, 3))).toBe('ameliorer')
+    expect(techniqueTier(a('4', 2, 3, 2))).toBe('ameliorer')
+  })
+  it('préférence < 2 : une technique faible n’est jamais un axe d’amélioration (hors axes), sans être retirée', () => {
+    expect(techniqueTier(a('5', 3, 3, 1))).toBe('hors_axes')
+    expect(techniqueTier(a('6', 5, 5, 1))).toBe('intermediaire')
+    expect(TECHNIQUE_TIER_LABELS.hors_axes).toMatch(/hors axes/i)
+  })
+  it('aucune classification sans les trois notes : jamais de niveau attribué automatiquement', () => {
+    expect(techniqueTier(a('7', 1, null, 1))).toBeNull()
+    expect(techniqueTier(undefined)).toBeNull()
   })
 })
