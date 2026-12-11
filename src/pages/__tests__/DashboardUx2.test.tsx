@@ -9,7 +9,7 @@ const db: Record<string, unknown[]> = {
   techniques: [tech({ id: 'k', name: 'Kimura', owner_id: 'prof' })],
   sessions: [session({ id: 's1', session_date: '2026-12-01', duration_min: 90 })],
 }
-vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), saveWeeklyHours: vi.fn() }))
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), saveWeeklyHours: vi.fn(), saveProgressSnapshot: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-06' }))
 
 import Dashboard from '../Dashboard'

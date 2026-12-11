@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom'
 import { Chevron } from './Icons'
 import { BELTS, type Belt } from '../lib/belts'
 import { BELT_COLORS, DECLARED_TO_MATRIX, FAIXA, MATRIX_BELTS, type MatrixBelt } from '../lib/matrix'
-import type { PlayGoal } from '../lib/playGoals'
 import type { TrainingProfile } from '../lib/trainingProfile'
 
 const h = (n: number) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`
@@ -25,19 +24,23 @@ export function FighterIdentity({ declared, level, status }: { declared: Belt | 
   )
 }
 
-export function PlayGoals({ goals }: { goals: PlayGoal[] }) {
+const KIND: Record<string, string> = { jeu: 'Développer mon jeu', fondamentaux: 'Consolider mes fondamentaux', distinction: 'Prochaine distinction' }
+type Goal = { id: string; kpi: string; title: string; action: string; to: string; note?: string }
+
+export function PlayGoals({ goals }: { goals: Goal[] }) {
   return (
     <section data-home="jouer" aria-labelledby="jouer-title" className="rounded-3xl border border-gold/50 bg-gold/10 p-4 sm:p-6">
       <h2 id="jouer-title" className="font-fight text-4xl text-bone sm:text-5xl">À toi de jouer</h2>
-      <ol className="mt-3 grid gap-3 md:grid-cols-3">
-        {goals.map((g, k) => (
+      {goals.length ? <ol className="mt-3 grid gap-3 md:grid-cols-3">
+        {goals.map((g) => (
           <li key={g.id} className="flex flex-col rounded-2xl border border-line bg-carbon/80 p-4">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-gold">Objectif {k + 1} · {g.kpi}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-gold">{KIND[g.id] ?? 'Objectif'} · {g.kpi}</span>
             <span className="mt-1 flex-1 font-display text-lg leading-snug text-bone">{g.title}</span>
+            {g.note && <span className="mt-1 text-xs text-ash">{g.note}</span>}
             <Link to={g.to} className="mt-3 inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-gold/60 px-3 text-sm font-semibold text-gold-light hover:bg-gold/10">{g.action}<Chevron className="h-4 w-4" /></Link>
           </li>
         ))}
-      </ol>
+      </ol> : <p className="mt-2 text-sm text-ash">Pas encore de recommandation : note tes premières techniques dans Ma conquête technique.</p>}
     </section>
   )
 }
@@ -69,7 +72,7 @@ export function TrainingProfileCard({ profile }: { profile: TrainingProfile }) {
 }
 
 export function Trajectory({ declared, stripes, badges, level, goal }: {
-  declared: Belt | null; stripes: number; badges: number; level: { belt: MatrixBelt; n: number; N: number } | null; goal: PlayGoal | undefined
+  declared: Belt | null; stripes: number; badges: number; level: { belt: MatrixBelt; n: number; N: number } | null; goal: { title: string } | undefined
 }) {
   const current = declared ? DECLARED_TO_MATRIX[declared] : null
   const next = current ? MATRIX_BELTS[MATRIX_BELTS.indexOf(current) + 1] ?? null : null

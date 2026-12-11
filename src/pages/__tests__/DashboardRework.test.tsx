@@ -32,7 +32,7 @@ function seed() {
   ;(db.assessments as { technique_id: string; preference: number | null }[]).forEach((a) => { if (a.technique_id === 'k') a.preference = 5; if (a.technique_id === 't') a.preference = 1 })
 }
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []),
-  saveWeeklyHours: vi.fn(), saveDeclaredGrade: vi.fn(), saveProfileStrengths: vi.fn() }))
+  saveWeeklyHours: vi.fn(), saveDeclaredGrade: vi.fn(), saveProfileStrengths: vi.fn(), saveProgressSnapshot: vi.fn().mockResolvedValue(undefined), insertRow: vi.fn(), assessTechnique: vi.fn() }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-09' }))
 
 import Dashboard from '../Dashboard'
@@ -133,17 +133,20 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes>
       <Route path="/" element={<Dashboard />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
   }
-  it('le profil de combattant affiche la Technical Fighter Matrix à la place du spider chart (correspondances du staff partagées incluses)', async () => {
+  it('ESG-0102 : Ma conquête technique remplace la matrice de l’Accueil (petits carrés, sans matrice ni spider chart)', async () => {
     renderDash()
-    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(await within(box).findByRole('table', { name: /technical fighter matrix/i })).toBeInTheDocument()
-    expect(within(box).queryByRole('img', { name: /profil de combattant par famille/i })).toBeNull()
-    expect(within(box).getByRole('button', { name: 'Soumissions · Blanche : score 4,0 sur 5, point fort, couverture 2 sur 2' })).toBeInTheDocument()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(screen.queryByRole('table', { name: /technical fighter matrix/i })).toBeNull()
+    expect(screen.queryByRole('img', { name: /profil de combattant par famille/i })).toBeNull()
+    expect(within(box).getByRole('button', { name: 'Soumissions : 2 sur 2 évaluées' })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: 'Gardes : 0 sur 1 évaluées' })).toBeInTheDocument()
   })
-  it('clic sur une cellule : ouvre la cellule dans Mes techniques', async () => {
+  it('ESG-0102 : le clic sur une famille ouvre sa liste complète sur l’Accueil, sans changer de page', async () => {
     renderRouted()
-    await userEvent.click(await screen.findByRole('button', { name: /^soumissions · blanche/i }))
-    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions&grade=blanche')
+    await userEvent.click(await screen.findByRole('button', { name: /^soumissions : /i }))
+    const list = screen.getByRole('region', { name: 'Famille Soumissions' })
+    expect(within(list).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Kimura', 'Triangle'])
+    expect(screen.queryByTestId('where')).toBeNull()
   })
   it('identité : grade JJB déclaré, niveau technique estimé et statut ESGRIMA, distincts', async () => {
     renderDash()
@@ -152,14 +155,14 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     expect(within(id).getByText('Niveau technique estimé').closest('li')).toHaveTextContent(/programme faixa azul en cours · 0\/1/i)
     expect(within(id).getByText('Statut ESGRIMA').closest('li')).toHaveTextContent(/contender/i)
   })
-  it('À toi de jouer : au plus 3 objectifs, chacun avec son indicateur et une action directe', async () => {
+  it('ESG-0102 À toi de jouer : au plus 3 recommandations réelles (fondamentaux du palier, prochaine distinction)', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /à toi de jouer/i })
     const items = within(box).getAllByRole('listitem')
-    expect(items.length).toBeGreaterThan(0)
-    expect(items.length).toBeLessThanOrEqual(3)
-    expect(within(items[0]).getByText(/renforce « triangle depuis la garde fermée »/i)).toBeInTheDocument()
-    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/bagage?famille=Soumissions&grade=blanche')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent(/consolider mes fondamentaux.*évalue « la garde de la riva »/i)
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/bagage?famille=Gardes&grade=bleue')
+    expect(items[1]).toHaveTextContent(/prochaine distinction.*badge expert : complète « omoplata »/i)
   })
   it('profil d’entraînement : profil, volume hebdomadaire et historique, données manquantes distinctes de zéro', async () => {
     renderDash()

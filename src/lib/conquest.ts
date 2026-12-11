@@ -1,0 +1,66 @@
+/* ESG-0102 — Ma conquête technique (ordre PO du 11/12/2026, section 5). Moteur ESG-0068 conservé : la couleur d'un carré suit
+   le score de la fiche dans la matrice (moyenne efficacité, facilité, préférence) : vert ≥ 4, orange > 3 et < 4, rouge ≤ 3,
+   gris non évaluée. Une fiche est « écartée de l'arsenal » quand son score est ≤ 3 et que la préférence des techniques
+   reliées est < 2. Aucune donnée n'est modifiée ni supprimée. */
+import type { CellTechniqueRow } from '../components/CellTechniqueList'
+import { MAIN_FAMILIES, SHORT_LABELS, type MainFamily } from './families'
+import { MATRIX_BELTS, matrixScore, missingAxes, techniqueTier, tierOf, type Matrix, type MatrixBelt } from './matrix'
+
+export type SquareColor = 'vert' | 'orange' | 'rouge' | 'gris'
+const COLOR: Record<string, SquareColor> = { fort: 'vert', intermediaire: 'orange', ameliorer: 'rouge' }
+export interface Square { referenceId: string; name: string; belt: MatrixBelt; score: number | null; color: SquareColor; ecartee: boolean }
+
+const preferenceOf = (linked: Matrix['cells'][number]['references'][number]['linked']) => {
+  const values = linked.flatMap((l) => (l.assessment?.preference != null ? [l.assessment.preference] : []))
+  return values.length ? Math.max(...values) : null
+}
+
+export function conquest(matrix: Matrix) {
+  return MAIN_FAMILIES.map((family) => {
+    const squares: Square[] = MATRIX_BELTS.flatMap((belt) => matrix.cells.find((c) => c.family === family && c.belt === belt)!.references
+      .map((r) => {
+        const pref = preferenceOf(r.linked)
+        return { referenceId: r.reference.id, name: r.reference.name, belt, score: r.score, color: r.score == null ? 'gris' as const : COLOR[tierOf(r.score)],
+          ecartee: r.score != null && r.score <= 3 && pref != null && pref < 2 }
+      }))
+    return { family, label: SHORT_LABELS[family], squares, total: squares.length, evaluated: squares.filter((s) => s.score != null).length }
+  })
+}
+
+export type EvalState = 'evaluee' | 'incomplete' | 'non_evaluee'
+export interface ConquestRow extends CellTechniqueRow { belt: MatrixBelt; preference: number | null; evalState: EvalState }
+
+export function familyRows(matrix: Matrix, family: MainFamily, s: { pending: Record<string, boolean>; errors: Record<string, string | null> }): ConquestRow[] {
+  const linkedRows: ConquestRow[] = [], openRows: ConquestRow[] = [], seen = new Set<string>()
+  for (const belt of MATRIX_BELTS) {
+    for (const r of matrix.cells.find((c) => c.family === family && c.belt === belt)!.references) {
+      if (!r.linked.length) {
+        const key = `ref:${r.reference.id}`
+        openRows.push({ key, name: r.reference.name, referenceName: r.reference.name, linked: false, values: {}, score: null, tier: null, missing: [],
+          busy: s.pending[key], error: s.errors[key], referenceId: r.reference.id, family, belt, preference: null, evalState: 'non_evaluee' })
+      }
+      for (const l of r.linked) {
+        if (seen.has(l.technique.id)) continue
+        seen.add(l.technique.id)
+        const a = l.assessment, key = `tech:${l.technique.id}`
+        const values = { efficacy: a?.efficacy ?? null, ease: a?.ease ?? null, preference: a?.preference ?? null }
+        const score = matrixScore(a)
+        linkedRows.push({ key, name: l.technique.name, referenceName: r.reference.name, linked: true, values, score, tier: techniqueTier(a), missing: missingAxes(a),
+          busy: s.pending[key], error: s.errors[key], referenceId: r.reference.id, family, belt, preference: values.preference,
+          evalState: score != null ? 'evaluee' : Object.values(values).some((v) => v != null) ? 'incomplete' : 'non_evaluee' })
+      }
+    }
+  }
+  return [...linkedRows, ...openRows]
+}
+
+export interface ConquestFilters { belt: MatrixBelt | 'toutes'; state: EvalState | 'toutes'; preference: 'toutes' | 'favorites' | 'neutres' | 'faibles' | 'non_notee' }
+export const PREFERENCE_FILTERS: { value: ConquestFilters['preference']; label: string }[] = [
+  { value: 'toutes', label: 'Toutes' }, { value: 'favorites', label: 'Favorites (≥ 4)' }, { value: 'neutres', label: 'Neutres (2–3)' },
+  { value: 'faibles', label: 'Peu appréciées (< 2)' }, { value: 'non_notee', label: 'Non notée' },
+]
+export function filterRows<T extends ConquestRow>(rows: T[], f: ConquestFilters): T[] {
+  return rows.filter((r) => (f.belt === 'toutes' || r.belt === f.belt) && (f.state === 'toutes' || r.evalState === f.state) && (
+    f.preference === 'toutes' ? true : f.preference === 'non_notee' ? r.preference == null : r.preference == null ? false
+      : f.preference === 'favorites' ? r.preference >= 4 : f.preference === 'faibles' ? r.preference < 2 : r.preference >= 2 && r.preference <= 3))
+}

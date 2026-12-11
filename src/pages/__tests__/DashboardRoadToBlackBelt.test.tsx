@@ -1,0 +1,134 @@
+// ESG-0102 — Accueil : Road to Black Belt, Ma conquête technique, À toi de jouer (ordre PO du 11/12/2026).
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, within, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { SessionContext, type SessionState } from '../../lib/session'
+import { tech, session } from '../../test/fixtures'
+
+let db: Record<string, unknown[]> = {}
+const api = vi.hoisted(() => ({ insertRow: vi.fn(), assessTechnique: vi.fn(), saveProgressSnapshot: vi.fn() }))
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []),
+  saveWeeklyHours: vi.fn(), saveDeclaredGrade: vi.fn(), saveProfileStrengths: vi.fn(), ...api }))
+vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-12' }))
+import Dashboard from '../Dashboard'
+
+const r = (id: string, name: string, family: string, belt: string) => ({ id, name, aliases: [], category: null, technique_type: null, position_start: null, description: null,
+  source_label: 'Base JJB', source_url: null, belt_level: belt, created_at: '', kind: 'technique', family, evaluable: true, canonical_key: id })
+const note = (technique_id: string, efficacy: number | null, ease: number | null, preference: number | null, experience: number | null = null, user_id = 'u1') =>
+  ({ user_id, technique_id, ease, efficacy, experience, difficulty: null, preference, updated_at: '2026-12-10' })
+const link = (technique_id: string, reference_id: string, owner_id = 'u1') => ({ id: technique_id + reference_id, owner_id, technique_id, reference_id, relation: 'identique', note: null, created_at: '' })
+
+function seed() {
+  db = {
+    techniques: [tech({ id: 'k', name: 'Kimura', owner_id: 'u1', category: 'Soumissions' }), tech({ id: 't', name: 'Triangle', owner_id: 'u1', category: 'Soumissions' })],
+    sessions: [session({ id: 's1', session_date: '2026-12-01', duration_min: 90 })],
+    assessments: [note('k', 5, 5, 5, 5), note('t', 4, 4, 1, 4)],
+    sessionReports: [], practitionerProfiles: [{ belt: 'white', strengths: [] }], progressSnapshots: [],
+    references: [r('rk', 'Kimura depuis la garde fermée', 'Soumissions', 'blanche'), r('rt', 'Triangle depuis la garde fermée', 'Soumissions', 'blanche'),
+      r('rd', 'La garde De La Riva', 'Gardes', 'bleue')],
+    crossRefs: [link('k', 'rk'), link('t', 'rt')],
+  }
+}
+function renderDash(member = { user_id: 'u1', role: 'admin' as const, display_name: 'Val' }) {
+  const value: SessionState = { loading: false, userId: member.user_id, email: 'x', member, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
+}
+beforeEach(() => {
+  localStorage.clear(); seed()
+  api.saveProgressSnapshot.mockReset().mockResolvedValue(undefined)
+  api.assessTechnique.mockReset().mockResolvedValue(undefined)
+  api.insertRow.mockReset().mockImplementation(async (k: string, row: Record<string, unknown>) => k === 'techniques'
+    ? { ...tech({ id: 'new', name: String(row.name), owner_id: 'u1' }), ...row, id: 'new' } : { id: 'cr-new', owner_id: 'u1', note: null, created_at: '', ...row })
+})
+
+describe('ESG-0102 — Road to Black Belt sur l’Accueil', () => {
+  it('score sur 100, paliers des ceintures, pas une certification, prochain objectif, grade déclaré indépendant', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /road to black belt/i })
+    expect(within(box).getByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
+    expect(within(box).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20')
+    expect(box).toHaveTextContent(/ne constitue pas une certification officielle/i)
+    expect(within(box).getByRole('list', { name: 'Paliers' })).toHaveTextContent(/branca.*0.*azul.*20.*roxa.*45.*marrom.*75.*preta.*100/i)
+    expect(within(box).getByRole('list', { name: 'Techniques de l’objectif' })).toHaveTextContent(/la garde de la riva · à évaluer/i)
+    expect(box).toHaveTextContent(/aucune technique de ceinture noire dans le référentiel/i)
+    const identity = screen.getByRole('list', { name: 'Identité du combattant' })
+    expect(within(identity).getByText('Grade JJB déclaré').closest('li')).toHaveTextContent(/faixa branca/i)
+  })
+  it('évolution mensuelle réelle : instantané du mois enregistré, jamais d’historique inventé', async () => {
+    db.progressSnapshots = [{ month: '2026-11-01', score: 12.5 }]
+    renderDash()
+    await waitFor(() => expect(api.saveProgressSnapshot).toHaveBeenCalledWith('2026-12-01', 20, 'bleue'))
+    const evo = await screen.findByRole('list', { name: 'Évolution mensuelle' })
+    expect(within(evo).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['nov. 202612,5', 'déc. 202620,0'])
+  })
+  it('n’enregistre pas de nouvel instantané si le score du mois est inchangé', async () => {
+    db.progressSnapshots = [{ month: '2026-12-01', score: 20 }]
+    renderDash()
+    await screen.findByRole('region', { name: /road to black belt/i })
+    await new Promise((ok) => setTimeout(ok, 30))
+    expect(api.saveProgressSnapshot).not.toHaveBeenCalled()
+  })
+  it('débutant sans évaluation : score 0, aucun point faible, aucune recommandation inventée', async () => {
+    db.assessments = []
+    renderDash()
+    const box = await screen.findByRole('region', { name: /road to black belt/i })
+    expect(within(box).getByLabelText('Score 0,0 sur 100')).toBeInTheDocument()
+    expect(box).not.toHaveTextContent(/point faible/i)
+    const jouer = screen.getByRole('region', { name: /à toi de jouer/i })
+    expect(within(jouer).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringMatching(/consolider mes fondamentaux.*évalue «\s(kimura|triangle)/i)])
+  })
+})
+
+describe('ESG-0102 — Ma conquête technique', () => {
+  it('écartée de l’arsenal identifiée distinctement ; arsenal personnel', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(box.querySelectorAll('[data-ecartee]')).toHaveLength(1)
+    expect(within(box).getByRole('listitem', { name: 'Mes armes : 1' })).toHaveTextContent('Kimura')
+    expect(within(box).getByRole('listitem', { name: 'Écartées de l’arsenal : 1' })).toHaveTextContent('Triangle')
+  })
+  it('filtres ceinture, état, préférence dans la liste de famille', async () => {
+    renderDash()
+    await userEvent.click(await screen.findByRole('button', { name: /^soumissions : /i }))
+    const fam = screen.getByRole('region', { name: 'Famille Soumissions' })
+    await userEvent.selectOptions(within(fam).getByRole('combobox', { name: /préférence/i }), 'faibles')
+    expect(within(fam).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Triangle'])
+    await userEvent.selectOptions(within(fam).getByRole('combobox', { name: /ceinture/i }), 'bleue')
+    expect(within(fam).getByText(/aucune technique pour ces filtres/i)).toBeInTheDocument()
+  })
+  it('notation directe d’une technique non reliée : création, persistance, recalcul immédiat des indicateurs', async () => {
+    renderDash()
+    const rtbb = await screen.findByRole('region', { name: /road to black belt/i })
+    await userEvent.click(screen.getByRole('button', { name: 'Gardes : 0 sur 1 évaluées' }))
+    const fam = screen.getByRole('region', { name: 'Famille Gardes' })
+    const row = within(fam).getByRole('listitem', { name: 'La garde De La Riva' })
+    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^4 étoile/ }))
+    expect(api.insertRow).toHaveBeenNthCalledWith(1, 'techniques', expect.objectContaining({ name: 'La garde De La Riva', category: 'Gardes' }))
+    expect(api.insertRow).toHaveBeenNthCalledWith(2, 'crossRefs', { technique_id: 'new', reference_id: 'rd', relation: 'identique' })
+    expect(api.assessTechnique).toHaveBeenCalledWith('new', 'efficacy', 4)
+    const row2 = await within(screen.getByRole('region', { name: 'Famille Gardes' })).findByRole('listitem', { name: 'La garde De La Riva' })
+    await userEvent.click(within(within(row2).getByRole('radiogroup', { name: 'Facilité' })).getByRole('radio', { name: /^4 étoile/ }))
+    expect(api.assessTechnique).toHaveBeenCalledWith('new', 'ease', 4)
+    expect(await within(rtbb).findByLabelText('Score 43,4 sur 100')).toBeInTheDocument()
+    await userEvent.click(within(within(row2).getByRole('radiogroup', { name: 'Préférence' })).getByRole('radio', { name: /^5 étoile/ }))
+    expect(await screen.findByRole('button', { name: 'Gardes : 1 sur 1 évaluées' })).toBeInTheDocument()
+    expect(api.insertRow).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ESG-0102 — non-régression', () => {
+  it('badges et stripes inchangés, aucun point Road to Black Belt pour les badges, aucun XP', async () => {
+    renderDash()
+    const t = await screen.findByRole('list', { name: 'Trajectoire vers la prochaine ceinture' })
+    expect(within(t).getByText('Badges acquis').closest('li')).toHaveTextContent('2')
+    expect(within(t).getByText('Stripes acquises').closest('li')).toHaveTextContent('0')
+    expect(screen.getByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\bXP\b/)
+  })
+  it('compte lié : les notes du pratiquant (clé du compte principal) comptent, sans filtre sur l’identifiant du compte', async () => {
+    db.assessments = [note('k', 5, 5, 5, 5, 'compte-principal'), note('t', 4, 4, 1, 4, 'compte-principal')]
+    renderDash()
+    expect(await screen.findByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
+  })
+})

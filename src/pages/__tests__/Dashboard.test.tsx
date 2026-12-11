@@ -25,7 +25,7 @@ function seed() {
   }
 }
 seed()
-vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), saveWeeklyHours: vi.fn() }))
+vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), saveWeeklyHours: vi.fn(), saveProgressSnapshot: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-06' }))
 
 import Dashboard from '../Dashboard'
@@ -37,10 +37,10 @@ function renderDash(role: Role = 'eleve') {
 beforeEach(() => { localStorage.clear(); seed() })
 
 describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
-  it('ordre : profil, à toi de jouer, enregistrer, progression, mon jeu, profil d’entraînement, mes inspirations', async () => {
+  it('ordre (ESG-0102) : profil, Road to Black Belt, Ma conquête technique, à toi de jouer, enregistrer, progression, mon jeu, profil d’entraînement, mes inspirations', async () => {
     const { container } = renderDash()
     await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'jouer', 'enregistrer', 'progression', 'jeu', 'entrainement-profil', 'inspirations'])
+    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'rtbb', 'conquete', 'jouer', 'enregistrer', 'progression', 'jeu', 'entrainement-profil', 'inspirations'])
   })
   it('affiche le statut, les heures et les stripes de son profil', async () => {
     renderDash()

@@ -12,6 +12,9 @@ export interface CellTechniqueRow {
   missing: string[]
   busy?: boolean
   error?: string | null
+  referenceId?: string
+  family?: string
+  belt?: string
 }
 
 const TIER_STYLE: Record<TechniqueTier, string> = {

@@ -1,0 +1,51 @@
+// ESG-0102 — Ma conquête technique : un carré par fiche, 8 familles, couleurs, écartées, liste filtrable (section 5).
+import { describe, expect, it } from 'vitest'
+import { conquest, familyRows, filterRows } from '../conquest'
+import { buildMatrix } from '../matrix'
+import type { CrossRef, ReferenceTechnique, TechniqueAssessment } from '../../types'
+
+const ref = (id: string, family: string, belt: string): ReferenceTechnique => ({ id, name: id, aliases: [], category: null, technique_type: null, position_start: null, description: null,
+  source_label: 'Base JJB', source_url: null, belt_level: belt, created_at: '', kind: 'technique', family, evaluable: true, canonical_key: id })
+const link = (t: string, r: string): CrossRef => ({ id: t + r, owner_id: 'u1', technique_id: t, reference_id: r, relation: 'identique', note: null, created_at: '' })
+const a = (t: string, efficacy: number | null, ease: number | null, preference: number | null): TechniqueAssessment => ({ user_id: 'u1', technique_id: t, efficacy, ease, preference, experience: null, difficulty: null, updated_at: '' })
+const refs = [ref('vert', 'Gardes', 'blanche'), ref('orange', 'Gardes', 'blanche'), ref('rouge', 'Gardes', 'bleue'), ref('ecart', 'Gardes', 'bleue'), ref('gris', 'Gardes', 'violette'), ref('incomplet', 'Soumissions', 'blanche')]
+const techniques = ['v', 'o', 'r', 'e', 'i'].map((id) => ({ id, name: `T-${id}` }))
+const crossRefs = [link('v', 'vert'), link('o', 'orange'), link('r', 'rouge'), link('e', 'ecart'), link('i', 'incomplet')]
+const assessments = [a('v', 4, 4, 4), a('o', 4, 3, 4), a('r', 3, 3, 3), a('e', 3, 3, 1), a('i', 5, null, null)]
+const matrix = buildMatrix({ references: refs, crossRefs, assessments, techniques })
+
+describe('conquest', () => {
+  it('8 familles dans l’ordre Debout → Soumissions, compteur évaluées / total réel', () => {
+    const c = conquest(matrix)
+    expect(c.map((f) => f.label)).toEqual(['Debout', 'Gardes', 'Passages', 'Renversements', 'Contrôles', 'Dos', 'Défenses', 'Soumissions'])
+    expect(c.find((f) => f.label === 'Gardes')).toMatchObject({ evaluated: 4, total: 5 })
+    expect(c.find((f) => f.label === 'Soumissions')).toMatchObject({ evaluated: 0, total: 1 })
+    expect(c.find((f) => f.label === 'Debout')).toMatchObject({ evaluated: 0, total: 0 })
+  })
+  it('couleurs : vert ≥ 4, orange > 3 et < 4, rouge ≤ 3, gris non évaluée ; écartée identifiée', () => {
+    const squares = conquest(matrix).find((f) => f.label === 'Gardes')!.squares
+    expect(Object.fromEntries(squares.map((s) => [s.referenceId, s.color]))).toEqual({ vert: 'vert', orange: 'orange', rouge: 'rouge', ecart: 'rouge', gris: 'gris' })
+    expect(squares.filter((s) => s.ecartee).map((s) => s.referenceId)).toEqual(['ecart'])
+  })
+})
+
+describe('familyRows et filterRows', () => {
+  const rows = familyRows(matrix, 'Gardes', { pending: {}, errors: {} })
+  it('liste complète de la famille, techniques reliées et fiches non reliées, notables', () => {
+    expect(rows.map((r) => r.name)).toEqual(['T-v', 'T-o', 'T-r', 'T-e', 'gris'])
+    expect(rows.find((r) => r.name === 'gris')).toMatchObject({ linked: false, referenceId: 'gris', family: 'Gardes', belt: 'violette', evalState: 'non_evaluee' })
+    expect(rows.find((r) => r.name === 'T-e')).toMatchObject({ tier: 'hors_axes', preference: 1, belt: 'bleue', evalState: 'evaluee' })
+  })
+  it('filtres ceinture, état d’évaluation et préférence', () => {
+    expect(filterRows(rows, { belt: 'bleue', state: 'toutes', preference: 'toutes' }).map((r) => r.name)).toEqual(['T-r', 'T-e'])
+    expect(filterRows(rows, { belt: 'toutes', state: 'non_evaluee', preference: 'toutes' }).map((r) => r.name)).toEqual(['gris'])
+    expect(filterRows(rows, { belt: 'toutes', state: 'toutes', preference: 'favorites' }).map((r) => r.name)).toEqual(['T-v', 'T-o'])
+    expect(filterRows(rows, { belt: 'toutes', state: 'toutes', preference: 'faibles' }).map((r) => r.name)).toEqual(['T-e'])
+    expect(filterRows(rows, { belt: 'toutes', state: 'toutes', preference: 'non_notee' }).map((r) => r.name)).toEqual(['gris'])
+    expect(filterRows(rows, { belt: 'toutes', state: 'toutes', preference: 'neutres' }).map((r) => r.name)).toEqual(['T-r'])
+  })
+  it('état « incomplète » pour une note partielle', () => {
+    const s = familyRows(matrix, 'Soumissions', { pending: {}, errors: {} })
+    expect(filterRows(s, { belt: 'toutes', state: 'incomplete', preference: 'toutes' }).map((r) => r.name)).toEqual(['T-i'])
+  })
+})

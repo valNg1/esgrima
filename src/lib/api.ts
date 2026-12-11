@@ -29,6 +29,7 @@ export const TABLES = {
   practitionerProfiles: 'esg_practitioner_profiles',
   followedChannels: 'esg_followed_channels',
   followedVideos: 'esg_followed_videos',
+  progressSnapshots: 'esg_progress_snapshots',
 } as const
 
 const BUCKET = 'esgrima'
@@ -119,6 +120,12 @@ export async function signedFileUrl(path: string): Promise<string> {
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600)
   fail(error)
   return (data as { signedUrl: string }).signedUrl
+}
+
+/** ESG-0102 — instantané mensuel réel du score Road to Black Belt (un par mois et par combattant). */
+export async function saveProgressSnapshot(month: string, score: number, stage: string): Promise<void> {
+  const { error } = await supabase.from(TABLES.progressSnapshots).upsert({ month, score, stage, computed_at: new Date().toISOString() }, { onConflict: 'owner_id,month' })
+  if (error) throw error
 }
 
 export async function saveWeeklyHours(weekStart: string, hours: number): Promise<void> {
