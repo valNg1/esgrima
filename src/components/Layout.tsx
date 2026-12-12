@@ -57,6 +57,7 @@ export default function Layout() {
                     ))}
                   </ul>
                 )}
+                <NavLink to="/compte" onClick={() => setProfile(false)} className="mt-3 block text-xs text-ash underline hover:text-bone">Mon compte</NavLink>
                 <p className="mt-3 text-xs text-ash">Saison · {theme.name}</p>
                 <button type="button" className="mt-2 text-xs text-ash underline hover:text-bone" onClick={() => void supabase.auth.signOut()}>Déconnexion</button>
               </nav>

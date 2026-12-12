@@ -2,7 +2,7 @@ import Visual from '../components/Visual'
 import { Wordmark } from '../components/Layout'
 import { visualUrl } from '../lib/visuals'
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 export default function Login() {
@@ -51,7 +51,8 @@ export default function Login() {
           </label>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button className="btn-primary w-full" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
-          <p className="text-xs text-stone-500">Accès sur invitation. Les comptes sont gérés par l'administrateur.</p>
+          <p className="text-sm"><Link className="underline text-gold-light" to="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
+          <p className="text-xs text-stone-500">Bêta privée : <Link className="underline text-gold-light" to="/inscription">Créer un compte</Link> avec un code d'invitation.</p>
         </form>
       </section>
     </div>

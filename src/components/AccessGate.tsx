@@ -1,18 +1,51 @@
-import type { ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useSession } from '../lib/session'
 import { canManage } from '../lib/roles'
 import { supabase } from '../lib/supabase'
+import { claimMembership } from '../lib/onboarding'
+
+const CLAIM_MESSAGES: Record<string, string> = {
+  invalid_invite: 'Code d’invitation invalide, expiré ou déjà utilisé.',
+  email_not_confirmed: 'Confirme ton adresse e-mail (lien reçu par e-mail), puis réessaie.',
+  not_authenticated: 'Ta session a expiré : reconnecte-toi.',
+  unknown: 'Activation impossible pour le moment. Réessaie dans quelques minutes.',
+}
+
+function ClaimForm({ refresh }: { refresh: () => Promise<void> }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const out = await claimMembership(code)
+    if (out.ok) await refresh()
+    else setError(CLAIM_MESSAGES[out.reason])
+    setBusy(false)
+  }
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-3 text-left">
+      <label className="block text-sm">Code d’invitation
+        <input className="input mt-1 uppercase" autoComplete="off" required value={code} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      <button className="btn-primary w-full" disabled={busy}>Activer mon accès</button>
+    </form>
+  )
+}
 
 export default function AccessGate({ children, staffOnly = false }: { children: ReactNode; staffOnly?: boolean }) {
-  const { loading, userId, email, member } = useSession()
+  const { loading, userId, email, member, refresh } = useSession()
   if (loading) return <p className="p-8 text-sm text-stone-500">Chargement…</p>
   if (!userId) return <Navigate to="/login" replace />
   if (!member) {
     return (
       <div className="mx-auto max-w-md p-8 text-center">
         <h1 className="font-display text-2xl">Accès Esgrima</h1>
-        <p className="mt-3 text-stone-600">Le compte {email} n'est pas encore habilité à Esgrima. Contacte l'administrateur.</p>
+        <p className="mt-3 text-stone-600">Le compte {email} n'est pas encore habilité à Esgrima. Si tu as un code d'invitation, saisis-le ci-dessous ; sinon contacte l'administrateur.</p>
+        <ClaimForm refresh={refresh} />
         <button className="btn-secondary mt-6" onClick={() => void supabase.auth.signOut()}>Se déconnecter</button>
       </div>
     )

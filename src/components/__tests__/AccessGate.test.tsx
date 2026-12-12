@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SessionContext, type SessionState } from '../../lib/session'
 import AccessGate from '../AccessGate'
 
+const claimMembership = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/onboarding', () => ({ claimMembership }))
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signOut: vi.fn() } } }))
 
 function renderGate(state: Partial<SessionState>, staffOnly = false) {
@@ -45,5 +48,33 @@ describe('AccessGate', () => {
   it('ouvre une page staff au dirigeant', () => {
     renderGate({ userId: 'u', member: { user_id: 'u', role: 'dirigeant', display_name: null } }, true)
     expect(screen.getByText('contenu protégé')).toBeInTheDocument()
+  })
+})
+
+describe('AccessGate — activation par code d’invitation', () => {
+  it('saisit un code, appelle le serveur et rafraîchit la session', async () => {
+    claimMembership.mockResolvedValue({ ok: true, role: 'eleve' })
+    const refresh = vi.fn(async () => {})
+    renderGate({ userId: 'u', email: 'a@b.c', refresh })
+    await userEvent.type(screen.getByLabelText(/code d.invitation/i), 'abc123')
+    await userEvent.click(screen.getByRole('button', { name: /activer mon accès/i }))
+    expect(claimMembership).toHaveBeenCalledWith('abc123')
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+  it('code invalide : message clair, session non rafraîchie', async () => {
+    claimMembership.mockResolvedValue({ ok: false, reason: 'invalid_invite' })
+    const refresh = vi.fn(async () => {})
+    renderGate({ userId: 'u', email: 'a@b.c', refresh })
+    await userEvent.type(screen.getByLabelText(/code d.invitation/i), 'nope')
+    await userEvent.click(screen.getByRole('button', { name: /activer mon accès/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/invalide, expiré ou déjà utilisé/i)
+    expect(refresh).not.toHaveBeenCalled()
+  })
+  it('e-mail non confirmé : invite à confirmer', async () => {
+    claimMembership.mockResolvedValue({ ok: false, reason: 'email_not_confirmed' })
+    renderGate({ userId: 'u', email: 'a@b.c' })
+    await userEvent.type(screen.getByLabelText(/code d.invitation/i), 'x')
+    await userEvent.click(screen.getByRole('button', { name: /activer mon accès/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/confirme ton adresse e-mail/i)
   })
 })

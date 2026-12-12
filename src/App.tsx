@@ -7,6 +7,10 @@ import SessionProvider from './components/SessionProvider'
 import AccessGate from './components/AccessGate'
 import Layout from './components/Layout'
 import Login from './pages/Login'
+import Signup from './pages/Signup'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import Account from './pages/Account'
 import Dashboard from './pages/Dashboard'
 import ChiefOfStaff from './pages/ChiefOfStaff'
 import Library from './pages/Library'
@@ -33,6 +37,9 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/inscription" element={<Signup />} />
+          <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
+          <Route path="/nouveau-mot-de-passe" element={<ResetPassword />} />
           <Route element={<AccessGate><GiftProvider><Layout /></GiftProvider></AccessGate>}>
             <Route index element={<Dashboard />} />
             <Route path="intensite" element={<IntensityPage />} />
@@ -55,6 +62,7 @@ export default function App() {
             <Route path="cours" element={<Lessons />} />
             <Route path="saison" element={<SeasonPage />} />
             <Route path="enchainements" element={<Chains />} />
+            <Route path="compte" element={<Account />} />
             <Route path="admin" element={<AccessGate staffOnly><Admin /></AccessGate>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

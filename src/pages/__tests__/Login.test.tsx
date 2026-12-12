@@ -27,8 +27,9 @@ describe('Login', () => {
     await userEvent.click(screen.getByRole('button', { name: /se connecter/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/identifiants incorrects/i)
   })
-  it("ne propose pas d'inscription libre", () => {
+  it('propose l’inscription (bêta privée sur code) et le mot de passe oublié', () => {
     render(<MemoryRouter><Login /></MemoryRouter>)
-    expect(screen.queryByText(/créer un compte/i)).toBeNull()
+    expect(screen.getByRole('link', { name: /créer un compte/i })).toHaveAttribute('href', '/inscription')
+    expect(screen.getByRole('link', { name: /mot de passe oublié/i })).toHaveAttribute('href', '/mot-de-passe-oublie')
   })
 })
