@@ -1,10 +1,10 @@
-/* ESG-0102 — Ma conquête technique (ordre PO du 11/12/2026, section 5). Moteur ESG-0068 conservé : la couleur d'un carré suit
-   le score de la fiche dans la matrice (moyenne efficacité, facilité, préférence) : vert ≥ 4, orange > 3 et < 4, rouge ≤ 3,
-   gris non évaluée. Une fiche est « écartée de l'arsenal » quand son score est ≤ 3 et que la préférence des techniques
-   reliées est < 2. Aucune donnée n'est modifiée ni supprimée. */
+/* ESG-0102 — Ma conquête technique (ordre PO du 11/12/2026, section 5 ; scoring PO du 12/12/2026). Moteur ESG-0068 conservé :
+   la couleur d'un carré suit le score de la fiche dans la matrice (moyenne efficacité, facilité, préférence) : vert ≥ 4,
+   orange ≥ 3 et < 4, rouge < 3, gris non évaluée. Règle d'exclusion conservée séparément : une fiche est « écartée de
+   l'arsenal » quand son score est ≤ 3 et que la préférence des techniques reliées est < 2. Aucune donnée n'est modifiée. */
 import type { CellTechniqueRow } from '../components/CellTechniqueList'
 import { MAIN_FAMILIES, SHORT_LABELS, type MainFamily } from './families'
-import { MATRIX_BELTS, matrixScore, missingAxes, techniqueTier, tierOf, type Matrix, type MatrixBelt } from './matrix'
+import { MATRIX_BELTS, isEcartee, matrixScore, missingAxes, techniqueTier, tierOf, type Matrix, type MatrixBelt } from './matrix'
 
 export type SquareColor = 'vert' | 'orange' | 'rouge' | 'gris'
 const COLOR: Record<string, SquareColor> = { fort: 'vert', intermediaire: 'orange', ameliorer: 'rouge' }
@@ -21,7 +21,7 @@ export function conquest(matrix: Matrix) {
       .map((r) => {
         const pref = preferenceOf(r.linked)
         return { referenceId: r.reference.id, name: r.reference.name, belt, score: r.score, color: r.score == null ? 'gris' as const : COLOR[tierOf(r.score)],
-          ecartee: r.score != null && r.score <= 3 && pref != null && pref < 2 }
+          ecartee: isEcartee(r.score, pref) }
       }))
     return { family, label: SHORT_LABELS[family], squares, total: squares.length, evaluated: squares.filter((s) => s.score != null).length }
   })

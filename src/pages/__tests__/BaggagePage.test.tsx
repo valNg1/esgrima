@@ -84,7 +84,7 @@ describe('Mes techniques : Technical Fighter Matrix', () => {
     expect(api.assessTechnique).toHaveBeenCalledWith('t', 'ease', 4)
     expect(api.insertRow).not.toHaveBeenCalled()
     expect(await within(panel).findByText('Couverture 2/3 techniques du référentiel')).toBeInTheDocument()
-    expect(within(row).getByText(/3,3\/5 · intermédiaire/i)).toBeInTheDocument()
+    expect(within(row).getByText(/3,3\/5 · potentiel/i)).toBeInTheDocument()
   })
   it('noter une technique non reliée crée ma fiche, la relie au référentiel, puis enregistre la note', async () => {
     renderPage('/bagage?famille=Soumissions&grade=blanche')
@@ -105,7 +105,7 @@ describe('Mes techniques : Technical Fighter Matrix', () => {
     expect(await within(row).findByRole('alert')).toHaveTextContent(/RLS/)
     expect(api.assessTechnique).not.toHaveBeenCalled()
   })
-  it('axes de progression par technique : ≤ 3 avec préférence ≥ 2 ; préférence < 2 = hors axes, toujours dans l’arsenal', async () => {
+  it('axes de progression par technique (scoring PO 12/12) : < 3 point faible ; moyenne ≤ 3 et préférence < 2 = écartée de l’arsenal', async () => {
     db.techniques = [...db.techniques, tech({ id: 'g', name: 'Guillotine', owner_id: 'u1', category: 'Soumissions' }), tech({ id: 'e', name: 'Ézéchiel', owner_id: 'u1', category: 'Soumissions' })]
     db.references = [...db.references, ref('re', 'L’Ézéchiel', 'Soumissions', 'blanche')]
     db.crossRefs = [...db.crossRefs, link('g', 'rg'), link('e', 're')]
@@ -113,12 +113,12 @@ describe('Mes techniques : Technical Fighter Matrix', () => {
     renderPage('/bagage?famille=Soumissions&grade=blanche')
     const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
     const list = within(panel).getByRole('list', { name: 'Techniques de la cellule' })
-    expect(within(list).getByRole('listitem', { name: 'Guillotine' })).toHaveTextContent(/2,7\/5 · axe d['’]amélioration/i)
-    expect(within(list).getByRole('listitem', { name: 'Ézéchiel' })).toHaveTextContent(/2,3\/5 · hors axes/i)
+    expect(within(list).getByRole('listitem', { name: 'Guillotine' })).toHaveTextContent(/2,7\/5 · point faible/i)
+    expect(within(list).getByRole('listitem', { name: 'Ézéchiel' })).toHaveTextContent(/2,3\/5 · écartée de l’arsenal/i)
     const axes = within(panel).getByRole('list', { name: 'Axes de progression' })
     expect(axes).toHaveTextContent(/guillotine/i)
     expect(axes).not.toHaveTextContent(/ézéchiel/i)
-    expect(within(panel).getByRole('list', { name: 'Hors axes' })).toHaveTextContent(/ézéchiel/i)
+    expect(within(panel).getByRole('list', { name: 'Écartées de l’arsenal' })).toHaveTextContent(/ézéchiel/i)
     expect(api.updateRow).not.toHaveBeenCalled()
   })
   it('liste les techniques hors référentiel avec un accès pour les relier', async () => {

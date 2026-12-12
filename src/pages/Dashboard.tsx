@@ -1,9 +1,6 @@
-import ProfileStrengths from '../components/ProfileStrengths'
-import DeclaredGrade from '../components/DeclaredGrade'
 import { useRows } from '../hooks/useRows'
 import type { CrossRef, ReferenceTechnique, TechniqueAssessment, TrainingSession } from '../types'
 import type { SessionReport } from '../lib/sessionReport'
-import { oppositionStats } from '../lib/opposition'
 import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { visualUrl } from '../lib/visuals'
@@ -12,24 +9,23 @@ import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
 import { fighterStatus, STATUS_LEVELS } from '../lib/fighterStatus'
 import { progressTile } from '../lib/profileInsights'
-import ProfileForces from '../components/ProfileForces'
 import { useStaffIds } from '../hooks/useStaffIds'
 import { matrixCrossRefs } from '../lib/sharing'
 import RoadToBlackBelt from '../components/RoadToBlackBelt'
 import TechnicalConquest from '../components/TechnicalConquest'
 import { useConquestRating } from '../hooks/useConquestRating'
 import { roadToBlackBelt } from '../lib/roadToBlackBelt'
-import { personalArsenal } from '../lib/arsenal'
+import { developCandidates, personalArsenal } from '../lib/arsenal'
 import { recommendations } from '../lib/recommendations'
 import { saveProgressSnapshot } from '../lib/api'
 import { useEffect, useRef } from 'react'
 import { todayIso } from '../lib/dates'
-import { FighterIdentity, PlayGoals, TrainingProfileCard, Trajectory } from '../components/FighterJourney'
-import { buildMatrix, technicalLevel } from '../lib/matrix'
+import { PlayGoals, TrainingProfileCard, Trajectory } from '../components/FighterJourney'
+import { BELT_COLORS, DECLARED_TO_MATRIX, FAIXA, buildMatrix, technicalLevel } from '../lib/matrix'
+import { progressComment } from '../lib/progressComment'
 import { trainingProfile } from '../lib/trainingProfile'
 import type { Belt } from '../lib/belts'
-import ReinforcementList from '../components/ReinforcementList'
-import { BADGES_PER_STRIPE, arsenalProgress, styleSummary } from '../lib/evaluation'
+import { BADGES_PER_STRIPE, arsenalProgress } from '../lib/evaluation'
 import { FIGHTER_STATUSES } from '../lib/fighterConfig'
 
 const nf = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
@@ -84,38 +80,31 @@ export default function Dashboard() {
   const arsenal = arsenalProgress(rating.assessments, rating.techniques)
   const { stripes } = arsenal
   const goals = arsenal.nextGoals
-  const evaluated = arsenal.rows.filter((r) => r.status !== 'unrated').length
   const status = fighterStatus(xp.training.minutes, stripes)
   const emblem = FIGHTER_STATUSES[STATUS_LEVELS.indexOf(status.current)]
   const statusAvailable = !p.loading && !assessments.loading && !assessments.error
   const name = p.member.display_name || 'Combattant'
-  const forces = arsenal.badges
-  const style = styleSummary(arsenal)
   const tile = statusAvailable ? progressTile(status) : { value: '—', detail: '', label: '' }
   const favoriteIds = new Set(rating.assessments.filter((row) => (row.preference ?? 0) >= 4).map((row) => row.technique_id))
   const favorites = (p.library ?? []).filter((item) => favoriteIds.has(item.id))
   const lastSession = sessions.rows.find((session) => reports.rows.some((report) => report.session_id === session.id))
   const lastReport = reports.rows.find((report) => report.session_id === lastSession?.id)
-  const confirmedFacts = reports.rows.flatMap((report) => report.events)
-  const higher = oppositionStats(confirmedFacts).higher
-  const techniqueNames = new Map((p.library ?? []).map((technique) => [technique.id, technique.name]))
-  const reportedNames = Array.from(new Set((lastReport?.events ?? []).flatMap((event) => {
-    const name = techniqueNames.get(event.technique_id)
-    return name ? [name] : []
-  }))).slice(0, 3)
   const hours = xp.training.minutes / 60
   const unlocked = conquistas.filter((c) => c.state === 'unlocked').length
   const matrix = buildMatrix({ references: references.rows, crossRefs: visibleLinks, assessments: rating.assessments, techniques: rating.techniques })
   const groups = personalArsenal({ techniques: rating.techniques, assessments: rating.assessments })
   const preferences = new Map(rating.assessments.flatMap((a) => (a.preference != null ? [[a.technique_id, a.preference] as const] : [])))
-  const recos = recommendations({ arsenal: groups, rtbb, progress: arsenal, preferences })
+  const recos = recommendations({ develop: developCandidates(groups), rtbb, progress: arsenal, preferences })
   const level = references.rows.length ? technicalLevel(matrix.byBelt) : null
   const tprofile = trainingProfile({ sessions: sessions.rows, me, today: p.today })
   const declared = profiles.rows[0]?.belt ?? null
+  const declaredBelt = declared ? DECLARED_TO_MATRIX[declared] : null
+  const comment = progressComment({ evaluated: groups.evaluated, fort: groups.fort.length, potentiel: groups.potentiel.length, faible: groups.faible.length,
+    training: tprofile, stage: rtbb.currentStage, snapshots: snapshots.rows.map((x) => ({ month: x.month, score: Number(x.score) })) })
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      {/* 1. MON PROFIL DE COMBATTANT */}
+      {/* 1. MON PROFIL DE COMBATTANT — épuré (pré-revue PO du 12/12/2026) : visuel, nom, statut, ceinture, 3 KPI, commentaire */}
       <section data-home="profil" aria-labelledby="profil-title" className="relative overflow-hidden rounded-3xl border border-gold/30">
         <div className="absolute inset-0" aria-hidden="true"><Visual src={visualUrl('home-hero')} alt="" className="h-full w-full" /></div>
         <div className="relative grid gap-5 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:p-9">
@@ -125,35 +114,18 @@ export default function Dashboard() {
               <p id="profil-title" className="text-[11px] font-semibold uppercase tracking-[0.25em] text-gold">Mon profil de combattant</p>
               <p className="mt-0.5 truncate text-base text-stone-700 sm:text-lg">{name}</p>
               <h1 className="font-fight mt-0.5 text-[1.75rem] leading-tight text-bone [overflow-wrap:normal] min-[400px]:text-[2.1rem] sm:text-5xl 2xl:text-6xl">{statusAvailable ? status.current.name : 'Progression'}</h1>
-
-              <p className="mt-2 hidden text-sm text-ash sm:block">{emblem.tagline}</p>
+              {!profiles.loading && <p data-testid="profile-belt" className="mt-1 text-sm text-bone">
+                {declaredBelt ? <><span aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-6 rounded-full border border-line align-middle" style={{ background: BELT_COLORS[declaredBelt] }} />Ceinture {FAIXA[declaredBelt]}</>
+                  : <Link to="/progression" className="text-gold-light">Ceinture non renseignée · la déclarer</Link>}</p>}
             </div>
           </div>
           <div className="min-w-0">
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <Stat id="stat-hours" to="/journal" value={`${nf(hours)} h`} label="Entraînement" />
-              <Stat id="stat-techniques" to="/bagage" value={statusAvailable ? nf(evaluated) : '—'} label="Techniques évaluées" />
+              <Stat id="stat-hours" to="/journal" value={`${nf(hours)} h`} label="Volume d’entraînement" />
+              <Stat id="stat-techniques" to="/bagage" value={statusAvailable ? nf(groups.fort.length) : '—'} label="Techniques maîtrisées" detail={statusAvailable ? 'score ≥ 4' : undefined} />
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
-            {statusAvailable && !profiles.loading && <FighterIdentity declared={declared} level={level} status={status.current.name} />}
-            <DeclaredGrade />
-            {!assessments.loading && <ProfileForces forces={forces} promising={arsenal.incomplete} error={assessments.error} />}
-            <ProfileStrengths />
-            {!assessments.loading && !assessments.error && <ReinforcementList items={arsenal.reinforce} />}
-            {!assessments.loading && !assessments.error && arsenal.incomplete.length > 0 && <p data-testid="profile-incomplete" className="mt-3 text-sm text-ash">
-              <Link to="/bagage" className="text-gold-light">{arsenal.incomplete.length} technique{arsenal.incomplete.length > 1 ? 's' : ''} à compléter</Link> sur les trois axes pour décider badge ou renforcement.
-            </p>}
-            {!assessments.loading && <details data-testid="profile-style" className="mt-3 text-sm text-ash">
-              <summary className="cursor-pointer">Mon style de combat{style.strong.length ? ` · ${style.strong[0].family}` : ''}</summary>
-              <ul className="mt-1 space-y-1">
-                <li><strong>Points forts :</strong> {assessments.error ? 'notes indisponibles.' : style.strong.length
-                  ? style.strong.map((s) => `${s.family} · ${s.count}`).join(', ')
-                  : 'données insuffisantes. Évalue tes techniques sur les trois axes dans ton arsenal.'}</li>
-                {style.weak.length > 0 && <li><strong>À travailler :</strong> {style.weak.map((s) => `${s.family} · ${s.count}`).join(', ')}</li>}
-                {reportedNames.length > 0 && <li><strong>Faits du dernier compte rendu :</strong> {reportedNames.join(', ')}</li>}
-              </ul>
-            </details>}
-            {higher.counted > 0 && <p className="mt-2 text-sm text-gold-light">Contre plus gradés : {higher.successes}/{higher.attempts} réussites · {Math.round(higher.successes / higher.attempts * 100)} %</p>}
+            {statusAvailable && matrixReady && !sessions.loading && <p data-testid="profile-comment" className="mt-4 text-sm leading-relaxed text-bone">{comment}</p>}
             <Link to="/progression" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>
         </div>

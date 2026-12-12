@@ -1,6 +1,7 @@
 /* ESG-0064 / ESG-0065 / ESG-0066 — Matrice de compétences (arbitrage PO du 10/12/2026).
    Score d'une technique = (efficacité + facilité + préférence) / 3, à pondération égale, uniquement si les trois notes existent.
-   Classement sur la valeur non arrondie : ≥ 4 point fort, ≤ 3 axe d'amélioration, entre les deux intermédiaire. Affichage à une décimale.
+   Classement sur la valeur non arrondie (scoring PO du 12/12/2026, partout) : < 3 point faible, ≥ 3 et < 4 potentiel, ≥ 4 point fort.
+   Affichage à une décimale.
    Une cellule famille × grade agrège les fiches distinctes du référentiel ; n'y comptent que les techniques personnelles reliées
    par une correspondance « identique » ou « variante ». Non évalué (n = 0) ≠ non applicable (N = 0) ≠ zéro.
    Les badges, stripes et statuts (ESG-0059) ne sont pas modifiés. */
@@ -14,7 +15,7 @@ export const FAIXA: Record<MatrixBelt, string> = { blanche: 'Faixa Branca', bleu
 export const BELT_LABELS: Record<MatrixBelt, string> = { blanche: 'Blanche', bleue: 'Bleue', violette: 'Violette', marron: 'Marron', noire: 'Noire' }
 
 export type Tier = 'fort' | 'intermediaire' | 'ameliorer'
-export const TIER_LABELS: Record<Tier, string> = { fort: 'Point fort', intermediaire: 'Intermédiaire', ameliorer: 'Axe d\'amélioration' }
+export const TIER_LABELS: Record<Tier, string> = { fort: 'Point fort', intermediaire: 'Potentiel', ameliorer: 'Point faible' }
 const MATRIX_AXES = [['efficacy', 'efficacité'], ['ease', 'facilité'], ['preference', 'préférence']] as const
 
 type Scored = Pick<TechniqueAssessment, 'efficacy' | 'ease' | 'preference'>
@@ -23,19 +24,20 @@ export function matrixScore(a: Partial<Scored> | undefined): number | null {
   return values.every((v) => v != null) ? (values as number[]).reduce((s, v) => s + v, 0) / 3 : null
 }
 export const missingAxes = (a: Partial<Scored> | undefined) => MATRIX_AXES.filter(([k]) => a?.[k] == null).map(([, label]) => label)
-export const tierOf = (score: number): Tier => (score >= 4 ? 'fort' : score <= 3 ? 'ameliorer' : 'intermediaire')
+export const tierOf = (score: number): Tier => (score >= 4 ? 'fort' : score >= 3 ? 'intermediaire' : 'ameliorer')
+/** Règle d'exclusion de l'arsenal (PO, conservée séparément du scoring) : moyenne ≤ 3 et préférence < 2. */
+export const isEcartee = (score: number | null, preference: number | null | undefined) => score != null && preference != null && score <= 3 && preference < 2
 
 /* Recette PO ESG-0068 du 11/12/2026, précisée par le PO le même jour : classement par technique sur la moyenne des trois critères
    (seuils inchangés). Une technique faible dont la préférence est < 2 n'est jamais proposée comme axe d'amélioration :
    elle reste dans l'arsenal, classée « hors axes ». Aucun classement sans les trois notes. */
 export const PREFERENCE_AXIS_MIN = 2
 export type TechniqueTier = Tier | 'hors_axes'
-export const TECHNIQUE_TIER_LABELS: Record<TechniqueTier, string> = { ...TIER_LABELS, hors_axes: 'Hors axes (préférence < 2)' }
+export const TECHNIQUE_TIER_LABELS: Record<TechniqueTier, string> = { ...TIER_LABELS, hors_axes: 'Écartée de l’arsenal (préférence < 2)' }
 export function techniqueTier(a: Partial<Scored> | undefined): TechniqueTier | null {
   const score = matrixScore(a)
   if (score == null) return null
-  const tier = tierOf(score)
-  return tier === 'ameliorer' && (a?.preference ?? 0) < PREFERENCE_AXIS_MIN ? 'hors_axes' : tier
+  return isEcartee(score, a?.preference) ? 'hors_axes' : tierOf(score)
 }
 export const MATRIX_CRITERIA = [
   { key: 'efficacy', label: 'Efficacité', levels: ['Inefficace', 'Peu efficace', 'Moyennement efficace', 'Efficace', 'Très efficace'] },

@@ -30,9 +30,9 @@ describe('TechnicalMatrix', () => {
   })
   it('chaque cellule annonce séparément score et couverture, et sa couleur suit le seuil', () => {
     render(<TechnicalMatrix matrix={matrix} onSelect={() => {}} />)
-    const sub = screen.getByRole('button', { name: 'Soumissions · Blanche : score 3,8 sur 5, intermédiaire, couverture 2 sur 2' })
+    const sub = screen.getByRole('button', { name: 'Soumissions · Blanche : score 3,8 sur 5, potentiel, couverture 2 sur 2' })
     expect(sub).toHaveAttribute('data-state', 'intermediaire')
-    expect(screen.getByRole('button', { name: /combat debout · blanche : score 2,7 sur 5, axe d'amélioration/i })).toHaveAttribute('data-state', 'ameliorer')
+    expect(screen.getByRole('button', { name: /combat debout · blanche : score 2,7 sur 5, point faible/i })).toHaveAttribute('data-state', 'ameliorer')
     expect(screen.getByRole('button', { name: 'Gardes · Bleue : non évalué, couverture 0 sur 1' })).toHaveAttribute('data-state', 'non_evalue')
     expect(screen.getByRole('gridcell', { name: 'Gardes · Noire : non applicable' })).toBeInTheDocument()
   })
@@ -47,6 +47,6 @@ describe('TechnicalMatrix', () => {
   })
   it('légende explicite des couleurs, distinction non évalué / non applicable', () => {
     render(<TechnicalMatrix matrix={matrix} onSelect={() => {}} />)
-    for (const t of ['Point fort (≥ 4)', 'Intermédiaire', 'Axe d\'amélioration (≤ 3)', 'Non évalué', 'Non applicable']) expect(screen.getByText(t)).toBeInTheDocument()
+    for (const t of ['Point fort (≥ 4)', 'Potentiel (3 à < 4)', 'Point faible (< 3)', 'Non évalué', 'Non applicable']) expect(screen.getByText(t)).toBeInTheDocument()
   })
 })

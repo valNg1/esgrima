@@ -36,10 +36,16 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof'])
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-09' }))
 
 import Dashboard from '../Dashboard'
+import ProgressionPage from '../ProgressionPage'
 
 function renderDash() {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
   return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
+}
+/** Pré-revue PO du 12/12/2026 : les informations détaillées du profil sont dans « Mon profil détaillé » (/progression). */
+function renderDetail() {
+  const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter><ProgressionPage /></MemoryRouter></SessionContext.Provider>)
 }
 beforeEach(() => { localStorage.clear(); seed() })
 
@@ -58,35 +64,37 @@ describe('FCT-01 — panneaux du profil', () => {
     expect(tile).toHaveTextContent('1 stripe')
     expect(tile).toHaveTextContent(/vers prospect/i)
   })
-  it('le grade déclaré reste affiché et modifiable', async () => {
+  it('le grade déclaré reste affiché et modifiable (Mon profil détaillé) et la ceinture est affichée sous le statut sur l’Accueil', async () => {
     renderDash()
+    expect(await screen.findByTestId('profile-belt')).toHaveTextContent(/ceinture faixa azul/i)
+    renderDetail()
     expect(await screen.findByRole('combobox', { name: /grade jjb déclaré/i })).toHaveValue('blue')
   })
 })
 
-describe('Profil alimenté automatiquement par l’Arsenal', () => {
+describe('Profil alimenté automatiquement par l’Arsenal — déplacé dans Mon profil détaillé (pré-revue 12/12)', () => {
   it('Mes forces : badges (4/5 minimum sur les trois axes), techniques cliquables', async () => {
-    renderDash()
+    renderDetail()
     const forces = await screen.findByTestId('profile-forces')
     expect(forces).toHaveTextContent(/5 badges/)
     expect(within(forces).getByRole('link', { name: 'Kimura' })).toHaveAttribute('href', '/capsule/k')
     expect(forces).not.toHaveTextContent(/Passage toreando|Omoplata/)
   })
   it('Techniques à renforcer : un axe sous 4/5, sans condition de tentatives', async () => {
-    renderDash()
+    renderDetail()
     const list = await screen.findByTestId('profile-reinforcement')
     expect(list).toHaveTextContent('Passage toreando · efficacité 2/5')
     expect(within(list).getByRole('link', { name: 'Passage toreando' })).toHaveAttribute('href', '/capsule/p')
     expect(list).not.toHaveTextContent(/tentative/i)
   })
   it('techniques incomplètes signalées « à compléter » avec un lien vers l’Arsenal', async () => {
-    renderDash()
+    renderDetail()
     const todo = await screen.findByTestId('profile-incomplete')
     expect(todo).toHaveTextContent(/1 technique à compléter/i)
     expect(within(todo).getByRole('link')).toHaveAttribute('href', '/bagage')
   })
   it('Mon style de combat : synthèse des techniques évaluées', async () => {
-    renderDash()
+    renderDetail()
     const style = await screen.findByTestId('profile-style')
     expect(style).toHaveTextContent(/Soumissions · 4/)
     expect(style).toHaveTextContent(/à travailler : Passages · 1/i)
@@ -98,29 +106,28 @@ describe('Profil alimenté automatiquement par l’Arsenal', () => {
   })
   it('sans note : états vides explicites, aucune force inventée', async () => {
     db.assessments = []
-    renderDash()
+    renderDetail()
     expect(await screen.findByTestId('profile-forces')).toHaveTextContent(/note une technique 4\/5 minimum sur les trois axes/i)
-    expect(screen.getByTestId('profile-style')).toHaveTextContent(/données insuffisantes/i)
-    expect(screen.getByTestId('stat-progression')).toHaveTextContent('2 stripes')
+    expect(screen.getByTestId('profile-style')).toHaveTextContent(/aucun badge pour l’instant/i)
   })
-  it('le panneau Techniques compte les techniques évaluées dans l’Arsenal', async () => {
+  it('KPI Techniques maîtrisées (pré-revue 12/12) : techniques de score ≥ 4 sur les trois critères, cohérent avec Mes points forts', async () => {
     renderDash()
-    expect(await screen.findByTestId('stat-techniques')).toHaveTextContent('7')
-    expect(screen.getByTestId('stat-techniques')).toHaveTextContent(/techniques évaluées/i)
+    expect(await screen.findByTestId('stat-techniques')).toHaveTextContent('1')
+    expect(screen.getByTestId('stat-techniques')).toHaveTextContent(/techniques maîtrisées/i)
+    expect(screen.getByRole('button', { name: 'Mes points forts : 1' })).toBeInTheDocument()
   })
   it('notes en efficacité seule : le profil reconnaît les évaluations et dit ce qui manque pour un badge', async () => {
     db.assessments = [note('k', null, 5, null), note('t', null, 4, null), note('p', null, 2, null)]
-    renderDash()
+    renderDetail()
     const forces = await screen.findByTestId('profile-forces')
     expect(forces).toHaveTextContent(/2 techniques déjà à 4\/5 ou plus/i)
     expect(forces).toHaveTextContent(/facilité.*expérience/i)
     expect(within(forces).getByRole('link', { name: 'Kimura' })).toHaveAttribute('href', '/capsule/k')
-    expect(screen.getByTestId('stat-techniques')).toHaveTextContent('3')
   })
   it('notes indisponibles (API) : message sans fausse liste', async () => {
     const api = await import('../../lib/api')
     vi.spyOn(api, 'listRows').mockImplementation((k: string) => k === 'assessments' ? Promise.reject(new Error('API down')) : Promise.resolve((db[k] ?? []) as never))
-    renderDash()
+    renderDetail()
     expect(await screen.findByTestId('profile-forces')).toHaveTextContent(/notes indisponibles/i)
     vi.restoreAllMocks()
   })
@@ -149,7 +156,7 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     expect(screen.queryByTestId('where')).toBeNull()
   })
   it('identité : grade JJB déclaré, niveau technique estimé et statut ESGRIMA, distincts', async () => {
-    renderDash()
+    renderDetail()
     const id = await screen.findByRole('list', { name: 'Identité du combattant' })
     expect(within(id).getByText('Grade JJB déclaré').closest('li')).toHaveTextContent(/faixa azul/i)
     expect(within(id).getByText('Niveau technique estimé').closest('li')).toHaveTextContent(/programme faixa azul en cours · 0\/1/i)

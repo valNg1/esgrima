@@ -11,7 +11,7 @@ import type { CrossRef, ReferenceTechnique, Technique, TechniqueAssessment } fro
 import AssessmentList, { type Assessment } from '../components/AssessmentList'
 import TechnicalMatrix from '../components/TechnicalMatrix'
 import CellTechniqueList, { type CellTechniqueRow } from '../components/CellTechniqueList'
-import { FAIXA, MATRIX_BELTS, TIER_LABELS, buildMatrix, formatScore, missingAxes, matrixScore, techniqueTier, type MatrixCriterion } from '../lib/matrix'
+import { FAIXA, MATRIX_BELTS, TIER_LABELS, buildMatrix, tierOf, formatScore, missingAxes, matrixScore, techniqueTier, type MatrixCriterion } from '../lib/matrix'
 
 /* ESG-0061 puis ESG-0068 (10/12) — Mes techniques : la Technical Fighter Matrix remplace le spider chart.
    Une cellule (famille × grade) montre son score moyen et sa couverture séparément, les techniques évaluées avec leur score,
@@ -133,7 +133,7 @@ export default function BaggagePage() {
               {cell.references.filter((r) => r.score != null).map((r) => (
                 <li key={r.reference.id} className="flex flex-wrap justify-between gap-2 border-t border-line pt-1">
                   <span>{r.reference.name} <span className="text-ash">· {r.linked.map((l) => l.technique.name).join(', ')}</span></span>
-                  <span className="font-semibold">{formatScore(r.score!)}/5 · {TIER_LABELS[r.score! >= 4 ? 'fort' : r.score! <= 3 ? 'ameliorer' : 'intermediaire']}</span>
+                  <span className="font-semibold">{formatScore(r.score!)}/5 · {TIER_LABELS[tierOf(r.score!)]}</span>
                 </li>))}
             </ul></>}
           {improve.length > 0 && <>
@@ -142,9 +142,9 @@ export default function BaggagePage() {
               {improve.map((r) => <li key={r.key}>{r.name} : {formatScore(r.score!)}/5, vise 4 pour un point fort</li>)}
             </ul></>}
           {outsideAxes.length > 0 && <>
-            <h3 className="mt-4 font-semibold text-bone">Hors axes</h3>
-            <p className="text-sm text-ash">Moins de 2 étoiles en préférence : ces techniques restent dans ton arsenal mais ne sont pas proposées comme axes d’amélioration.</p>
-            <ul aria-label="Hors axes" className="mt-1 space-y-1 text-sm text-ash">
+            <h3 className="mt-4 font-semibold text-bone">Écartées de l’arsenal</h3>
+            <p className="text-sm text-ash">Moyenne ≤ 3 et moins de 2 étoiles en préférence : ces techniques sont conservées mais écartées de l’arsenal, jamais proposées comme axes d’amélioration.</p>
+            <ul aria-label="Écartées de l’arsenal" className="mt-1 space-y-1 text-sm text-ash">
               {outsideAxes.map((r) => <li key={r.key}>{r.name} : {formatScore(r.score!)}/5</li>)}
             </ul></>}
           {cell.references.some((r) => r.score == null) && <>

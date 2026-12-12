@@ -9,6 +9,7 @@ import { consolidatedTechniqueIds } from '../lib/expertBadges'
 import { formatMinutes } from '../lib/rhythm'
 import type { SessionReport } from '../lib/sessionReport'
 import ExpertProgress from '../components/ExpertProgress'
+import ProfileDetails from '../components/ProfileDetails'
 
 const hours = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 
@@ -35,6 +36,7 @@ export default function ProgressionPage() {
         <h1 className="font-fight text-4xl text-bone sm:text-6xl">Comprendre ma progression</h1>
         <p className="mt-2 text-sm text-ash">Ton statut Esgrima repose sur tes heures personnelles et tes stripes.</p>
       </header>
+      <ProfileDetails />
       <section aria-labelledby="ou-titre" className="card border-gold/40 p-4 sm:p-6">
         <h2 id="ou-titre" className="font-display text-2xl text-bone">Où j’en suis</h2>
         {personal.loading || assessments.loading ? <p>Chargement…</p> : assessments.error ? <p>Progression indisponible.</p> : <>

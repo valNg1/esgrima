@@ -52,8 +52,7 @@ describe('ESG-0102 — Road to Black Belt sur l’Accueil', () => {
     expect(within(box).getByRole('list', { name: 'Paliers' })).toHaveTextContent(/branca.*0.*azul.*20.*roxa.*45.*marrom.*75.*preta.*100/i)
     expect(within(box).getByRole('list', { name: 'Techniques de l’objectif' })).toHaveTextContent(/la garde de la riva · à évaluer/i)
     expect(box).toHaveTextContent(/aucune technique de ceinture noire dans le référentiel/i)
-    const identity = screen.getByRole('list', { name: 'Identité du combattant' })
-    expect(within(identity).getByText('Grade JJB déclaré').closest('li')).toHaveTextContent(/faixa branca/i)
+    expect(screen.getByTestId('profile-belt')).toHaveTextContent(/ceinture faixa branca/i)
   })
   it('évolution mensuelle réelle : instantané du mois enregistré, jamais d’historique inventé', async () => {
     db.progressSnapshots = [{ month: '2026-11-01', score: 12.5 }]
@@ -85,8 +84,8 @@ describe('ESG-0102 — Ma conquête technique', () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(box.querySelectorAll('[data-ecartee]')).toHaveLength(1)
-    expect(within(box).getByRole('listitem', { name: 'Mes armes : 1' })).toHaveTextContent('Kimura')
-    expect(within(box).getByRole('listitem', { name: 'Écartées de l’arsenal : 1' })).toHaveTextContent('Triangle')
+    expect(within(box).getByRole('button', { name: 'Mes points forts : 1' })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: 'Techniques écartées : 1' })).toBeInTheDocument()
   })
   it('filtres ceinture, état, préférence dans la liste de famille', async () => {
     renderDash()
@@ -132,3 +131,50 @@ describe('ESG-0102 — non-régression', () => {
     expect(await screen.findByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
   })
 })
+
+describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
+  it('profil épuré : visuel, nom, statut, ceinture, 3 KPI seulement, commentaire sur données réelles', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    expect(within(box).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/journal', '/bagage', '/progression', '/progression'])
+    expect(screen.getByTestId('stat-techniques')).toHaveTextContent('1')
+    expect(await screen.findByTestId('profile-comment')).toHaveTextContent(/1 technique maîtrisée sur 2 évaluées/)
+    expect(screen.queryByRole('list', { name: 'Identité du combattant' })).toBeNull()
+    expect(screen.queryByTestId('profile-forces')).toBeNull()
+  })
+  it('Road to Black Belt compact : titre, score, frise ; détails dans un second niveau', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /road to black belt/i })
+    const details = box.querySelector('details')!
+    expect(details.open).toBe(false)
+    expect(within(details).getByText('Voir le détail')).toBeInTheDocument()
+    expect(details).toHaveTextContent(/palier en cours/i)
+    expect(within(box).getByRole('progressbar')).toBeInTheDocument()
+  })
+  it('catégories cliquables : liste filtrée avec les notes et l’accès à la fiche', async () => {
+    renderDash()
+    await userEvent.click(await screen.findByRole('button', { name: 'Mes points forts : 1' }))
+    const list = screen.getByRole('region', { name: 'Mes points forts' })
+    const item = within(list).getByRole('listitem', { name: 'Kimura' })
+    expect(item).toHaveTextContent('Efficacité 5 · Facilité 5 · Préférence 5 · 5,0/5')
+    expect(within(item).getByRole('link', { name: 'Fiche' })).toHaveAttribute('href', '/capsule/k')
+    await userEvent.click(screen.getByRole('button', { name: 'Techniques écartées : 1' }))
+    expect(within(screen.getByRole('region', { name: 'Techniques écartées' })).getByRole('listitem', { name: 'Triangle' })).toBeInTheDocument()
+  })
+  it('cohérence : KPI Techniques maîtrisées = Mes points forts, techniques non reliées au référentiel comprises', async () => {
+    db.techniques.push(tech({ id: 'p', name: 'Passage', owner_id: 'u1', category: 'Passages de garde' }))
+    db.assessments.push(note('p', 4, 4, 4, 4))
+    renderDash()
+    expect(await screen.findByTestId('stat-techniques')).toHaveTextContent('2')
+    expect(screen.getByRole('button', { name: 'Mes points forts : 2' })).toBeInTheDocument()
+  })
+  it('seuils PO partout : moyenne exacte 3 = potentiel, carré orange', async () => {
+    db.assessments = [note('k', 3, 3, 3, 3), note('t', 4, 4, 1, 4)]
+    renderDash()
+    expect(await screen.findByRole('button', { name: 'Mon potentiel : 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mes points faibles : 0' })).toBeInTheDocument()
+    const box = screen.getByRole('region', { name: /ma conquête technique/i })
+    expect(box.querySelectorAll('[data-color="orange"]').length).toBeGreaterThanOrEqual(1)
+  })
+})
+

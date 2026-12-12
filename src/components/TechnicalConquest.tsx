@@ -2,23 +2,25 @@ import { useState } from 'react'
 import CellTechniqueList, { type CellTechniqueRow } from './CellTechniqueList'
 import { conquest, familyRows, filterRows, PREFERENCE_FILTERS, type ConquestFilters } from '../lib/conquest'
 import { FAIXA, MATRIX_BELTS, type Matrix, type MatrixCriterion } from '../lib/matrix'
-import { ARSENAL_LABELS, type ArsenalEntry } from '../lib/arsenal'
+import { Link } from 'react-router-dom'
+import { ARSENAL_GROUPS, ARSENAL_LABELS, ARSENAL_RULES, type ArsenalGroup, type PersonalArsenal } from '../lib/arsenal'
+import { formatScore } from '../lib/matrix'
 import type { MainFamily } from '../lib/families'
 
 const SQUARE: Record<string, string> = { vert: 'bg-emerald-500', orange: 'bg-amber-500', rouge: 'bg-red-500', gris: 'bg-stone-600/60' }
 const STATES: { value: ConquestFilters['state']; label: string }[] = [
   { value: 'toutes', label: 'Tous les états' }, { value: 'evaluee', label: 'Évaluées' }, { value: 'incomplete', label: 'Incomplètes' }, { value: 'non_evaluee', label: 'Non évaluées' },
 ]
-const GROUPS = ['arme', 'potentiel', 'acquis', 'non_prioritaire', 'ecartee'] as const
 
 export default function TechnicalConquest({ matrix, arsenal, pending, errors, onRate }: {
   matrix: Matrix
-  arsenal: Record<(typeof GROUPS)[number], ArsenalEntry[]>
+  arsenal: PersonalArsenal
   pending: Record<string, boolean>
   errors: Record<string, string | null>
   onRate: (row: CellTechniqueRow, field: MatrixCriterion, value: number) => void
 }) {
   const [open, setOpen] = useState<MainFamily | null>(null)
+  const [group, setGroup] = useState<ArsenalGroup | null>(null)
   const [filters, setFilters] = useState<ConquestFilters>({ belt: 'toutes', state: 'toutes', preference: 'toutes' })
   const families = conquest(matrix)
   const evaluated = families.reduce((s, f) => s + f.evaluated, 0), total = families.reduce((s, f) => s + f.total, 0)
@@ -51,10 +53,10 @@ export default function TechnicalConquest({ matrix, arsenal, pending, errors, on
       </ul>
       <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ash" aria-label="Légende">
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-emerald-500 align-middle" />≥ 4</span>
-        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-amber-500 align-middle" />entre 3 et 4</span>
-        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500 align-middle" />≤ 3</span>
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-amber-500 align-middle" />3 à &lt; 4</span>
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500 align-middle" />&lt; 3</span>
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-stone-600/60 align-middle" />non évaluée</span>
-        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500 opacity-40 ring-1 ring-inset ring-bone/80 align-middle" />écartée de l’arsenal (préférence &lt; 2)</span>
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500 opacity-40 ring-1 ring-inset ring-bone/80 align-middle" />écartée de l’arsenal (moyenne ≤ 3, préférence &lt; 2)</span>
       </p>
 
       {open && (
@@ -79,16 +81,33 @@ export default function TechnicalConquest({ matrix, arsenal, pending, errors, on
       )}
 
       <div className="mt-5">
-        <h3 className="font-semibold text-bone">Mon arsenal personnel</h3>
-        <ul aria-label="Mon arsenal personnel" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {GROUPS.map((g) => (
-            <li key={g} aria-label={`${ARSENAL_LABELS[g]} : ${arsenal[g].length}`} className="rounded-xl border border-line p-2">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-gold">{ARSENAL_LABELS[g]} · {arsenal[g].length}</span>
-              <span className="mt-1 block text-sm text-bone">{arsenal[g].length ? arsenal[g].slice(0, 4).map((t) => t.name).join(', ') + (arsenal[g].length > 4 ? '…' : '') : <span className="text-ash">—</span>}</span>
+        <h3 className="font-semibold text-bone">Mon arsenal personnel <span className="font-normal text-ash">· {arsenal.evaluated} techniques notées</span></h3>
+        <ul aria-label="Mon arsenal personnel" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {ARSENAL_GROUPS.map((g) => (
+            <li key={g}>
+              <button type="button" aria-expanded={group === g} aria-label={`${ARSENAL_LABELS[g]} : ${arsenal[g].length}`} onClick={() => setGroup(group === g ? null : g)}
+                className={`flex h-full w-full flex-col rounded-xl border p-2 text-left transition hover:border-gold/60 ${group === g ? 'border-gold/70 bg-gold/10' : 'border-line'}`}>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-gold">{ARSENAL_LABELS[g]}</span>
+                <span className="font-fight text-2xl text-bone">{arsenal[g].length}</span>
+                <span className="text-[10px] text-ash">{ARSENAL_RULES[g]}</span>
+              </button>
             </li>
           ))}
         </ul>
-        <p className="mt-1 text-[11px] text-ash">Mes armes : moyenne ≥ 4 · Mon potentiel : préférence ≥ 4 et maîtrise &lt; 4 · Mes acquis : maîtrise ≥ 4 et préférence ≤ 2 · Écartées : moyenne ≤ 3 et préférence &lt; 2, conservées mais hors arsenal.</p>
+        {group && (
+          <div role="region" aria-label={ARSENAL_LABELS[group]} className="mt-3 rounded-2xl border border-gold/40 p-3 sm:p-4">
+            <h4 className="font-display text-xl text-bone">{ARSENAL_LABELS[group]} · {arsenal[group].length}</h4>
+            {arsenal[group].length ? <ul className="mt-2 divide-y divide-line">
+              {arsenal[group].map((t) => (
+                <li key={t.id} aria-label={t.name} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <span className="min-w-0 break-words text-bone">{t.name}</span>
+                  <span className="text-ash">Efficacité {t.efficacy} · Facilité {t.ease} · Préférence {t.preference} · <b className="text-bone">{formatScore(t.score)}/5</b></span>
+                  <Link to={`/capsule/${t.id}`} className="text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Fiche</Link>
+                </li>
+              ))}
+            </ul> : <p className="mt-2 text-sm text-ash">Aucune technique dans cette catégorie.</p>}
+          </div>
+        )}
       </div>
     </section>
   )

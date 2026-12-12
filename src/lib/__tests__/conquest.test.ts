@@ -22,9 +22,9 @@ describe('conquest', () => {
     expect(c.find((f) => f.label === 'Soumissions')).toMatchObject({ evaluated: 0, total: 1 })
     expect(c.find((f) => f.label === 'Debout')).toMatchObject({ evaluated: 0, total: 0 })
   })
-  it('couleurs : vert ≥ 4, orange > 3 et < 4, rouge ≤ 3, gris non évaluée ; écartée identifiée', () => {
+  it('couleurs (scoring PO 12/12) : vert ≥ 4, orange ≥ 3 et < 4 (seuil exact 3 inclus), rouge < 3, gris non évaluée ; écartée identifiée', () => {
     const squares = conquest(matrix).find((f) => f.label === 'Gardes')!.squares
-    expect(Object.fromEntries(squares.map((s) => [s.referenceId, s.color]))).toEqual({ vert: 'vert', orange: 'orange', rouge: 'rouge', ecart: 'rouge', gris: 'gris' })
+    expect(Object.fromEntries(squares.map((s) => [s.referenceId, s.color]))).toEqual({ vert: 'vert', orange: 'orange', rouge: 'orange', ecart: 'rouge', gris: 'gris' })
     expect(squares.filter((s) => s.ecartee).map((s) => s.referenceId)).toEqual(['ecart'])
   })
 })

@@ -33,6 +33,6 @@ describe('Comprendre ma progression — mise à jour UX 2.0', () => {
   it('garde les raccourcis d’activité et d’arsenal', async () => {
     renderPage()
     expect(await screen.findByRole('link', { name: /mon activité sportive/i })).toHaveAttribute('href', '/intensite')
-    expect(screen.getByRole('link', { name: /mon arsenal technique/i })).toHaveAttribute('href', '/bagage')
+    expect(screen.getAllByRole('link', { name: /mon arsenal technique/i })[0]).toHaveAttribute('href', '/bagage')
   })
 })

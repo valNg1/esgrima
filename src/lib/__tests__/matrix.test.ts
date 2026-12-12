@@ -1,6 +1,6 @@
 // ESG-0064 / ESG-0065 / ESG-0066 — Matrice de compétences : score = (efficacité + facilité + préférence) / 3, à pondération égale.
 import { describe, expect, it } from 'vitest'
-import { assessmentAudit, buildMatrix, formatScore, matrixScore, MATRIX_BELTS, technicalLevel, techniqueTier, TECHNIQUE_TIER_LABELS, tierOf } from '../matrix'
+import { assessmentAudit, buildMatrix, formatScore, matrixScore, MATRIX_BELTS, technicalLevel, techniqueTier, TECHNIQUE_TIER_LABELS, TIER_LABELS, isEcartee, tierOf } from '../matrix'
 import { MAIN_FAMILIES } from '../families'
 import type { CrossRef, ReferenceTechnique, TechniqueAssessment } from '../../types'
 
@@ -32,11 +32,13 @@ describe('matrixScore', () => {
 })
 
 describe('tierOf et formatScore', () => {
-  it('≥ 4 point fort, ≤ 3 axe d\'amélioration, strictement entre les deux intermédiaire, sur la valeur non arrondie', () => {
+  it('scoring PO du 12/12 : < 3 point faible, ≥ 3 et < 4 potentiel, ≥ 4 point fort, comparé avant arrondi', () => {
     expect(tierOf(4)).toBe('fort')
-    expect(tierOf(3)).toBe('ameliorer')
-    expect(tierOf(3.0001)).toBe('intermediaire')
+    expect(tierOf(3)).toBe('intermediaire')
+    expect(tierOf(2.9999)).toBe('ameliorer')
     expect(tierOf(3.98)).toBe('intermediaire')
+    expect(tierOf(11 / 3)).toBe('intermediaire')
+    expect(TIER_LABELS).toEqual({ fort: 'Point fort', intermediaire: 'Potentiel', ameliorer: 'Point faible' })
     expect(formatScore(3.98)).toBe('4,0')
     expect(formatScore(13 / 3)).toBe('4,3')
   })
@@ -99,17 +101,20 @@ describe('assessmentAudit (ESG-0065)', () => {
   })
 })
 
-describe('techniqueTier (recette PO ESG-0068 du 11/12/2026)', () => {
-  it('classe chaque technique sur la moyenne des trois critères : ≥ 4 point fort, ≤ 3 axe d’amélioration, sinon intermédiaire', () => {
+describe('techniqueTier (ESG-0068, scoring PO du 12/12/2026)', () => {
+  it('classe chaque technique sur la moyenne des trois critères avec les seuils du PO', () => {
     expect(techniqueTier(a('1', 4, 4, 4))).toBe('fort')
     expect(techniqueTier(a('2', 4, 4, 3))).toBe('intermediaire')
-    expect(techniqueTier(a('3', 3, 3, 3))).toBe('ameliorer')
+    expect(techniqueTier(a('3', 3, 3, 3))).toBe('intermediaire')
     expect(techniqueTier(a('4', 2, 3, 2))).toBe('ameliorer')
   })
-  it('préférence < 2 : une technique faible n’est jamais un axe d’amélioration (hors axes), sans être retirée', () => {
-    expect(techniqueTier(a('5', 3, 3, 1))).toBe('hors_axes')
+  it('règle d’exclusion conservée séparément : moyenne ≤ 3 et préférence < 2 = écartée de l’arsenal', () => {
+    expect(isEcartee(3, 1)).toBe(true)
+    expect(isEcartee(3.0001, 1)).toBe(false)
+    expect(isEcartee(2, 2)).toBe(false)
+    expect(techniqueTier(a('5', 4, 4, 1))).toBe('hors_axes')
     expect(techniqueTier(a('6', 5, 5, 1))).toBe('intermediaire')
-    expect(TECHNIQUE_TIER_LABELS.hors_axes).toMatch(/hors axes/i)
+    expect(TECHNIQUE_TIER_LABELS.hors_axes).toMatch(/écartée de l’arsenal/i)
   })
   it('aucune classification sans les trois notes : jamais de niveau attribué automatiquement', () => {
     expect(techniqueTier(a('7', 1, null, 1))).toBeNull()

@@ -1,6 +1,6 @@
 /* ESG-0102 — « À toi de jouer » (ordre PO du 11/12/2026, section 7) : au plus trois recommandations, toutes calculées
    sur les données réelles du combattant ; aucune n'est produite sans donnée qui la justifie.
-   A. Développer mon jeu : techniques de « Mon potentiel » (préférence ≥ 4, maîtrise < 4), la plus appréciée d'abord.
+   A. Développer mon jeu : techniques de préférence ≥ 4 et maîtrise < 4 (règle de personnalisation PO), la plus appréciée d'abord.
    B. Consolider mes fondamentaux : objectif du palier Road to Black Belt en cours.
    C. Prochaine distinction : badge Expert le plus proche (règles ESG-0059 inchangées) et stripe.
    Une technique peu appréciée (préférence < 2) n'est jamais proposée en priorité ; si elle est la seule nécessaire au palier,
@@ -20,14 +20,14 @@ const low = (ids: string[], prefs: Map<string, number>) => {
 }
 
 export function recommendations(i: {
-  arsenal: { potentiel: ArsenalEntry[] }
+  develop: Pick<ArsenalEntry, 'id' | 'name' | 'preference' | 'mastery'>[]
   rtbb: RtbbResult
   progress: { badges: unknown[]; towardStripe: number; nextGoals: { id: string; name: string; missing: string[] }[] }
   preferences: Map<string, number>
 }): Recommendation[] {
   const out: Recommendation[] = []
 
-  const potential = [...i.arsenal.potentiel].sort((x, y) => y.preference - x.preference || y.mastery - x.mastery || x.name.localeCompare(y.name, 'fr'))[0]
+  const potential = [...i.develop].sort((x, y) => y.preference - x.preference || y.mastery - x.mastery || x.name.localeCompare(y.name, 'fr'))[0]
   if (potential) out.push({ id: 'jeu', kpi: `Préférence ${potential.preference}/5 · maîtrise ${fr(potential.mastery)}/5`,
     title: `Développe ton jeu : fais progresser «\u00a0${potential.name}\u00a0»`, action: 'Travailler et réévaluer', to: `/capsule/${potential.id}` })
 

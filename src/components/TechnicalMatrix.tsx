@@ -1,6 +1,6 @@
 /* ESG-0068 — Technical Fighter Matrix (remplace le spider chart, arbitrage PO du 10/12/2026).
    8 familles en lignes × 5 grades pédagogiques en colonnes. Chaque cellule : score /5 (une décimale) et couverture n/N, affichés
-   séparément. Vert point fort, orange intermédiaire, rouge axe d'amélioration, gris non évalué ; non applicable si le référentiel est vide. */
+   séparément. Vert point fort (≥ 4), orange potentiel (3 à < 4), rouge point faible (< 3), gris non évalué ; non applicable si le référentiel est vide. */
 import { SHORT_LABELS } from '../lib/families'
 import { BELT_COLORS, BELT_LABELS, MATRIX_BELTS, cellLabel, formatScore, type Matrix, type MatrixBelt, type MatrixCell } from '../lib/matrix'
 
@@ -56,7 +56,7 @@ export default function TechnicalMatrix({ matrix, onSelect, selected }: {
         </tbody>
       </table>
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ash" aria-label="Légende de la matrice">
-        {([['fort', 'Point fort (≥ 4)'], ['intermediaire', 'Intermédiaire'], ['ameliorer', 'Axe d\'amélioration (≤ 3)'], ['non_evalue', 'Non évalué'], ['na', 'Non applicable']] as const).map(([k, t]) => (
+        {([['fort', 'Point fort (≥ 4)'], ['intermediaire', 'Potentiel (3 à < 4)'], ['ameliorer', 'Point faible (< 3)'], ['non_evalue', 'Non évalué'], ['na', 'Non applicable']] as const).map(([k, t]) => (
           <li key={k} className="flex items-center gap-1"><span aria-hidden="true" className={`inline-block h-3 w-3 rounded border ${STYLE[k]}`} />{t}</li>
         ))}
         <li>Score /5 en haut, couverture n/N en bas.</li>
