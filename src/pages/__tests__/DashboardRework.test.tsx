@@ -36,14 +36,21 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof'])
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-09' }))
 
 import Dashboard from '../Dashboard'
+import ProfileDetailPage from '../ProfileDetailPage'
 import ProgressionPage from '../ProgressionPage'
+import { TrainingProfileCard } from '../../components/FighterJourney'
+import { trainingProfile } from '../../lib/trainingProfile'
 
 function renderDash() {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
   return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
 }
-/** Pré-revue PO du 12/12/2026 : les informations détaillées du profil sont dans « Mon profil détaillé » (/progression). */
+/** Pré-UAT PO du 12/12 : « Mon profil détaillé » est conservé sur /profil-detaille ; l'onglet Progression ne porte que « Ma progression ». */
 function renderDetail() {
+  const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter><ProfileDetailPage /></MemoryRouter></SessionContext.Provider>)
+}
+function renderProgression() {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
   return render(<SessionContext.Provider value={value}><MemoryRouter><ProgressionPage /></MemoryRouter></SessionContext.Provider>)
 }
@@ -100,7 +107,7 @@ describe('Profil alimenté automatiquement par l’Arsenal — déplacé dans Mo
     expect(style).toHaveTextContent(/à travailler : Passages · 1/i)
   })
   it('prochains badges : techniques à compléter, axes manquants nommés', async () => {
-    renderDash()
+    renderProgression()
     const next = await screen.findByTestId('next-badges')
     expect(next).toHaveTextContent(/Omoplata · manque facilité, expérience/i)
   })
@@ -162,25 +169,21 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     expect(within(id).getByText('Niveau technique estimé').closest('li')).toHaveTextContent(/programme faixa azul en cours · 0\/1/i)
     expect(within(id).getByText('Statut ESGRIMA').closest('li')).toHaveTextContent(/contender/i)
   })
-  it('ESG-0102 À toi de jouer : au plus 3 recommandations réelles (fondamentaux du palier, prochaine distinction)', async () => {
+  it('À toi de jouer : retiré de l’affichage de l’Accueil (moteur de recommandations conservé)', async () => {
     renderDash()
-    const box = await screen.findByRole('region', { name: /à toi de jouer/i })
-    const items = within(box).getAllByRole('listitem')
-    expect(items).toHaveLength(2)
-    expect(items[0]).toHaveTextContent(/consolider mes fondamentaux.*évalue « la garde de la riva »/i)
-    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/bagage?famille=Gardes&grade=bleue')
-    expect(items[1]).toHaveTextContent(/prochaine distinction.*badge expert : complète « omoplata »/i)
+    await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(screen.queryByRole('region', { name: /à toi de jouer/i })).toBeNull()
   })
-  it('profil d’entraînement : profil, volume hebdomadaire et historique, données manquantes distinctes de zéro', async () => {
-    renderDash()
-    const box = await screen.findByRole('region', { name: /mon profil d’entraînement/i })
-    expect(within(box).getByText(/régulier/i)).toBeInTheDocument()
-    expect(within(box).getByText(/3 h par semaine/i)).toBeInTheDocument()
-    expect(within(box).getAllByRole('listitem')).toHaveLength(8)
-    expect(within(box).getAllByText('—').length).toBeGreaterThan(0)
+  it('profil d’entraînement : profil, volume hebdomadaire et historique, données manquantes distinctes de zéro', () => {
+    const { container } = render(<TrainingProfileCard profile={trainingProfile({ sessions: (db.sessions as never[]), me: 'u1', today: '2026-12-09' })} />)
+    const box = within(container)
+    expect(box.getByText(/régulier/i)).toBeInTheDocument()
+    expect(box.getByText(/3 h par semaine/i)).toBeInTheDocument()
+    expect(box.getAllByRole('listitem')).toHaveLength(8)
+    expect(box.getAllByText('—').length).toBeGreaterThan(0)
   })
   it('trajectoire vers la prochaine ceinture : grade, prochaine ceinture, stripes, badges, restant, prochain objectif', async () => {
-    renderDash()
+    renderProgression()
     const t = await screen.findByRole('list', { name: 'Trajectoire vers la prochaine ceinture' })
     for (const label of ['Grade actuel', 'Prochaine ceinture', 'Stripes acquises', 'Badges acquis', 'Compétences restant à maîtriser', 'Prochain objectif'])
       expect(within(t).getByText(label)).toBeInTheDocument()

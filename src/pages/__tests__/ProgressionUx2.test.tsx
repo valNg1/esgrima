@@ -15,7 +15,7 @@ const db: Record<string, unknown[]> = {
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve([]), listRows: (k: string) => Promise.resolve(db[k] ?? []) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-07' }))
 
-import ProgressionPage from '../ProgressionPage'
+import ProgressionPage from '../ProfileDetailPage'
 
 function renderPage() {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'eleve', display_name: 'Val' }, refresh: async () => {} }

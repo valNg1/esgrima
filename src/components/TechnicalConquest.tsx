@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import CellTechniqueList, { type CellTechniqueRow } from './CellTechniqueList'
 import { beltReading, conquest, familyRows, filterRows, PREFERENCE_FILTERS, type ConquestFilters } from '../lib/conquest'
 import { BELT_COLORS, BELT_LABELS, FAIXA, MATRIX_BELTS, type Matrix, type MatrixCriterion } from '../lib/matrix'
 import { Link } from 'react-router-dom'
 import { ARSENAL_GROUPS, ARSENAL_LABELS, ARSENAL_RULES, type ArsenalGroup, type PersonalArsenal } from '../lib/arsenal'
 import { formatScore } from '../lib/matrix'
-import type { MainFamily } from '../lib/families'
+import { MAIN_FAMILIES, type MainFamily } from '../lib/families'
 import type { TechniqueAssessment } from '../types'
 
 const SQUARE: Record<string, string> = { vert: 'bg-emerald-500', orange: 'bg-amber-500', rouge: 'bg-red-500', gris: 'bg-stone-600/60',
@@ -14,15 +14,20 @@ const STATES: { value: ConquestFilters['state']; label: string }[] = [
   { value: 'toutes', label: 'Tous les états' }, { value: 'evaluee', label: 'Évaluées' }, { value: 'incomplete', label: 'Incomplètes' }, { value: 'non_evaluee', label: 'Non évaluées' },
 ]
 
-export default function TechnicalConquest({ matrix, own, arsenal, pending, errors, onRate }: {
+export default function TechnicalConquest({ matrix, own, arsenal, pending, errors, onRate, initialFamily, radar }: {
   matrix: Matrix
+  initialFamily?: string | null
+  radar?: { family: MainFamily; value: number | null }[]
   own?: { techniques: { id: string; name: string; category?: string | null }[]; assessments: TechniqueAssessment[] }
   arsenal: PersonalArsenal
   pending: Record<string, boolean>
   errors: Record<string, string | null>
   onRate: (row: CellTechniqueRow, field: MatrixCriterion, value: number) => void
 }) {
-  const [open, setOpen] = useState<MainFamily | null>(null)
+  const [open, setOpen] = useState<MainFamily | null>(() => (MAIN_FAMILIES as readonly string[]).includes(initialFamily ?? '') ? initialFamily as MainFamily : null)
+  const [prev, setPrev] = useState(initialFamily)
+  if (initialFamily !== prev) { setPrev(initialFamily); if ((MAIN_FAMILIES as readonly string[]).includes(initialFamily ?? '')) setOpen(initialFamily as MainFamily) }
+  const panelRef = useCallback((el: HTMLElement | null) => { if (el && initialFamily) el.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }, [initialFamily])
   const [group, setGroup] = useState<ArsenalGroup | null>(null)
   const [filters, setFilters] = useState<ConquestFilters>({ belt: 'toutes', state: 'toutes', preference: 'toutes' })
   const families = conquest(matrix, own)
@@ -32,7 +37,7 @@ export default function TechnicalConquest({ matrix, own, arsenal, pending, error
   const label = open ? families.find((f) => f.family === open)!.label : ''
 
   return (
-    <section data-home="conquete" aria-labelledby="conquete-title" className="carbon min-w-0 rounded-3xl border border-line p-4 sm:p-6">
+    <section id="conquete" data-home="conquete" aria-labelledby="conquete-title" className="carbon scroll-mt-24 min-w-0 rounded-3xl border border-line p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="conquete-title" className="font-fight text-4xl text-bone sm:text-5xl">Ma conquête technique</h2>
         <p className="text-sm text-ash">{evaluated} / {total} techniques évaluées{outside ? ` · dont ${outside} hors référentiel` : ''}</p>
@@ -83,8 +88,9 @@ export default function TechnicalConquest({ matrix, own, arsenal, pending, error
       </p>
 
       {open && (
-        <div role="region" aria-label={`Famille ${label}`} className="mt-4 rounded-2xl border border-gold/40 p-3 sm:p-4">
+        <div ref={panelRef} role="region" aria-label={`Famille ${label}`} className="mt-4 scroll-mt-24 rounded-2xl border border-gold/40 p-3 sm:p-4">
           <h3 className="font-display text-xl text-bone">{label} · toutes les techniques</h3>
+          {(() => { const v = radar?.find((a) => a.family === open)?.value; return <p data-testid="family-radar-value" className="mt-1 text-sm text-ash">Moyenne de la famille (valeur du graphique) : <b className="text-gold-light">{v == null ? 'non évaluée' : `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5`}</b></p> })()}
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             <label className="text-xs text-ash">Ceinture
               <select className="mt-1 w-full rounded-lg border border-line bg-carbon p-2 text-sm text-bone" value={filters.belt} onChange={(e) => setFilters({ ...filters, belt: e.target.value as ConquestFilters['belt'] })}>

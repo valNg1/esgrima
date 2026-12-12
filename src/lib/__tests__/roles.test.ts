@@ -46,3 +46,10 @@ describe('Sprint 1 UX 2.0 — navigation à 5 entrées', () => {
     expect(sectionFor('/cours')).toBeNull()
   })
 })
+
+describe('pré-UAT PO du 12/12 — Mon profil détaillé conservé sous l’onglet Progression', () => {
+  it('/profil-detaille appartient à la section Progression', async () => {
+    const { sectionFor } = await import('../roles')
+    expect(sectionFor('/profil-detaille')?.label).toBe('Progression')
+  })
+})

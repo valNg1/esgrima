@@ -4,6 +4,8 @@ import { deleteRow, insertRow } from '../lib/api'
 import { useRows } from '../hooks/useRows'
 import { youtubeChannelPath } from '../lib/channelLinks'
 import { youtubeId } from '../lib/resources'
+import { visualUrl } from '../lib/visuals'
+import Visual from '../components/Visual'
 
 interface Channel { id: string; name: string; channel_path: string }
 interface Video { id: string; channel_id: string; video_id: string; title: string }
@@ -46,12 +48,16 @@ export default function Inspiration() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Inspiration</p>
-        <h1 className="font-fight mt-1 text-4xl text-bone sm:text-5xl">Les combattants qui m’inspirent</h1>
+      <header data-home="inspirations" className="relative overflow-hidden rounded-3xl border border-line p-4 sm:p-6">
+        <div className="absolute inset-0 opacity-40" aria-hidden="true"><Visual src={visualUrl('inspiration-cover')} alt="" className="h-full w-full" /></div>
+        <div className="relative">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Inspiration</p>
+          <h1 className="font-fight mt-1 text-4xl text-bone sm:text-5xl">Mes inspirations</h1>
+          <p className="mt-1 text-sm text-ash">Les combattants que tu suis et leurs vidéos favorites. Tes abonnements et vidéos enregistrés sont conservés.</p>
+        </div>
       </header>
-      <section className="card max-w-3xl p-4 sm:p-6">
-        <h2 className="font-display text-xl">Suivre un combattant</h2>
+      <section id="ajouter-combattant" className="card max-w-3xl scroll-mt-24 p-4 sm:p-6">
+        <h2 className="font-display text-xl">Ajouter un combattant</h2>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(event) => void submit(event, 'channel')}>
           <label className="grid gap-1">Nom<input name="title" className="input" required maxLength={120} /></label>
           <label className="grid gap-1">Chaîne YouTube<input name="url" className="input" placeholder="Lien ou @identifiant" required /></label>

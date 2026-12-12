@@ -12,7 +12,7 @@ const db: Record<string, unknown[]> = {
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []) }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-06' }))
 
-import ProgressionPage from '../ProgressionPage'
+import ProgressionPage from '../ProfileDetailPage'
 import ConquistasPage from '../ConquistasPage'
 
 function renderAs(ui: React.ReactNode) {

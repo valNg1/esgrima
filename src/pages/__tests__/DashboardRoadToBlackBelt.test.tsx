@@ -13,6 +13,7 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof'])
   saveWeeklyHours: vi.fn(), saveDeclaredGrade: vi.fn(), saveProfileStrengths: vi.fn(), ...api }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-12' }))
 import Dashboard from '../Dashboard'
+import ProgressionPage from '../ProgressionPage'
 
 const r = (id: string, name: string, family: string, belt: string) => ({ id, name, aliases: [], category: null, technique_type: null, position_start: null, description: null,
   source_label: 'Base JJB', source_url: null, belt_level: belt, created_at: '', kind: 'technique', family, evaluable: true, canonical_key: id })
@@ -34,6 +35,10 @@ function seed() {
 function renderDash(member = { user_id: 'u1', role: 'admin' as const, display_name: 'Val' }) {
   const value: SessionState = { loading: false, userId: member.user_id, email: 'x', member, refresh: async () => {} }
   return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
+}
+function renderProgression(member = { user_id: 'u1', role: 'admin' as const, display_name: 'Val' }) {
+  const value: SessionState = { loading: false, userId: member.user_id, email: 'x', member, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter><ProgressionPage /></MemoryRouter></SessionContext.Provider>)
 }
 beforeEach(() => {
   localStorage.clear(); seed()
@@ -75,8 +80,7 @@ describe('ESG-0102 — Road to Black Belt sur l’Accueil', () => {
     const box = await screen.findByRole('region', { name: /road to black belt/i })
     expect(within(box).getByLabelText('Score 0,0 sur 100')).toBeInTheDocument()
     expect(box).not.toHaveTextContent(/point faible/i)
-    const jouer = screen.getByRole('region', { name: /à toi de jouer/i })
-    expect(within(jouer).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringMatching(/consolider mes fondamentaux.*évalue «\s(kimura|triangle)/i)])
+    expect(screen.queryByRole('region', { name: /à toi de jouer/i })).toBeNull()
   })
 })
 
@@ -119,11 +123,14 @@ describe('ESG-0102 — Ma conquête technique', () => {
 
 describe('ESG-0102 — non-régression', () => {
   it('badges et stripes inchangés, aucun point Road to Black Belt pour les badges, aucun XP', async () => {
-    renderDash()
+    const home = renderDash()
+    expect(await screen.findByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\bXP\b/)
+    home.unmount()
+    renderProgression()
     const t = await screen.findByRole('list', { name: 'Trajectoire vers la prochaine ceinture' })
     expect(within(t).getByText('Badges acquis').closest('li')).toHaveTextContent('2')
     expect(within(t).getByText('Stripes acquises').closest('li')).toHaveTextContent('0')
-    expect(screen.getByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/\bXP\b/)
   })
   it('compte lié : les notes du pratiquant (clé du compte principal) comptent, sans filtre sur l’identifiant du compte', async () => {
@@ -137,14 +144,15 @@ describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
   it('profil épuré : visuel, nom, statut, ceinture, 3 KPI, radar à la place du commentaire (correction UX PO du 12/12)', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect(within(box).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/journal', '/bagage', '/progression', '/progression'])
+    expect(within(box).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/journal', '/bagage', '/progression', '/profil-detaille'])
     expect(screen.getByTestId('stat-techniques')).toHaveTextContent('1')
     expect(screen.queryByTestId('profile-comment')).toBeNull()
     const radar = await within(box).findByRole('img', { name: /profil de combattant par famille/i })
     expect(radar).toHaveAccessibleName(/soumissions 4 sur 5/i)
     expect(radar).toHaveAccessibleName(/gardes non évaluée/i)
-    expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(/0 technique à potentiel/)
-    expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(/rythme/i)
+    expect(screen.queryByTestId('profile-radar-facts')).toBeNull()
+    expect(screen.queryByText(/technique.* à potentiel/i)).toBeNull()
+    expect(screen.queryByText(/rythme/i)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Identité du combattant' })).toBeNull()
     expect(screen.queryByTestId('profile-forces')).toBeNull()
   })
@@ -207,11 +215,13 @@ describe('ESG-0102 v3 — option A validée par le DT (12/12/2026)', () => {
 })
 
 describe('Correction UX PO du 12/12 — radar à 8 axes', () => {
-  it('axes cliquables vers le détail des techniques de la famille', async () => {
+  it('axes cliquables : renvoient vers Ma conquête technique, sur la famille sélectionnée, avec la même valeur que le graphique', async () => {
     const { container } = render(<SessionContext.Provider value={{ loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }}>
-      <MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<Dashboard />} /><Route path="/bagage" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
+      <MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<><Dashboard /><Where /></>} /><Route path="/bagage" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
     await userEvent.click(await within(container).findByRole('button', { name: /^soumissions · 4 sur 5/i }))
-    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions')
+    expect(await screen.findByTestId('where')).toHaveTextContent('/?famille=Soumissions')
+    const panel = await screen.findByRole('region', { name: 'Famille Soumissions' })
+    expect(within(panel).getByTestId('family-radar-value')).toHaveTextContent('4 / 5')
   })
 })
 
@@ -246,7 +256,6 @@ describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', (
     expect(within(box).getByRole('button', { name: `Mon potentiel : ${count('orange')}` })).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: `Mes points faibles : ${count('rouge')}` })).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: `Techniques écartées : ${count('hachure')}` })).toBeInTheDocument()
-    expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(`${count('orange')} technique à potentiel`)
   })
 })
 
@@ -262,15 +271,11 @@ describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
     expect(within(box).getByText(/cible pédagogique esgrima, non officielle/i)).toBeInTheDocument()
     expect(api.assessTechnique).not.toHaveBeenCalled()
   })
-  it('priorités d’entraînement : écart à la cible et couverture, au plus 3', async () => {
-    db.techniques.push(tech({ id: 'g', name: 'Garde X', owner_id: 'u1', category: 'Gardes' }))
-    db.assessments.push(note('g', 3, 3, 3))
+  it('priorités d’entraînement : section supprimée de l’affichage (fonction de calcul conservée dans la bibliothèque)', async () => {
     renderDash()
-    const list = await screen.findByRole('list', { name: /priorités d’entraînement/i })
-    const items = within(list).getAllByRole('listitem')
-    expect(items.length).toBeLessThanOrEqual(3)
-    expect(items[0]).toHaveTextContent(/gardes.*3 \/ 4.*écart 1/i)
-    expect(items[0]).toHaveTextContent(/0\/1 fiche/i)
+    await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(screen.queryByRole('list', { name: /priorités d’entraînement/i })).toBeNull()
+    expect(screen.queryByText(/priorités d’entraînement/i)).toBeNull()
   })
   it('conquête : barre de lecture des 5 ceintures cohérente avec les carrés, hors référentiel sans grade', async () => {
     db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }))
@@ -284,8 +289,10 @@ describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
     expect(box.querySelector('[data-outside]')!.hasAttribute('data-belt')).toBe(false)
   })
   it('stripes : acquises distinguées des stripes à acquérir', async () => {
-    renderDash()
+    const home = renderDash()
     expect(await screen.findByTestId('stat-progression')).toHaveTextContent(/0 stripe acquise · 2 à acquérir/)
-    expect(screen.getByRole('region', { name: /ma progression/i })).toHaveTextContent(/Prospect \(100 h et 2 stripes\).*0 stripe acquise · 2 à acquérir/)
+    home.unmount()
+    renderProgression()
+    expect(await screen.findByRole('region', { name: /ma progression/i })).toHaveTextContent(/Prospect \(100 h et 2 stripes\).*0 stripe acquise · 2 à acquérir/)
   })
 })

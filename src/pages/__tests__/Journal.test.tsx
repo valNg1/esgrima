@@ -72,15 +72,17 @@ describe('Sprint UX — heures personnelles depuis le journal', () => {
   })
 })
 
-describe('Revue PO 07/12 — Mon rythme d’entraînement dans Entraînement', () => {
-  it('quatre indicateurs automatiques, aucune saisie d’objectif, aucune jauge, aucun bouton Ajuster', async () => {
+describe('Pré-UAT PO 12/12 — l’onglet Entraînement porte Mon profil d’entraînement', () => {
+  it('profil d’entraînement en tête, sans bloc de rythme ni statistiques redondants ; enregistrer, historique et modification conservés', async () => {
     localStorage.clear()
     renderJournal()
-    const box = await screen.findByRole('region', { name: 'Mon rythme d’entraînement' })
-    expect(within(box).getAllByRole('listitem').map((l) => l.querySelector('p')?.textContent)).toEqual(['Volume', 'Séances', 'Techniques acquises', 'Consolidations réussies'])
-    expect(screen.queryByRole('region', { name: /mon engagement/i })).toBeNull()
-    expect(screen.queryByRole('meter')).toBeNull()
-    expect(screen.queryByRole('button', { name: /ajuster/i })).toBeNull()
-    expect(screen.queryByRole('list', { name: /objectifs de la semaine/i })).toBeNull()
+    expect(await screen.findByRole('region', { name: 'Mon profil d’entraînement' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { name: 'Mon profil d’entraînement' })).toHaveLength(1)
+    expect(screen.queryByRole('region', { name: 'Mon rythme d’entraînement' })).toBeNull()
+    expect(screen.queryByText('Heures de tapis')).toBeNull()
+    expect(screen.getByRole('button', { name: /nouvelle séance/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Ajouter un compte rendu' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: /historique des 8 dernières semaines/i })).toBeInTheDocument()
   })
 })

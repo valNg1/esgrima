@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
 import { deleteRow, insertRow, updateRow } from '../lib/api'
-import { journalStats } from '../lib/journal'
 import { formatDateFr, todayIso } from '../lib/dates'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import SessionHours from '../components/SessionHours'
@@ -16,13 +15,14 @@ import SessionRating, { type SessionRatingPatch } from '../components/SessionRat
 import { useGifts } from '../components/GiftProvider'
 import { giftEventKey } from '../lib/gifts'
 import TechniquePicker from '../components/TechniquePicker'
-import WeeklyEngagement from '../components/WeeklyEngagement'
+import { TrainingProfileCard } from '../components/FighterJourney'
+import { trainingProfile } from '../lib/trainingProfile'
 import SessionSummary, { type SessionSummaryData } from '../components/SessionSummary'
 import SessionReportEditor from '../components/SessionReportEditor'
 import SessionReportContent from '../components/SessionReportContent'
 import { REPORT_CONTEXTS, REPORT_OUTCOMES, REPORT_GRADES, type SessionReport } from '../lib/sessionReport'
 import { trainingRhythm } from '../lib/rhythm'
-import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader, Stat } from '../components/ui'
+import { Badge, Card, CardTitle, Empty, ErrorText, Field, Loading, PageHeader } from '../components/ui'
 
 const TYPES: Record<SessionType, string> = { cours: 'Cours', open_mat: 'Open mat', competition: 'Compétition', prive: 'Cours privé', preparation: 'Préparation physique' }
 
@@ -51,7 +51,7 @@ export default function Journal() {
   const mine = sessions.rows.filter((s) => s.owner_id === member.user_id)
   const myTech = libraryTechniques(techniques.rows, member.user_id, staff)
   const names = new Map(myTech.map((t) => [t.id, t.name]))
-  const stats = journalStats(mine, today)
+  const tprofile = trainingProfile({ sessions: sessions.rows, me: member.user_id, today })
 
   async function rateSession(s: TrainingSession, p: SessionRatingPatch) {
     const first = 'rating' in p && s.rating == null
@@ -87,14 +87,8 @@ export default function Journal() {
         setReportSession(summary.session)
         setSummary(null)
       }} />}
-      <PageHeader title="Journal des entraînements" subtitle="Chaque séance, ce qui a été travaillé, ce qu'il faut retenir." action={<button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Nouvelle séance'}</button>} />
-      {!open && <div className="mb-6"><WeeklyEngagement /></div>}
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <Stat label="Séances" value={stats.total} />
-        <Stat label="30 derniers jours" value={stats.last30} />
-        <Stat label="Heures de tapis" value={Math.round(stats.minutes / 60)} />
-        <Stat label="Semaines d'affilée" value={stats.streakWeeks} />
-      </div>
+      {!sessions.loading && <div className="mb-6"><TrainingProfileCard profile={tprofile} /></div>}
+      <PageHeader title="Mes séances" subtitle="Enregistrer une séance, consulter l’historique, modifier un compte rendu." action={<button className="btn-primary" onClick={() => setOpen(!open)}>{open ? 'Fermer' : 'Nouvelle séance'}</button>} />
       <ErrorText error={error || reports.error} />
       {reportSession && !reports.loading && !reports.error && (
         <div className="mb-6">
@@ -125,7 +119,6 @@ export default function Journal() {
           </form>
         </Card>
       )}
-      {open && <div className="mb-6"><WeeklyEngagement /></div>}
       {sessions.loading ? <Loading /> : mine.length ? (
         <ul className="grid gap-3 xl:grid-cols-2">
           {mine.map((s) => {

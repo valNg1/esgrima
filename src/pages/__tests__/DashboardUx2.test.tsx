@@ -29,9 +29,8 @@ describe('Accueil — Sprint 1 UX 2.0', () => {
   it('blocs renommés en français', async () => {
     renderDash()
     expect(await screen.findByRole('region', { name: 'Mon profil de combattant' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Ma progression' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Mon jeu' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Mes inspirations' })).toBeInTheDocument()
+    for (const moved of ['Ma progression', 'Mes inspirations', /mon profil d’entraînement/i, /à toi de jouer/i]) expect(screen.queryByRole('region', { name: moved })).toBeNull()
   })
   it('aucun libellé portugais non technique ni « XP » affiché', async () => {
     const { container } = renderDash()

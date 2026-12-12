@@ -23,6 +23,7 @@ import Resources from './pages/Resources'
 import IntensityPage from './pages/IntensityPage'
 import BaggagePage from './pages/BaggagePage'
 import ProgressionPage from './pages/ProgressionPage'
+import ProfileDetailPage from './pages/ProfileDetailPage'
 import ConquistasPage from './pages/ConquistasPage'
 import Inspiration from './pages/Inspiration'
 
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="intensite" element={<IntensityPage />} />
             <Route path="bagage" element={<BaggagePage />} />
             <Route path="progression" element={<ProgressionPage />} />
+            <Route path="profil-detaille" element={<ProfileDetailPage />} />
             <Route path="conquistas" element={<ConquistasPage />} />
             <Route path="chief-of-staff" element={<ChiefOfStaff />} />
             <Route path="bibliotheque" element={<Library />} />
