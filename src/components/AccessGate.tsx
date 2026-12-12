@@ -9,6 +9,7 @@ const CLAIM_MESSAGES: Record<string, string> = {
   invalid_invite: 'Code d’invitation invalide, expiré ou déjà utilisé.',
   email_not_confirmed: 'Confirme ton adresse e-mail (lien reçu par e-mail), puis réessaie.',
   not_authenticated: 'Ta session a expiré : reconnecte-toi.',
+  signup_closed: 'Les inscriptions ne sont pas encore ouvertes.',
   unknown: 'Activation impossible pour le moment. Réessaie dans quelques minutes.',
 }
 

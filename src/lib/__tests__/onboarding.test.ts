@@ -52,14 +52,22 @@ describe('signUpFighter', () => {
 })
 
 describe('fetchSignupMode', () => {
-  it('lit le mode bêta privée côté serveur', async () => {
-    rpc.mockResolvedValue({ data: { invite_required: true }, error: null })
+  it('inscriptions ouvertes en bêta privée : code requis', async () => {
+    rpc.mockResolvedValue({ data: { enabled: true, invite_required: true }, error: null })
     expect(await fetchSignupMode()).toEqual({ available: true, inviteRequired: true })
     expect(rpc).toHaveBeenCalledWith('esg_signup_mode')
   })
   it('bêta désactivée : code non requis', async () => {
-    rpc.mockResolvedValue({ data: { invite_required: false }, error: null })
+    rpc.mockResolvedValue({ data: { enabled: true, invite_required: false }, error: null })
     expect(await fetchSignupMode()).toEqual({ available: true, inviteRequired: false })
+  })
+  it('inscriptions fermées côté serveur : indisponible', async () => {
+    rpc.mockResolvedValue({ data: { enabled: false, invite_required: true }, error: null })
+    expect(await fetchSignupMode()).toEqual({ available: false, inviteRequired: true })
+  })
+  it('réponse sans champ enabled : fermé par défaut', async () => {
+    rpc.mockResolvedValue({ data: { invite_required: true }, error: null })
+    expect((await fetchSignupMode()).available).toBe(false)
   })
   it('fonction absente ou erreur : inscription indisponible, code requis par prudence', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'function not found' } })
@@ -78,7 +86,7 @@ describe('claimMembership', () => {
     await claimMembership()
     expect(rpc).toHaveBeenCalledWith('esg_claim_membership', { p_code: null })
   })
-  it.each([['invalid_invite'], ['email_not_confirmed'], ['not_authenticated']])('erreur %s', async (reason) => {
+  it.each([['invalid_invite'], ['email_not_confirmed'], ['not_authenticated'], ['signup_closed']])('erreur %s', async (reason) => {
     rpc.mockResolvedValue({ data: null, error: { message: reason } })
     expect(await claimMembership('x')).toEqual({ ok: false, reason })
   })
