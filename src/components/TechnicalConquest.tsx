@@ -14,9 +14,10 @@ const STATES: { value: ConquestFilters['state']; label: string }[] = [
   { value: 'toutes', label: 'Tous les états' }, { value: 'evaluee', label: 'Évaluées' }, { value: 'incomplete', label: 'Incomplètes' }, { value: 'non_evaluee', label: 'Non évaluées' },
 ]
 
-export default function TechnicalConquest({ matrix, own, arsenal, pending, errors, onRate, initialFamily, radar }: {
+export default function TechnicalConquest({ matrix, own, arsenal, pending, errors, onRate, initialFamily, initialBelt, radar }: {
   matrix: Matrix
   initialFamily?: string | null
+  initialBelt?: string | null
   radar?: { family: MainFamily; value: number | null }[]
   own?: { techniques: { id: string; name: string; category?: string | null }[]; assessments: TechniqueAssessment[] }
   arsenal: PersonalArsenal
@@ -29,7 +30,7 @@ export default function TechnicalConquest({ matrix, own, arsenal, pending, error
   if (initialFamily !== prev) { setPrev(initialFamily); if ((MAIN_FAMILIES as readonly string[]).includes(initialFamily ?? '')) setOpen(initialFamily as MainFamily) }
   const panelRef = useCallback((el: HTMLElement | null) => { if (el && initialFamily) el.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }, [initialFamily])
   const [group, setGroup] = useState<ArsenalGroup | null>(null)
-  const [filters, setFilters] = useState<ConquestFilters>({ belt: 'toutes', state: 'toutes', preference: 'toutes' })
+  const [filters, setFilters] = useState<ConquestFilters>({ belt: (MATRIX_BELTS as readonly string[]).includes(initialBelt ?? '') ? initialBelt as ConquestFilters['belt'] : 'toutes', state: 'toutes', preference: 'toutes' })
   const families = conquest(matrix, own)
   const reading = beltReading(families)
   const evaluated = families.reduce((s, f) => s + f.evaluated, 0), total = families.reduce((s, f) => s + f.total, 0), outside = families.reduce((s, f) => s + f.outside, 0)

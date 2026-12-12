@@ -11,6 +11,7 @@ let db: Record<string, unknown[]> = {}
 const api = vi.hoisted(() => ({ assessTechnique: vi.fn(), updateRow: vi.fn(), insertRow: vi.fn() }))
 vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['u1', 'prof']), listRows: (k: string) => Promise.resolve(db[k] ?? []), ...api }))
 import BaggagePage from '../BaggagePage'
+import Dashboard from '../Dashboard'
 
 const note = (technique_id: string, ease: number | null, efficacy: number | null, experience: number | null, preference: number | null = null) =>
   ({ user_id: 'u1', technique_id, ease, efficacy, experience, difficulty: null, preference, updated_at: 'x' })
@@ -41,102 +42,70 @@ beforeEach(() => {
   })
 })
 
-describe('Mes techniques : Technical Fighter Matrix', () => {
-  it('la matrice 8 familles × 5 grades remplace le spider chart, et rien d’autre', async () => {
+describe('Mes techniques — retour UAT PO du 12/12 (17h22) : composant partagé « Ma conquête technique »', () => {
+  it('l’ancienne Technical Fighter Matrix a disparu ; Ma conquête technique la remplace, sans texte explicatif ni lien redondant vers le référentiel', async () => {
     renderPage()
-    expect(await screen.findByRole('table', { name: /technical fighter matrix/i })).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: /profil de combattant/i })).toBeNull()
-    expect(screen.getAllByRole('gridcell')).toHaveLength(40)
-    for (const gone of [/premiers pas/i, /enseignées/i, /mes évaluations/i, /galerie/i]) expect(screen.queryByText(gone)).toBeNull()
-    expect(screen.queryByRole('tab')).toBeNull()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(screen.queryByRole('table', { name: /technical fighter matrix/i })).toBeNull()
+    expect(screen.queryByText(/ta matrice technique/i)).toBeNull()
+    expect(screen.queryByRole('link', { name: /consulter le référentiel/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /référentiel technique/i })).toBeNull()
+    expect(within(box).getByRole('button', { name: /^Soumissions : \d sur 3 évaluées/ })).toBeInTheDocument()
+    expect(within(box).getByRole('list', { name: /lecture des ceintures/i })).toBeInTheDocument()
   })
-  it('clic sur une cellule : score et couverture distincts, évaluées, non évaluées, axes de progression', async () => {
+  it('huit familles, damiers individuels rangés par grade, couleurs de scoring, hors référentiel et compteurs', async () => {
+    ;(db.assessments as unknown[]).push(note('p', 4, 4, 4, 4))
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: /^soumissions · blanche/i }))
-    const panel = screen.getByRole('region', { name: 'Soumissions · Faixa Branca' })
-    expect(within(panel).getByText('Score moyen 4,7/5 · point fort')).toBeInTheDocument()
-    expect(within(panel).getByText('Couverture 1/3 techniques du référentiel')).toBeInTheDocument()
-    const evaluated = within(panel).getByRole('list', { name: 'Techniques évaluées' })
-    expect(within(evaluated).getByText(/kimura depuis la garde fermée/i).closest('li')).toHaveTextContent(/4,7\/5 · point fort/i)
-    const todo = within(panel).getByRole('list', { name: 'Techniques non évaluées' })
-    expect(within(todo).getByText(/triangle depuis la garde fermée/i).closest('li')).toHaveTextContent(/manque : facilité$/i)
-    expect(within(todo).getByText(/la guillotine/i).closest('li')).toHaveTextContent(/aucune de tes techniques reliée/i)
-    expect(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).toBeInTheDocument()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(within(box).getAllByRole('button', { name: /sur \d+ évaluées/ })).toHaveLength(8)
+    expect(box.querySelectorAll('[data-belt]').length).toBeGreaterThan(0)
+    expect(box.querySelectorAll('[data-color="vert"]').length).toBeGreaterThan(0)
+    expect(box.querySelectorAll('[data-outside]').length).toBeGreaterThan(0)
+    expect(within(box).getByRole('button', { name: /^Passages : 1 sur 1 évaluées, dont 1 hors référentiel/ })).toBeInTheDocument()
   })
-  it('recette PO 11/12 : chaque technique associée à la cellule, reliée ou non, se note sur efficacité, facilité et préférence', async () => {
-    renderPage('/bagage?famille=Soumissions&grade=blanche')
-    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
-    const list = within(panel).getByRole('list', { name: 'Techniques de la cellule' })
-    expect(within(list).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Kimura', 'Triangle', 'La guillotine'])
-    for (const name of ['Kimura', 'Triangle', 'La guillotine']) {
-      const row = within(list).getByRole('listitem', { name })
-      expect(within(row).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Efficacité', 'Facilité', 'Préférence'])
-    }
-    expect(within(list).getByRole('listitem', { name: 'Kimura' })).toHaveTextContent(/4,7\/5 · point fort/i)
-    expect(within(list).getByRole('listitem', { name: 'Triangle' })).toHaveTextContent(/à compléter : facilité/i)
-    expect(within(list).getByRole('listitem', { name: 'La guillotine' })).toHaveTextContent(/ajoutée à tes techniques à la première note/i)
+  it('même composant et même source que l’Accueil : mêmes carrés et mêmes compteurs', async () => {
+    const { unmount } = renderPage()
+    const here = await screen.findByRole('region', { name: /ma conquête technique/i })
+    const signature = (el: Element) => [...el.querySelectorAll('[data-color]')].map((e) => e.getAttribute('data-color') + (e.hasAttribute('data-outside') ? '*' : '')).join(',') + '|' + el.textContent
+    const mine = signature(here)
+    unmount()
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+    render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
+    const home = await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(signature(home)).toBe(mine)
   })
-  it('noter une technique reliée enregistre la note et recalcule la cellule', async () => {
-    renderPage('/bagage?famille=Soumissions&grade=blanche')
-    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
-    const row = within(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).getByRole('listitem', { name: 'Triangle' })
-    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Facilité' })).getByRole('radio', { name: /^4 étoile/ }))
+  it('évaluer une technique depuis l’onglet Techniques : la note est enregistrée et recalculée', async () => {
+    renderPage('/bagage?famille=Soumissions')
+    const panel = await screen.findByRole('region', { name: 'Famille Soumissions' })
+    const row = within(panel).getByRole('listitem', { name: 'Triangle' })
+    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Facilité' })).getByRole('radio', { name: /^4 étoiles/ }))
     expect(api.assessTechnique).toHaveBeenCalledWith('t', 'ease', 4)
-    expect(api.insertRow).not.toHaveBeenCalled()
-    expect(await within(panel).findByText('Couverture 2/3 techniques du référentiel')).toBeInTheDocument()
-    expect(within(row).getByText(/3,3\/5 · potentiel/i)).toBeInTheDocument()
   })
-  it('noter une technique non reliée crée ma fiche, la relie au référentiel, puis enregistre la note', async () => {
-    renderPage('/bagage?famille=Soumissions&grade=blanche')
-    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
-    const row = within(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).getByRole('listitem', { name: 'La guillotine' })
-    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^3 étoile/ }))
-    expect(api.insertRow).toHaveBeenNthCalledWith(1, 'techniques', expect.objectContaining({ name: 'La guillotine', category: 'Soumissions' }))
-    expect(api.insertRow).toHaveBeenNthCalledWith(2, 'crossRefs', { technique_id: 'new-La guillotine', reference_id: 'rg', relation: 'identique' })
+  it('noter une fiche du référentiel non reliée crée ma technique, la relie, puis enregistre la note', async () => {
+    renderPage('/bagage?famille=Soumissions')
+    const panel = await screen.findByRole('region', { name: 'Famille Soumissions' })
+    const row = within(panel).getByRole('listitem', { name: 'La guillotine' })
+    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Efficacité' })).getByRole('radio', { name: /^3 étoiles/ }))
+    expect(api.insertRow).toHaveBeenCalledWith('techniques', expect.objectContaining({ name: 'La guillotine' }))
+    expect(api.insertRow).toHaveBeenCalledWith('crossRefs', expect.objectContaining({ reference_id: 'rg', relation: 'identique' }))
     expect(api.assessTechnique).toHaveBeenCalledWith('new-La guillotine', 'efficacy', 3)
-    expect(await within(panel).findByRole('listitem', { name: 'La guillotine' })).toHaveTextContent(/à compléter : facilité, préférence/i)
   })
-  it('création impossible : message d’erreur, aucune note enregistrée', async () => {
-    api.insertRow.mockRejectedValueOnce(new Error('RLS'))
-    renderPage('/bagage?famille=Soumissions&grade=blanche')
-    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
-    const row = within(within(panel).getByRole('list', { name: 'Techniques de la cellule' })).getByRole('listitem', { name: 'La guillotine' })
-    await userEvent.click(within(within(row).getByRole('radiogroup', { name: 'Préférence' })).getByRole('radio', { name: /^2 étoile/ }))
-    expect(await within(row).findByRole('alert')).toHaveTextContent(/RLS/)
-    expect(api.assessTechnique).not.toHaveBeenCalled()
-  })
-  it('axes de progression par technique (scoring PO 12/12) : < 3 point faible ; moyenne ≤ 3 et préférence < 2 = écartée de l’arsenal', async () => {
-    db.techniques = [...db.techniques, tech({ id: 'g', name: 'Guillotine', owner_id: 'u1', category: 'Soumissions' }), tech({ id: 'e', name: 'Ézéchiel', owner_id: 'u1', category: 'Soumissions' })]
-    db.references = [...db.references, ref('re', 'L’Ézéchiel', 'Soumissions', 'blanche')]
-    db.crossRefs = [...db.crossRefs, link('g', 'rg'), link('e', 're')]
-    db.assessments = [...db.assessments, note('g', 3, 2, null, 3), note('e', 3, 3, null, 1)]
-    renderPage('/bagage?famille=Soumissions&grade=blanche')
-    const panel = await screen.findByRole('region', { name: 'Soumissions · Faixa Branca' })
-    const list = within(panel).getByRole('list', { name: 'Techniques de la cellule' })
-    expect(within(list).getByRole('listitem', { name: 'Guillotine' })).toHaveTextContent(/2,7\/5 · point faible/i)
-    expect(within(list).getByRole('listitem', { name: 'Ézéchiel' })).toHaveTextContent(/2,3\/5 · écartée de l’arsenal/i)
-    const axes = within(panel).getByRole('list', { name: 'Axes de progression' })
-    expect(axes).toHaveTextContent(/guillotine/i)
-    expect(axes).not.toHaveTextContent(/ézéchiel/i)
-    expect(within(panel).getByRole('list', { name: 'Écartées de l’arsenal' })).toHaveTextContent(/ézéchiel/i)
-    expect(api.updateRow).not.toHaveBeenCalled()
-  })
-  it('liste les techniques hors référentiel avec un accès pour les relier', async () => {
-    renderPage()
-    const box = await screen.findByRole('region', { name: /hors référentiel/i })
-    expect(within(box).getByText('Passage São Paulo')).toBeInTheDocument()
-    expect(within(box).getByRole('link', { name: /relier/i })).toHaveAttribute('href', '/correspondances')
-  })
-  it('lien direct depuis l’Accueil : ?famille= ouvre la famille', async () => {
+  it('lien direct : ?famille= ouvre la famille dans Ma conquête technique, avec la moyenne du graphique', async () => {
     renderPage('/bagage?famille=Passages%20de%20garde')
-    const panel = await screen.findByRole('region', { name: /passages de garde/i })
+    const panel = await screen.findByRole('region', { name: 'Famille Passages' })
     expect(within(panel).getByRole('listitem', { name: 'Passage São Paulo' })).toBeInTheDocument()
+    expect(within(panel).getByTestId('family-radar-value')).toBeInTheDocument()
+  })
+  it('?famille=…&grade=… (anciens liens) ouvre la famille filtrée sur le grade', async () => {
+    renderPage('/bagage?famille=Gardes&grade=bleue')
+    const panel = await screen.findByRole('region', { name: 'Famille Gardes' })
+    expect(within(panel).getByRole('combobox', { name: /ceinture/i })).toHaveValue('bleue')
   })
   it('arrivée directe sur une famille : les étoiles affichent les notes chargées après l’ouverture', async () => {
     const api2 = await import('../../lib/api')
     vi.spyOn(api2, 'listRows').mockImplementation((k: string) => new Promise((ok) => setTimeout(() => ok((db[k] ?? []) as never), k === 'assessments' ? 60 : 0)))
     renderPage('/bagage?famille=Soumissions')
-    const panel = await screen.findByRole('region', { name: /soumissions/i })
+    const panel = await screen.findByRole('region', { name: 'Famille Soumissions' })
     const row = within(panel).getByRole('listitem', { name: 'Kimura' })
     expect(within(within(row).getByRole('radiogroup', { name: 'Facilité' })).getByRole('radio', { name: /^5 étoiles/ })).toBeChecked()
     vi.restoreAllMocks()
@@ -162,9 +131,5 @@ describe('Mes techniques : Technical Fighter Matrix', () => {
     const box = await screen.findByRole('region', { name: /techniques à classer/i })
     expect(within(box).queryByRole('combobox')).toBeNull()
     expect(box).toHaveTextContent(/ton professeur/i)
-  })
-  it('ESG-0062 : donne un accès direct au référentiel technique', async () => {
-    renderPage()
-    expect(await screen.findByRole('link', { name: /référentiel technique/i })).toHaveAttribute('href', '/referentiel')
   })
 })

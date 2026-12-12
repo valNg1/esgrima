@@ -11,7 +11,7 @@ import { radarAxes } from '../lib/radarProfile'
 import { BELT_COLORS, FAIXA } from '../lib/matrix'
 import { STATUS_LEVELS } from '../lib/fighterStatus'
 import RoadToBlackBelt from '../components/RoadToBlackBelt'
-import TechnicalConquest from '../components/TechnicalConquest'
+import ConquestSection from '../components/ConquestSection'
 import { saveProgressSnapshot } from '../lib/api'
 import { useEffect, useRef } from 'react'
 import { todayIso } from '../lib/dates'
@@ -36,7 +36,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const data = useFighterData()
-  const { p, me, assessments, sessions, references, rating, matrixReady, rtbb, matrix, groups, declaredBelt, statusAvailable, status, stripes } = data
+  const { p, me, assessments, sessions, references, rating, matrixReady, rtbb, groups, declaredBelt, statusAvailable, status, stripes } = data
   const reports = useRows<SessionReport>('sessionReports', 'updated_at', false)
   const snapshots = useRows<{ month: string; score: number }>('progressSnapshots', 'month')
   const profiles = data.profiles
@@ -102,7 +102,7 @@ export default function Dashboard() {
 
       {/* Road to Black Belt · Ma conquête technique (À toi de jouer retiré de l'affichage : pré-UAT PO du 12/12, moteur conservé) */}
       {matrixReady && <RoadToBlackBelt result={rtbb} snapshots={snapshots.rows.map((s) => ({ month: s.month, score: Number(s.score) }))} />}
-      {matrixReady && <TechnicalConquest initialFamily={params.get('famille')} radar={radar} matrix={matrix} own={{ techniques: rating.techniques, assessments: rating.assessments }} arsenal={groups} pending={rating.pending} errors={rating.errors} onRate={(row, field, value) => void rating.rate(row, field, value)} />}
+      <ConquestSection data={data} initialFamily={params.get('famille')} />
 
       {/* 2. ENREGISTRER UN ENTRAÎNEMENT — action principale */}
       <section data-home="enregistrer" aria-label="Enregistrer un entraînement">

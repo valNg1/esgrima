@@ -14,8 +14,9 @@ import { arsenalProgress } from '../lib/evaluation'
 
 /* Pré-UAT PO du 12/12 (16h27) : une seule source de calcul pour l'Accueil (radar, conquête) et l'onglet Progression
    (Ma progression). Aucune règle de calcul n'est modifiée : ce code est le bloc de calcul de l'Accueil, déplacé tel quel. */
-export function useFighterData() {
+export function useFighterData(categoryOverlay: Record<string, string> = {}) {
   const p = useProgression()
+  const library = (p.library ?? []).map((t) => (categoryOverlay[t.id] ? { ...t, category: categoryOverlay[t.id] } : t))
   const assessments = useRows<TechniqueAssessment>('assessments')
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
   const staff = useStaffIds()
@@ -23,7 +24,7 @@ export function useFighterData() {
   const crossRefs = useRows<CrossRef>('crossRefs')
   const profiles = useRows<{ belt: Belt | null }>('practitionerProfiles')
   const me = p.member?.user_id ?? ''
-  const rating = useConquestRating({ me, assessments: assessments.rows, techniques: p.library ?? [], crossRefs: crossRefs.rows })
+  const rating = useConquestRating({ me, assessments: assessments.rows, techniques: library, crossRefs: crossRefs.rows })
   const matrixReady = !assessments.loading && !assessments.error && !references.loading && !crossRefs.loading && !p.loading
   const visibleLinks = matrixCrossRefs(rating.crossRefs, me, staff)
   const rtbb = roadToBlackBelt({ references: references.rows, crossRefs: visibleLinks, techniques: rating.techniques, assessments: rating.assessments })
