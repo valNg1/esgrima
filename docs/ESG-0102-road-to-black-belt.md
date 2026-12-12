@@ -85,3 +85,23 @@ Au plus trois recommandations, dans cet ordre, chacune seulement si les données
 ## Isolation
 - Les notes sont isolées côté serveur par la RLS (`esg_practitioner_key`), comptes liés compris. L'Accueil ne refiltre pas par identifiant de compte, pour ne pas casser les comptes liés.
 - `esg_progress_snapshots` : RLS propriétaire, testée en UAT puis en PROD (un autre membre ne lit ni ne modifie les relevés).
+
+## Version 2 — pré-revue UAT PO du 12/12/2026 (commit 693e6ef)
+- **Scoring PO, partout** (matrice, carrés, arsenal, KPI, recommandations), comparé avant arrondi :
+  - moyenne (efficacité + facilité + préférence) / 3 ;
+  - < 3 point faible, ≥ 3 et < 4 potentiel, ≥ 4 point fort ;
+  - notes incomplètes = non évaluée.
+  Ce scoring remplace les sections « Arsenal personnel » et « Ma conquête technique » ci-dessus pour les seuils.
+- **Règles conservées séparément**
+  - Écartée de l'arsenal : moyenne ≤ 3 et préférence < 2. La technique est conservée et ne compte ni en potentiel ni en point faible.
+  - Mes acquis : maîtrise ≥ 4 et préférence ≤ 2.
+  - Non prioritaires : préférence ≤ 2, hors acquis et écartées (**À valider**).
+  - Développer mon jeu : préférence ≥ 4 et maîtrise < 4.
+- **Points forts**
+  - Une seule définition : score ≥ 4. Le KPI « Techniques maîtrisées » est égal à la liste « Mes points forts ».
+  - Les badges (règles ESG-0059 inchangées) et les forces déclarées sont dans Mon profil détaillé.
+- **Accueil**
+  - Profil : visuel, nom, statut, ceinture, 3 KPI et commentaire calculé sur les données réelles (`src/lib/progressComment.ts`).
+  - Road to Black Belt réduit au titre, au score et à la frise. Le détail est dans « Voir le détail », avec les familles sous 50 % qui bloquent le palier.
+  - Six catégories cliquables dans Ma conquête technique.
+- **Formule Road to Black Belt** : inchangée en attendant l'arbitrage du DT. Voir le diagnostic ADM `docs/adm/esgrima/06-uat/diagnostic-road-to-black-belt-2026-12-12.md`.
