@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import CellTechniqueList, { type CellTechniqueRow } from './CellTechniqueList'
-import { conquest, familyRows, filterRows, PREFERENCE_FILTERS, type ConquestFilters } from '../lib/conquest'
-import { FAIXA, MATRIX_BELTS, type Matrix, type MatrixCriterion } from '../lib/matrix'
+import { beltReading, conquest, familyRows, filterRows, PREFERENCE_FILTERS, type ConquestFilters } from '../lib/conquest'
+import { BELT_COLORS, BELT_LABELS, FAIXA, MATRIX_BELTS, type Matrix, type MatrixCriterion } from '../lib/matrix'
 import { Link } from 'react-router-dom'
 import { ARSENAL_GROUPS, ARSENAL_LABELS, ARSENAL_RULES, type ArsenalGroup, type PersonalArsenal } from '../lib/arsenal'
 import { formatScore } from '../lib/matrix'
@@ -26,6 +26,7 @@ export default function TechnicalConquest({ matrix, own, arsenal, pending, error
   const [group, setGroup] = useState<ArsenalGroup | null>(null)
   const [filters, setFilters] = useState<ConquestFilters>({ belt: 'toutes', state: 'toutes', preference: 'toutes' })
   const families = conquest(matrix, own)
+  const reading = beltReading(families)
   const evaluated = families.reduce((s, f) => s + f.evaluated, 0), total = families.reduce((s, f) => s + f.total, 0), outside = families.reduce((s, f) => s + f.outside, 0)
   const rows = open ? filterRows(familyRows(matrix, open, { pending, errors }, own), filters) : []
   const label = open ? families.find((f) => f.family === open)!.label : ''
@@ -36,6 +37,15 @@ export default function TechnicalConquest({ matrix, own, arsenal, pending, error
         <h2 id="conquete-title" className="font-fight text-4xl text-bone sm:text-5xl">Ma conquête technique</h2>
         <p className="text-sm text-ash">{evaluated} / {total} techniques évaluées{outside ? ` · dont ${outside} hors référentiel` : ''}</p>
       </div>
+      <ul aria-label="Lecture des ceintures" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ash">
+        {reading.belts.map((b) => (
+          <li key={b.belt} className="flex items-center gap-1">
+            <i aria-hidden="true" className={`inline-block h-1.5 w-5 rounded-full ${b.belt === 'noire' ? 'ring-1 ring-bone/60' : ''}`} style={{ backgroundColor: BELT_COLORS[b.belt] }} />
+            <span><span className="text-bone">{BELT_LABELS[b.belt]}</span> {b.evaluated}/{b.total}</span>
+          </li>))}
+        <li className="flex items-center gap-1"><i aria-hidden="true" className="inline-block h-2 w-2 rounded-[2px] outline outline-1 outline-dashed outline-bone/70" /><span><span className="text-bone">Hors référentiel</span> {reading.outside} · sans grade</span></li>
+      </ul>
+      <p className="mt-1 text-[11px] text-ash">Dans chaque famille, les carrés sont rangés de la blanche à la noire ; le trait sous chaque carré indique le grade de la fiche (évaluées / fiches du référentiel).</p>
       <ul aria-label="Familles techniques" className="mt-4 space-y-2">
         {families.map((f) => (
           <li key={f.family}>
@@ -46,8 +56,11 @@ export default function TechnicalConquest({ matrix, own, arsenal, pending, error
               <span className="flex flex-wrap gap-[3px]" aria-hidden="true">
                 {f.squares.length || f.extras.length ? <>
                   {f.squares.map((s) => (
-                    <span key={s.referenceId} title={`${s.name} · ${FAIXA[s.belt]}${s.ecartee ? ' · écartée de l’arsenal' : ''}`} data-color={s.color} data-ecartee={s.ecartee || undefined}
-                      className={`h-3 w-3 rounded-[2px] sm:h-3.5 sm:w-3.5 ${SQUARE[s.color]}`} />
+                    <span key={s.referenceId} data-belt={s.belt} className="flex flex-col gap-[2px]">
+                      <span title={`${s.name} · ${FAIXA[s.belt]}${s.ecartee ? ' · écartée de l’arsenal' : ''}`} data-color={s.color} data-ecartee={s.ecartee || undefined}
+                        className={`h-3 w-3 rounded-[2px] sm:h-3.5 sm:w-3.5 ${SQUARE[s.color]}`} />
+                      <span className={`h-[2px] w-full rounded-full ${s.belt === 'noire' ? 'ring-1 ring-bone/60' : ''}`} style={{ backgroundColor: BELT_COLORS[s.belt] }} />
+                    </span>
                   ))}
                   {f.extras.map((s) => (
                     <span key={s.techniqueId} title={`${s.name} · hors référentiel${s.ecartee ? ' · écartée de l’arsenal' : ''}`} data-color={s.color} data-ecartee={s.ecartee || undefined} data-outside

@@ -28,7 +28,7 @@ describe('Comprendre ma progression — mise à jour UX 2.0', () => {
     const box = await screen.findByRole('region', { name: 'Où j’en suis' })
     expect(await within(box).findByText('Contender')).toBeVisible()
     expect(box).toHaveTextContent('58 h 30')
-    expect(box).toHaveTextContent(/Vers Prospect.*41,5 h et 2 stripe/)
+    expect(box).toHaveTextContent(/Vers Prospect \(100 h et 2 stripes\).*41,5 h · 0 stripe acquise · 2 à acquérir/)
   })
   it('garde les raccourcis d’activité et d’arsenal', async () => {
     renderPage()

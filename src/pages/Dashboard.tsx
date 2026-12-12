@@ -22,7 +22,10 @@ import { useEffect, useRef } from 'react'
 import { todayIso } from '../lib/dates'
 import { PlayGoals, TrainingProfileCard, Trajectory } from '../components/FighterJourney'
 import { BELT_COLORS, DECLARED_TO_MATRIX, FAIXA, buildMatrix, technicalLevel } from '../lib/matrix'
-import { radarAxes } from '../lib/radarProfile'
+import { radarAxes, trainingPriorities, type Coverage } from '../lib/radarProfile'
+import { conquest } from '../lib/conquest'
+import { SHORT_LABELS } from '../lib/families'
+import { stripesText } from '../lib/profileInsights'
 import SpiderChart from '../components/SpiderChart'
 import { trainingProfile } from '../lib/trainingProfile'
 import type { Belt } from '../lib/belts'
@@ -35,7 +38,7 @@ function Stat({ id, value, label, to, detail }: { id: string; value: string; lab
     <Link to={to} data-testid={id} aria-label={`${label} : ${value}${detail ? ' et ' + detail : ''}`}
       className="block min-w-0 rounded-2xl border border-gold/25 bg-carbon/70 px-1.5 py-2.5 text-center backdrop-blur-sm transition hover:border-gold/70 hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold sm:px-3">
       <span className="block whitespace-nowrap font-fight text-2xl leading-none text-bone not-italic sm:text-4xl">{value}</span>
-      {detail && <span className="mt-0.5 block whitespace-nowrap text-xs font-semibold text-gold-light">{detail}</span>}
+      {detail && <span className="mt-0.5 block text-balance text-[11px] font-semibold leading-tight sm:text-xs text-gold-light">{detail}</span>}
       <span className="mt-1 block text-[9px] font-semibold uppercase leading-tight tracking-[0.08em] text-ash sm:text-[10px] sm:tracking-[0.18em]">{label}</span>
     </Link>
   )
@@ -86,7 +89,7 @@ export default function Dashboard() {
   const emblem = FIGHTER_STATUSES[STATUS_LEVELS.indexOf(status.current)]
   const statusAvailable = !p.loading && !assessments.loading && !assessments.error
   const name = p.member.display_name || 'Combattant'
-  const tile = statusAvailable ? progressTile(status) : { value: '—', detail: '', label: '' }
+  const tile = statusAvailable ? progressTile({ ...status, stripes }) : { value: '—', detail: '', label: '' }
   const favoriteIds = new Set(rating.assessments.filter((row) => (row.preference ?? 0) >= 4).map((row) => row.technique_id))
   const favorites = (p.library ?? []).filter((item) => favoriteIds.has(item.id))
   const lastSession = sessions.rows.find((session) => reports.rows.some((report) => report.session_id === session.id))
@@ -102,6 +105,8 @@ export default function Dashboard() {
   const declared = profiles.rows[0]?.belt ?? null
   const declaredBelt = declared ? DECLARED_TO_MATRIX[declared] : null
   const radar = radarAxes({ techniques: rating.techniques, assessments: rating.assessments })
+  const conquestFamilies = conquest(matrix, { techniques: rating.techniques, assessments: rating.assessments })
+  const priorities = trainingPriorities(radar, Object.fromEntries(conquestFamilies.map((f) => [f.family, { covered: f.squares.filter((q) => q.score != null).length, total: f.squares.length }])) as Coverage).slice(0, 3)
 
   return (
     <div className="space-y-5 lg:space-y-6">
@@ -132,6 +137,16 @@ export default function Dashboard() {
                 <span><b className="text-gold-light">{groups.potentiel.length}</b> technique{groups.potentiel.length > 1 ? 's' : ''} à potentiel</span>
                 {!sessions.loading && <span>{tprofile.average == null ? 'Rythme : pas encore de semaine complète' : <>Rythme <b className="text-gold-light">{nf(tprofile.average)} h</b>/semaine</>}</span>}
               </p>
+              {priorities.length > 0 && <div className="mt-3 rounded-2xl border border-line/70 p-3">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-gold">Priorités d’entraînement</h3>
+                <ol aria-label="Priorités d’entraînement" className="mt-1 space-y-1 text-sm">
+                  {priorities.map((p) => (
+                    <li key={p.family} className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <button type="button" onClick={() => navigate(`/bagage?famille=${encodeURIComponent(p.family)}`)} className="font-semibold text-bone hover:text-gold-light">{SHORT_LABELS[p.family]}</button>
+                      <span className="text-ash">{p.kind === 'ecart' ? <>{nf(p.value!)} / {nf(p.target)} · écart {nf(p.gap!)}</> : p.kind === 'evaluer' ? <>à évaluer · cible {nf(p.target)}</> : <>cible atteinte · à élargir</>} · {p.covered}/{p.total} fiche{p.total > 1 ? 's' : ''}</span>
+                    </li>))}
+                </ol>
+              </div>}
             </div>}
             <Link to="/progression" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>
@@ -166,7 +181,7 @@ export default function Dashboard() {
         <section data-home="progression" aria-labelledby="progression-title" className="carbon min-w-0 rounded-3xl border border-line p-4 sm:p-6">
           <h2 id="progression-title" className="font-fight text-4xl text-bone sm:text-5xl">Ma progression</h2>
           {statusAvailable && (status.next ? (
-            <p className="mt-3 text-sm text-ash">Vers <strong className="text-bone">{status.next.name}</strong> · encore {nf(status.remainingHours)} h et {status.remainingStripes} stripe(s).</p>
+            <p className="mt-3 text-sm text-ash">Vers <strong className="text-bone">{status.next.name}</strong> ({nf(status.next.hours)} h et {status.next.stripes} stripes) · encore {nf(status.remainingHours)} h · {stripesText(stripes, status.remainingStripes)}.</p>
           ) : <p className="mt-3 text-gold-light">Statut le plus élevé atteint.</p>)}
           {statusAvailable && !profiles.loading && <Trajectory declared={declared} stripes={stripes} badges={arsenal.badges.length} level={level} goal={recos[0]} />}
           {statusAvailable && <details className="mt-3 text-sm text-ash">

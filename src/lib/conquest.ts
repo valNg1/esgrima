@@ -49,6 +49,15 @@ export function conquest(matrix: Matrix, own?: Own) {
   })
 }
 
+/** Arbitrage UAT PO du 12/12 : barre de lecture des cinq ceintures, calculée à partir des mêmes carrés que la conquête.
+    Les techniques hors référentiel n'ont pas de grade : elles sont comptées à part. */
+export function beltReading(families: ReturnType<typeof conquest>) {
+  const squares = families.flatMap((f) => f.squares)
+  return { belts: MATRIX_BELTS.map((belt) => { const list = squares.filter((s) => s.belt === belt)
+    return { belt, total: list.length, evaluated: list.filter((s) => s.score != null).length } }),
+  outside: families.reduce((n, f) => n + f.outside, 0) }
+}
+
 export type EvalState = 'evaluee' | 'incomplete' | 'non_evaluee'
 export interface ConquestRow extends CellTechniqueRow { belt: MatrixBelt; preference: number | null; evalState: EvalState; outside?: boolean }
 

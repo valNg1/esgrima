@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { useRows } from '../hooks/useRows'
 import { STATUS_LEVELS, fighterStatus } from '../lib/fighterStatus'
+import { stripesText } from '../lib/profileInsights'
 import { consolidatedTechniqueIds } from '../lib/expertBadges'
 import { formatMinutes } from '../lib/rhythm'
 import type { SessionReport } from '../lib/sessionReport'
@@ -42,7 +43,7 @@ export default function ProgressionPage() {
         {personal.loading || assessments.loading ? <p>Chargement…</p> : assessments.error ? <p>Progression indisponible.</p> : <>
           <p className="mt-2 font-display text-3xl text-gold-light">{current.name}</p>
           <p>{formatMinutes(minutes)} d’entraînement personnel · {stripes} stripe(s) Esgrima</p>
-          {next && <p className="mt-2 text-sm text-ash">Vers {next.name} · encore {hours(remainingHours)} h et {remainingStripes} stripe(s)</p>}
+          {next && <p className="mt-2 text-sm text-ash">Vers {next.name} ({hours(next.hours)} h et {next.stripes} stripes) · encore {hours(remainingHours)} h · {stripesText(stripes, remainingStripes)}</p>}
         </>}
       </section>
       <ExpertProgress arsenal={arsenal} loading={assessments.loading} error={assessments.error} />

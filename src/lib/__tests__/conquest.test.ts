@@ -1,6 +1,6 @@
 // ESG-0102 — Ma conquête technique : un carré par fiche, 8 familles, couleurs, écartées, liste filtrable (section 5).
 import { describe, expect, it } from 'vitest'
-import { conquest, familyRows, filterRows } from '../conquest'
+import { beltReading, conquest, familyRows, filterRows } from '../conquest'
 import { buildMatrix } from '../matrix'
 import type { CrossRef, ReferenceTechnique, TechniqueAssessment } from '../../types'
 
@@ -69,3 +69,25 @@ describe('contrôle UAT PO du 12/12 — techniques notées non rattachées au r�
   })
 })
 
+
+describe('arbitrage UAT PO du 12/12 — barre de lecture des cinq ceintures', () => {
+  const own = [{ id: 'n1', name: 'Hors réf', category: 'Gardes' }]
+  const fam = conquest(matrix, { techniques: own, assessments: [a('n1', 4, 4, 4)] })
+  const bar = beltReading(fam)
+  it('cinq ceintures dans l’ordre, totaux = carrés du référentiel de ce grade dans toutes les familles', () => {
+    expect(bar.belts.map((b) => b.belt)).toEqual(['blanche', 'bleue', 'violette', 'marron', 'noire'])
+    for (const b of bar.belts) {
+      const sq = fam.flatMap((f) => f.squares).filter((s) => s.belt === b.belt)
+      expect(b).toMatchObject({ total: sq.length, evaluated: sq.filter((s) => s.score != null).length })
+    }
+  })
+  it('techniques hors référentiel : comptées à part, sans grade attribué', () => {
+    expect(bar.outside).toBe(1)
+    expect(bar.belts.reduce((n, b) => n + b.total, 0)).toBe(fam.reduce((n, f) => n + f.squares.length, 0))
+    expect(fam.flatMap((f) => f.extras)[0]).not.toHaveProperty('belt')
+  })
+  it('les carrés de chaque famille sont rangés par ceinture, de la blanche à la noire', () => {
+    const order = ['blanche', 'bleue', 'violette', 'marron', 'noire']
+    for (const f of fam) expect(f.squares.map((s) => order.indexOf(s.belt))).toEqual([...f.squares.map((s) => order.indexOf(s.belt))].sort((x, y) => x - y))
+  })
+})

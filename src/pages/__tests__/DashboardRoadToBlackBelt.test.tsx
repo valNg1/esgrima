@@ -249,3 +249,43 @@ describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', (
     expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(`${count('orange')} technique à potentiel`)
   })
 })
+
+describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
+  it('radar : seconde courbe blanche pointillée = cible pédagogique ESGRIMA, notes inchangées', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    const radar = await within(box).findByRole('img', { name: /profil de combattant par famille/i })
+    expect(radar).toHaveAccessibleName(/cible pédagogique esgrima.*défenses 4,5 sur 5/i)
+    const target = radar.querySelector('[data-target]')!
+    expect(target.getAttribute('points')!.trim().split(' ')).toHaveLength(8)
+    expect(target.getAttribute('stroke-dasharray')).toBeTruthy()
+    expect(within(box).getByText(/cible pédagogique esgrima, non officielle/i)).toBeInTheDocument()
+    expect(api.assessTechnique).not.toHaveBeenCalled()
+  })
+  it('priorités d’entraînement : écart à la cible et couverture, au plus 3', async () => {
+    db.techniques.push(tech({ id: 'g', name: 'Garde X', owner_id: 'u1', category: 'Gardes' }))
+    db.assessments.push(note('g', 3, 3, 3))
+    renderDash()
+    const list = await screen.findByRole('list', { name: /priorités d’entraînement/i })
+    const items = within(list).getAllByRole('listitem')
+    expect(items.length).toBeLessThanOrEqual(3)
+    expect(items[0]).toHaveTextContent(/gardes.*3 \/ 4.*écart 1/i)
+    expect(items[0]).toHaveTextContent(/0\/1 fiche/i)
+  })
+  it('conquête : barre de lecture des 5 ceintures cohérente avec les carrés, hors référentiel sans grade', async () => {
+    db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }))
+    db.assessments.push(note('lean', 4, 4, 4))
+    renderDash()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    const bar = within(box).getByRole('list', { name: /lecture des ceintures/i })
+    expect(within(bar).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Blanche 2/2', 'Bleue 0/1', 'Violette 0/0', 'Marron 0/0', 'Noire 0/0', 'Hors référentiel 1 · sans grade'])
+    expect(box.querySelectorAll('[data-belt="blanche"]')).toHaveLength(2)
+    expect(box.querySelectorAll('[data-belt="bleue"]')).toHaveLength(1)
+    expect(box.querySelector('[data-outside]')!.hasAttribute('data-belt')).toBe(false)
+  })
+  it('stripes : acquises distinguées des stripes à acquérir', async () => {
+    renderDash()
+    expect(await screen.findByTestId('stat-progression')).toHaveTextContent(/0 stripe acquise · 2 à acquérir/)
+    expect(screen.getByRole('region', { name: /ma progression/i })).toHaveTextContent(/Prospect \(100 h et 2 stripes\).*0 stripe acquise · 2 à acquérir/)
+  })
+})
