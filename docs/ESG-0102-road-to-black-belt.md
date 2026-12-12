@@ -105,3 +105,13 @@ Au plus trois recommandations, dans cet ordre, chacune seulement si les données
   - Road to Black Belt réduit au titre, au score et à la frise. Le détail est dans « Voir le détail », avec les familles sous 50 % qui bloquent le palier.
   - Six catégories cliquables dans Ma conquête technique.
 - **Formule Road to Black Belt** : inchangée en attendant l'arbitrage du DT. Voir le diagnostic ADM `docs/adm/esgrima/06-uat/diagnostic-road-to-black-belt-2026-12-12.md`.
+
+## Version 3 — arbitrage DT du 12/12/2026 (option A)
+- **Score = capital acquis sur tous les grades**, indépendamment des paliers franchis : score = Σ amplitude du grade × min(1, capital global du grade / 0,80).
+  - Amplitudes : blanche 20, bleue 25, violette 30, marron 12,5, noire 12,5.
+  - Le score reste borné entre 0 et 100 ; aucun arrondi intermédiaire ; affichage tronqué.
+- **Paliers validés** : conditions PO inchangées (global ≥ 80 %, chaque famille représentée ≥ 50 %, paliers précédents validés).
+  - Ils sont distingués sur la frise : la barre dorée montre le score acquis, la coche ✓ un palier validé.
+  - Le « prochain palier à valider » est le premier palier non validé.
+- **Non prioritaires** : préférence ≤ 2, hors acquis et écartées. Règle validée par le DT le 12/12.
+- **Contrôle sur les données du PO au 12/12** : 15,5141, affiché 15,5 / 100, aucun palier validé. Valeur calculée, pas codée en dur.

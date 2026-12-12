@@ -148,7 +148,7 @@ describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
     const details = box.querySelector('details')!
     expect(details.open).toBe(false)
     expect(within(details).getByText('Voir le détail')).toBeInTheDocument()
-    expect(details).toHaveTextContent(/palier en cours/i)
+    expect(details).toHaveTextContent(/prochain palier à valider/i)
     expect(within(box).getByRole('progressbar')).toBeInTheDocument()
   })
   it('catégories cliquables : liste filtrée avec les notes et l’accès à la fiche', async () => {
@@ -175,6 +175,28 @@ describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
     expect(screen.getByRole('button', { name: 'Mes points faibles : 0' })).toBeInTheDocument()
     const box = screen.getByRole('region', { name: /ma conquête technique/i })
     expect(box.querySelectorAll('[data-color="orange"]').length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('ESG-0102 v3 — option A validée par le DT (12/12/2026)', () => {
+  it('score acquis et paliers validés distingués sur la frise', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /road to black belt/i })
+    expect(within(box).getByLabelText('Score 20,0 sur 100')).toBeInTheDocument()
+    expect(box.querySelectorAll('[data-validated]')).toHaveLength(1)
+    expect(within(box).getByRole('list', { name: 'Paliers' })).toHaveTextContent(/azul20 · palier validé/i)
+    expect(box).toHaveTextContent(/score acquis sur tous les grades/i)
+  })
+  it('acquis avancés valorisés même sans palier validé (aucun saut de palier)', async () => {
+    db.references.push(r('rv', 'Le berimbolo', 'Gardes', 'violette'))
+    db.techniques.push(tech({ id: 'b', name: 'Berimbolo', owner_id: 'u1', category: 'Gardes' }))
+    db.crossRefs.push(link('b', 'rv'))
+    db.assessments = [note('b', 5, 5, 5, 5)]
+    renderDash()
+    const box = await screen.findByRole('region', { name: /road to black belt/i })
+    expect(within(box).getByLabelText('Score 30,0 sur 100')).toBeInTheDocument()
+    expect(box.querySelectorAll('[data-validated]')).toHaveLength(0)
+    expect(box).toHaveTextContent(/aucun palier validé/i)
   })
 })
 

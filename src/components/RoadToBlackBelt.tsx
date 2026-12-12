@@ -7,7 +7,7 @@ const monthLabel = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${is
 const VERB = { a_evaluer: 'à évaluer', a_completer: 'note à compléter', a_consolider: 'à consolider' } as const
 
 export default function RoadToBlackBelt({ result, snapshots }: { result: RtbbResult; snapshots: { month: string; score: number }[] }) {
-  const reached = RTBB_MILESTONES.filter((m) => m.at === 0 || result.stages.some((s) => s.acquired && s.to === m.at))
+  const reached = RTBB_MILESTONES.filter((m) => m.at === 0 || (m.at <= result.validatedUpTo))
   const current = result.currentStage
   const o = result.objective
   return (
@@ -22,18 +22,20 @@ export default function RoadToBlackBelt({ result, snapshots }: { result: RtbbRes
           className="relative h-3 rounded-full bg-line">
           <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-gold/70 to-gold-light" style={{ width: `${result.score}%` }} />
           {RTBB_MILESTONES.map((m) => (
-            <span key={m.belt} aria-hidden="true" className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-carbon shadow"
-              style={{ left: `${m.at}%`, background: BELT_COLORS[m.belt] }} />
+            <span key={m.belt} aria-hidden="true" data-validated={m.at > 0 && reached.includes(m) ? true : undefined}
+              className={`absolute top-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[10px] font-bold text-carbon shadow ${m.at > 0 && reached.includes(m) ? 'border-gold-light ring-2 ring-gold-light' : 'border-carbon opacity-60'}`}
+              style={{ left: `${m.at}%`, background: BELT_COLORS[m.belt] }}>{m.at > 0 && reached.includes(m) ? '✓' : null}</span>
           ))}
         </div>
         <ol aria-label="Paliers" className="relative mt-3 h-9 text-[10px] text-ash sm:text-xs">
           {RTBB_MILESTONES.map((m) => (
             <li key={m.belt} className="absolute -translate-x-1/2 text-center" style={{ left: `${m.at}%` }}>
               <span className={reached.includes(m) ? 'font-semibold text-bone' : ''}>{FAIXA[m.belt].replace('Faixa ', '')}</span><br />{m.at}
-              {reached.includes(m) && m.at > 0 && <span className="sr-only"> · palier atteint</span>}
+              {reached.includes(m) && m.at > 0 && <span className="sr-only"> · palier validé</span>}
             </li>
           ))}
         </ol>
+        <p className="mt-1 text-[11px] text-ash">Barre dorée : score acquis sur tous les grades · ✓ : palier validé (80 % du grade, 50 % par famille, paliers précédents validés){result.validatedUpTo === 0 ? ' — aucun palier validé pour l’instant' : ''}.</p>
       </div>
 
       <details className="mt-1 text-sm">
@@ -41,7 +43,7 @@ export default function RoadToBlackBelt({ result, snapshots }: { result: RtbbRes
         <p className="mt-2 text-xs text-ash">Paliers pédagogiques ESGRIMA : ce score ne constitue pas une certification officielle de grade et ne modifie pas ton grade déclaré.</p>
           <div className="mt-3 grid gap-4 md:grid-cols-2">
           <div>
-            <h3 className="font-semibold text-bone">Palier en cours</h3>
+            <h3 className="font-semibold text-bone">Prochain palier à valider</h3>
             {current ? <p className="text-sm text-ash">{current.computable
               ? <>Techniques {FAIXA[current.belt]} : capital {formatPercent(current.global)} (seuil 80 %){current.weakest ? <>, famille la plus faible {SHORT_LABELS[current.weakest.family]} {formatPercent(current.weakest.capital)} (seuil 50 %)</> : null}.</>
               : <>Techniques {FAIXA[current.belt]} : palier non calculable, le référentiel ne contient pas encore de technique de ce grade.</>}</p>

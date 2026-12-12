@@ -6,7 +6,9 @@
      Plusieurs techniques reliées à une fiche : la meilleure maîtrise (À valider).
    - Par grade : capital de famille = moyenne des C ; capital global = moyenne des familles représentées.
    - Palier acquis : global ≥ 0,80, chaque famille ≥ 0,50, paliers précédents acquis. Pas de saut de palier.
-   - Palier en cours : R = min(1, global / 0,80, famille la plus faible / 0,50) ; score = début + R × amplitude.
+   - Arbitrage DT du 12/12/2026 (option A) : le score valorise le capital acquis de tous les grades, indépendamment des paliers
+     franchis : score = Σ amplitude × min(1, capital global du grade / 0,80). Les conditions PO (global ≥ 0,80, chaque famille
+     ≥ 0,50, paliers précédents acquis) ne servent qu'à valider les paliers, affichés distinctement sur la frise.
    - Marron 75–87,5 puis noire 87,5–100 : seuils appliqués séparément ; un grade sans fiche n'est pas calculable.
    - Aucun arrondi intermédiaire ; comparaisons aux seuils avec une tolérance de 1e-9 (erreurs de flottant uniquement,
      les capitaux étant des multiples de 1/8 divisés par des effectifs < 1000) ; affichage tronqué à une décimale.
@@ -37,9 +39,9 @@ export const capitalOf = (mastery: number) => (mastery - 1) / 4
 
 export interface RtbbTechnique { referenceId: string; name: string; family: MainFamily; belt: MatrixBelt; mastery: number | null; capital: number; incomplete: boolean; linkedTechniqueIds: string[] }
 export interface RtbbFamily { family: MainFamily; total: number; evaluated: number; incomplete: number; capital: number }
-export interface RtbbStage extends RtbbStageDef { computable: boolean; families: RtbbFamily[]; global: number; weakest: RtbbFamily | null; acquired: boolean; ratio: number; techniques: RtbbTechnique[] }
+export interface RtbbStage extends RtbbStageDef { computable: boolean; families: RtbbFamily[]; global: number; weakest: RtbbFamily | null; acquired: boolean; ratio: number; contribution: number; techniques: RtbbTechnique[] }
 export interface RtbbObjective { belt: MatrixBelt; family: MainFamily; kind: 'famille' | 'global'; capital: number; threshold: number; techniques: { referenceId: string; name: string; state: 'a_evaluer' | 'a_completer' | 'a_consolider'; mastery: number | null; linkedTechniqueIds: string[] }[] }
-export interface RtbbResult { score: number; stages: RtbbStage[]; currentStage: RtbbStage | null; objective: RtbbObjective | null; weaknesses: RtbbTechnique[]; limits: string[] }
+export interface RtbbResult { score: number; validatedUpTo: number; stages: RtbbStage[]; currentStage: RtbbStage | null; objective: RtbbObjective | null; weaknesses: RtbbTechnique[]; limits: string[] }
 
 export function roadToBlackBelt(i: { references: ReferenceTechnique[]; crossRefs: CrossRef[]; techniques: { id: string; name: string }[]; assessments: TechniqueAssessment[]; me?: string }): RtbbResult {
   // Les notes renvoyées par l'API sont déjà celles du pratiquant connecté (RLS esg_practitioner_key, comptes liés compris) ;
@@ -71,8 +73,8 @@ export function roadToBlackBelt(i: { references: ReferenceTechnique[]; crossRefs
     const computable = families.length > 0
     const global = computable ? families.reduce((s, f) => s + f.capital, 0) / families.length : 0
     const weakest = computable ? families.reduce((w, f) => (f.capital < w.capital ? f : w)) : null
-    const ratio = computable ? Math.min(1, global / GLOBAL_THRESHOLD, weakest!.capital / FAMILY_THRESHOLD) : 0
-    return { ...def, computable, families, global, weakest, acquired: false, ratio, techniques }
+    const ratio = computable ? Math.min(1, global / GLOBAL_THRESHOLD) : 0
+    return { ...def, computable, families, global, weakest, acquired: false, ratio, contribution: ratio * (def.to - def.from), techniques }
   })
   let previous = true
   for (const s of stages) {
@@ -82,10 +84,10 @@ export function roadToBlackBelt(i: { references: ReferenceTechnique[]; crossRefs
   const noire = stages.find((s) => s.belt === 'noire')!
   if (!noire.computable) limits.push('Aucune technique de ceinture noire dans le référentiel : la sous-étape 87,5–100 n’est pas calculable.')
   const currentStage = stages.find((s) => !s.acquired) ?? null
-  const raw = currentStage ? currentStage.from + (currentStage.computable ? currentStage.ratio : 0) * (currentStage.to - currentStage.from) : 100
-  const score = Math.min(100, Math.max(0, raw))
+  const score = Math.min(100, Math.max(0, stages.reduce((sum, s) => sum + s.contribution, 0)))
+  const validatedUpTo = stages.filter((s) => s.acquired).reduce((at, s) => Math.max(at, s.to), 0)
   if (currentStage && !currentStage.computable && currentStage.belt !== 'noire') limits.push(`Aucune technique ${currentStage.belt} dans le référentiel : palier non calculable.`)
-  return { score, stages, currentStage, objective: objectiveOf(currentStage), weaknesses: currentStage ? currentStage.techniques.filter((t) => t.mastery != null && t.capital < FAMILY_THRESHOLD) : [], limits }
+  return { score, validatedUpTo, stages, currentStage, objective: objectiveOf(currentStage), weaknesses: currentStage ? currentStage.techniques.filter((t) => t.mastery != null && t.capital < FAMILY_THRESHOLD) : [], limits }
 }
 
 function objectiveOf(stage: RtbbStage | null): RtbbObjective | null {

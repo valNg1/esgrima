@@ -60,11 +60,23 @@ describe('Road to Black Belt', () => {
     const res = run(w)
     expect(res.stages[0].global).toBe(0.5)
     expect(res.stages[0].acquired).toBe(false)
-    expect(res.score).toBe(0)
+    expect(res.score).toBe(20 * (0.5 / 0.8) + 25 * (0.5 / 0.8))
+    expect(res.validatedUpTo).toBe(0)
     expect(res.stages[1].families.find((f) => f.family === 'Combat debout')?.capital).toBe(1)
     expect(res.objective).toMatchObject({ belt: 'blanche', family: 'Gardes', kind: 'famille' })
   })
-  it('combattant polyvalent : R = min(1, global / 0,80, famille la plus faible / 0,50)', () => {
+  it('option A : capital global ≥ 80 % mais une famille < 50 % → amplitude acquise, palier non validé', () => {
+    const w = world()
+    const a = add(w, 'Combat debout', 'blanche', 1), b = add(w, 'Gardes', 'blanche', 1), c = add(w, 'Soumissions', 'blanche', 2)
+    rate(w, a[0], 5, 5); rate(w, b[0], 5, 5); rate(w, c[0], 3, 2); rate(w, c[1], 3, 3)
+    const res = run(w)
+    expect(res.stages[0].global).toBeGreaterThanOrEqual(0.8)
+    expect(res.stages[0].families.find((f) => f.family === 'Soumissions')!.capital).toBeLessThan(0.5)
+    expect(res.stages[0].acquired).toBe(false)
+    expect(res.score).toBe(20)
+    expect(res.validatedUpTo).toBe(0)
+  })
+  it('combattant polyvalent : contribution = amplitude × min(1, global / 0,80)', () => {
     const { w, g } = program()
     for (const r of g.blanche) rate(w, r, 4, 4)
     const res = run(w)
@@ -116,13 +128,15 @@ describe('Road to Black Belt', () => {
     expect(res.score).toBeGreaterThan(45)
     expect(res.score).toBeLessThan(75)
   })
-  it('compétences avancées sans palier précédent : conservées mais sans saut', () => {
+  it('option A (DT 12/12) : compétences avancées valorisées dans le score, sans validation de palier ni saut', () => {
     const { w, g } = program()
     for (const r of [...g.bleue, ...g.violette, ...g.marron]) rate(w, r, 5, 5)
     const res = run(w)
     expect(res.stages[1].global).toBe(1)
     expect(res.stages[1].acquired).toBe(false)
-    expect(res.score).toBe(0)
+    expect(res.score).toBe(25 + 30 + 12.5)
+    expect(res.validatedUpTo).toBe(0)
+    expect(res.currentStage?.belt).toBe('blanche')
   })
   it('famille absente d’un grade : non pénalisée (moyenne des seules familles représentées)', () => {
     const { w, g } = program()
