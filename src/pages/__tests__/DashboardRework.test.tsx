@@ -140,11 +140,11 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes>
       <Route path="/" element={<Dashboard />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
   }
-  it('ESG-0102 : Ma conquête technique remplace la matrice de l’Accueil (petits carrés, sans matrice ni spider chart)', async () => {
+  it('ESG-0102 : Ma conquête technique remplace la matrice de l’Accueil ; radar à 8 axes dans le profil (correction UX PO du 12/12)', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(screen.queryByRole('table', { name: /technical fighter matrix/i })).toBeNull()
-    expect(screen.queryByRole('img', { name: /profil de combattant par famille/i })).toBeNull()
+    expect(within(screen.getByRole('region', { name: /mon profil de combattant/i })).getByRole('img', { name: /profil de combattant par famille/i })).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: 'Soumissions : 2 sur 2 évaluées' })).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: 'Gardes : 0 sur 1 évaluées' })).toBeInTheDocument()
   })
@@ -152,7 +152,7 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     renderRouted()
     await userEvent.click(await screen.findByRole('button', { name: /^soumissions : /i }))
     const list = screen.getByRole('region', { name: 'Famille Soumissions' })
-    expect(within(list).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Kimura', 'Triangle'])
+    expect(within(list).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Kimura', 'Triangle', 'Omoplata', 'Armlock', 'Clé de pied'])
     expect(screen.queryByTestId('where')).toBeNull()
   })
   it('identité : grade JJB déclaré, niveau technique estimé et statut ESGRIMA, distincts', async () => {
@@ -195,3 +195,11 @@ describe('Note audio sur l’Accueil', () => {
     expect(await screen.findByRole('link', { name: /note audio de séance/i })).toHaveAttribute('href', '/note-audio')
   })
 })
+
+describe('Correction UX PO du 12/12 — commentaire de progression dans Mon profil détaillé', () => {
+  it('le commentaire complet est affiché dans Mon profil détaillé, pas sur l’Accueil', async () => {
+    renderDetail()
+    expect(await screen.findByTestId('profile-comment')).toHaveTextContent(/technique.* maîtrisée.* sur .* évaluée/i)
+  })
+})
+

@@ -1,7 +1,8 @@
 // ESG-0102 — Accueil : Road to Black Belt, Ma conquête technique, À toi de jouer (ordre PO du 11/12/2026).
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + decodeURIComponent(l.search)}</p> }
 import userEvent from '@testing-library/user-event'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, session } from '../../test/fixtures'
@@ -133,12 +134,17 @@ describe('ESG-0102 — non-régression', () => {
 })
 
 describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
-  it('profil épuré : visuel, nom, statut, ceinture, 3 KPI seulement, commentaire sur données réelles', async () => {
+  it('profil épuré : visuel, nom, statut, ceinture, 3 KPI, radar à la place du commentaire (correction UX PO du 12/12)', async () => {
     renderDash()
     const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
     expect(within(box).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/journal', '/bagage', '/progression', '/progression'])
     expect(screen.getByTestId('stat-techniques')).toHaveTextContent('1')
-    expect(await screen.findByTestId('profile-comment')).toHaveTextContent(/1 technique maîtrisée sur 2 évaluées/)
+    expect(screen.queryByTestId('profile-comment')).toBeNull()
+    const radar = await within(box).findByRole('img', { name: /profil de combattant par famille/i })
+    expect(radar).toHaveAccessibleName(/soumissions 4 sur 5/i)
+    expect(radar).toHaveAccessibleName(/gardes non évaluée/i)
+    expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(/0 technique à potentiel/)
+    expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(/rythme/i)
     expect(screen.queryByRole('list', { name: 'Identité du combattant' })).toBeNull()
     expect(screen.queryByTestId('profile-forces')).toBeNull()
   })
@@ -200,3 +206,46 @@ describe('ESG-0102 v3 — option A validée par le DT (12/12/2026)', () => {
   })
 })
 
+describe('Correction UX PO du 12/12 — radar à 8 axes', () => {
+  it('axes cliquables vers le détail des techniques de la famille', async () => {
+    const { container } = render(<SessionContext.Provider value={{ loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }}>
+      <MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<Dashboard />} /><Route path="/bagage" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
+    await userEvent.click(await within(container).findByRole('button', { name: /^soumissions · 4 sur 5/i }))
+    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions')
+  })
+})
+
+
+describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', () => {
+  it('une technique notée non rattachée au référentiel apparaît dans sa famille (contour pointillé) et dans la liste', async () => {
+    db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }))
+    db.assessments.push(note('lean', 3, 3, 3, 2))
+    renderDash()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    const gardes = within(box).getByRole('button', { name: 'Gardes : 1 sur 2 évaluées, dont 1 hors référentiel' })
+    expect(box.querySelectorAll('[data-outside][data-color="orange"]')).toHaveLength(1)
+    await userEvent.click(gardes)
+    expect(within(screen.getByRole('region', { name: 'Famille Gardes' })).getByRole('listitem', { name: 'Lean arm' })).toHaveTextContent(/hors référentiel/i)
+  })
+  it('techniques écartées hachurées quelle que soit leur note ; seuil 3 exact en orange', async () => {
+    db.assessments = [note('k', 3, 3, 3, 3), note('t', 4, 4, 1, 4)]
+    renderDash()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    expect(box.querySelectorAll('[data-ecartee][data-color="hachure"]')).toHaveLength(1)
+    expect(box.querySelectorAll('[data-color="orange"]')).toHaveLength(1)
+    expect(box.querySelectorAll('[data-color="rouge"]')).toHaveLength(0)
+  })
+  it('cohérence profil / radar / conquête / arsenal : mêmes effectifs par catégorie', async () => {
+    db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }), tech({ id: 'pas', name: 'Passage', owner_id: 'u1', category: 'Passages de garde' }))
+    db.assessments.push(note('lean', 3, 3, 3, 2), note('pas', 2, 2, 3, 2))
+    renderDash()
+    const box = await screen.findByRole('region', { name: /ma conquête technique/i })
+    const count = (c: string) => box.querySelectorAll(`button [data-color="${c}"]`).length
+    expect(screen.getByTestId('stat-techniques')).toHaveTextContent(String(count('vert')))
+    expect(within(box).getByRole('button', { name: `Mes points forts : ${count('vert')}` })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: `Mon potentiel : ${count('orange')}` })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: `Mes points faibles : ${count('rouge')}` })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: `Techniques écartées : ${count('hachure')}` })).toBeInTheDocument()
+    expect(screen.getByTestId('profile-radar-facts')).toHaveTextContent(`${count('orange')} technique à potentiel`)
+  })
+})

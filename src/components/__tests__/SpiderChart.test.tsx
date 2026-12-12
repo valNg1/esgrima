@@ -26,3 +26,19 @@ describe('SpiderChart', () => {
     expect(screen.getByRole('button', { name: /gardes/i })).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+describe('SpiderChart — correction UX PO du 12/12/2026', () => {
+  it('une famille non évaluée n’est jamais tracée comme zéro : pas de point, polygone sur les seules familles évaluées', () => {
+    const { container } = render(<SpiderChart axes={axes} onSelect={() => {}} />)
+    expect(container.querySelectorAll('circle[data-axis]')).toHaveLength(7)
+    expect(container.querySelector('circle[data-axis="Combat debout"]')).toBeNull()
+    const shape = container.querySelector('[data-shape]')!.getAttribute('points')!.trim().split(/\s+/)
+    expect(shape).toHaveLength(7)
+  })
+  it('moins de trois familles évaluées : points seuls, sans polygone trompeur', () => {
+    const few = MAIN_FAMILIES.map((family, i) => ({ family, value: i < 2 ? 3 : null, evaluated: i < 2 ? 1 : 0, total: 1 }))
+    const { container } = render(<SpiderChart axes={few} onSelect={() => {}} />)
+    expect(container.querySelector('[data-shape]')).toBeNull()
+    expect(container.querySelectorAll('circle[data-axis]')).toHaveLength(2)
+  })
+})

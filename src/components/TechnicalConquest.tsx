@@ -6,14 +6,17 @@ import { Link } from 'react-router-dom'
 import { ARSENAL_GROUPS, ARSENAL_LABELS, ARSENAL_RULES, type ArsenalGroup, type PersonalArsenal } from '../lib/arsenal'
 import { formatScore } from '../lib/matrix'
 import type { MainFamily } from '../lib/families'
+import type { TechniqueAssessment } from '../types'
 
-const SQUARE: Record<string, string> = { vert: 'bg-emerald-500', orange: 'bg-amber-500', rouge: 'bg-red-500', gris: 'bg-stone-600/60' }
+const SQUARE: Record<string, string> = { vert: 'bg-emerald-500', orange: 'bg-amber-500', rouge: 'bg-red-500', gris: 'bg-stone-600/60',
+  hachure: 'bg-stone-800 [background-image:repeating-linear-gradient(135deg,rgba(201,161,91,.95)_0,rgba(201,161,91,.95)_1.5px,transparent_1.5px,transparent_4px)] ring-1 ring-inset ring-gold/70' }
 const STATES: { value: ConquestFilters['state']; label: string }[] = [
   { value: 'toutes', label: 'Tous les états' }, { value: 'evaluee', label: 'Évaluées' }, { value: 'incomplete', label: 'Incomplètes' }, { value: 'non_evaluee', label: 'Non évaluées' },
 ]
 
-export default function TechnicalConquest({ matrix, arsenal, pending, errors, onRate }: {
+export default function TechnicalConquest({ matrix, own, arsenal, pending, errors, onRate }: {
   matrix: Matrix
+  own?: { techniques: { id: string; name: string; category?: string | null }[]; assessments: TechniqueAssessment[] }
   arsenal: PersonalArsenal
   pending: Record<string, boolean>
   errors: Record<string, string | null>
@@ -22,31 +25,37 @@ export default function TechnicalConquest({ matrix, arsenal, pending, errors, on
   const [open, setOpen] = useState<MainFamily | null>(null)
   const [group, setGroup] = useState<ArsenalGroup | null>(null)
   const [filters, setFilters] = useState<ConquestFilters>({ belt: 'toutes', state: 'toutes', preference: 'toutes' })
-  const families = conquest(matrix)
-  const evaluated = families.reduce((s, f) => s + f.evaluated, 0), total = families.reduce((s, f) => s + f.total, 0)
-  const rows = open ? filterRows(familyRows(matrix, open, { pending, errors }), filters) : []
+  const families = conquest(matrix, own)
+  const evaluated = families.reduce((s, f) => s + f.evaluated, 0), total = families.reduce((s, f) => s + f.total, 0), outside = families.reduce((s, f) => s + f.outside, 0)
+  const rows = open ? filterRows(familyRows(matrix, open, { pending, errors }, own), filters) : []
   const label = open ? families.find((f) => f.family === open)!.label : ''
 
   return (
     <section data-home="conquete" aria-labelledby="conquete-title" className="carbon min-w-0 rounded-3xl border border-line p-4 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="conquete-title" className="font-fight text-4xl text-bone sm:text-5xl">Ma conquête technique</h2>
-        <p className="text-sm text-ash">{evaluated} / {total} techniques évaluées</p>
+        <p className="text-sm text-ash">{evaluated} / {total} techniques évaluées{outside ? ` · dont ${outside} hors référentiel` : ''}</p>
       </div>
       <ul aria-label="Familles techniques" className="mt-4 space-y-2">
         {families.map((f) => (
           <li key={f.family}>
-            <button type="button" aria-expanded={open === f.family} aria-label={`${f.label} : ${f.evaluated} sur ${f.total} évaluées`}
+            <button type="button" aria-expanded={open === f.family} aria-label={`${f.label} : ${f.evaluated} sur ${f.total} évaluées${f.outside ? `, dont ${f.outside} hors référentiel` : ''}`}
               onClick={() => { setOpen(open === f.family ? null : f.family); setFilters({ belt: 'toutes', state: 'toutes', preference: 'toutes' }) }}
               className={`grid w-full grid-cols-[6.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition hover:border-gold/60 sm:grid-cols-[8rem_minmax(0,1fr)_4rem] ${open === f.family ? 'border-gold/70 bg-gold/10' : 'border-line'}`}>
               <span className="min-w-0 break-words text-[13px] font-semibold leading-tight text-bone sm:text-sm">{f.label}</span>
               <span className="flex flex-wrap gap-[3px]" aria-hidden="true">
-                {f.squares.length ? f.squares.map((s) => (
-                  <span key={s.referenceId} title={`${s.name} · ${FAIXA[s.belt]}${s.ecartee ? ' · écartée de l’arsenal' : ''}`} data-color={s.color} data-ecartee={s.ecartee || undefined}
-                    className={`h-3 w-3 rounded-[2px] sm:h-3.5 sm:w-3.5 ${SQUARE[s.color]} ${s.ecartee ? 'opacity-40 ring-1 ring-inset ring-bone/80 [background-image:linear-gradient(135deg,transparent_42%,rgba(255,255,255,.85)_42%,rgba(255,255,255,.85)_58%,transparent_58%)]' : ''}`} />
-                )) : <span className="text-xs text-ash">Aucune technique au référentiel</span>}
+                {f.squares.length || f.extras.length ? <>
+                  {f.squares.map((s) => (
+                    <span key={s.referenceId} title={`${s.name} · ${FAIXA[s.belt]}${s.ecartee ? ' · écartée de l’arsenal' : ''}`} data-color={s.color} data-ecartee={s.ecartee || undefined}
+                      className={`h-3 w-3 rounded-[2px] sm:h-3.5 sm:w-3.5 ${SQUARE[s.color]}`} />
+                  ))}
+                  {f.extras.map((s) => (
+                    <span key={s.techniqueId} title={`${s.name} · hors référentiel${s.ecartee ? ' · écartée de l’arsenal' : ''}`} data-color={s.color} data-ecartee={s.ecartee || undefined} data-outside
+                      className={`h-3 w-3 rounded-[2px] outline outline-1 outline-offset-1 outline-dashed outline-bone/70 sm:h-3.5 sm:w-3.5 ${SQUARE[s.color]}`} />
+                  ))}
+                </> : <span className="text-xs text-ash">Aucune technique</span>}
               </span>
-              <span className="text-right text-xs tabular-nums text-ash">{f.evaluated}/{f.total}</span>
+              <span className="text-right text-xs tabular-nums text-ash">{f.evaluated}/{f.total}{f.outside ? <span className="block text-[10px]">dont {f.outside} hors réf.</span> : null}</span>
             </button>
           </li>
         ))}
@@ -56,7 +65,8 @@ export default function TechnicalConquest({ matrix, arsenal, pending, errors, on
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-amber-500 align-middle" />3 à &lt; 4</span>
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500 align-middle" />&lt; 3</span>
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-stone-600/60 align-middle" />non évaluée</span>
-        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-red-500 opacity-40 ring-1 ring-inset ring-bone/80 align-middle" />écartée de l’arsenal (moyenne ≤ 3, préférence &lt; 2)</span>
+        <span><i className={`mr-1 inline-block h-2.5 w-2.5 rounded-[2px] align-middle ${SQUARE.hachure}`} />écartée de l’arsenal (moyenne ≤ 3, préférence &lt; 2)</span>
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-emerald-500 align-middle outline outline-1 outline-offset-1 outline-dashed outline-bone/70" />contour pointillé : technique notée hors référentiel</span>
       </p>
 
       {open && (

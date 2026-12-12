@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useRows } from '../hooks/useRows'
 import { useStaffIds } from '../hooks/useStaffIds'
@@ -34,6 +34,7 @@ export default function BaggagePage() {
   const [notice, setNotice] = useState<{ id: string; text: string; error?: boolean } | null>(null)
   const [pending, setPending] = useState<Record<string, boolean>>({})
   const [rowErrors, setRowErrors] = useState<Record<string, string | null>>({})
+  const axisRef = useCallback((el: HTMLElement | null) => { el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }) }, [])
   if (!member) return null
   const me = member.user_id
   const library = libraryTechniques(techniques.rows, me, staff).map((t) => (classified[t.id] ? { ...t, category: classified[t.id] } : t))
@@ -164,7 +165,7 @@ export default function BaggagePage() {
       )}
 
       {axis && !techniques.loading && !assessments.loading && !assessments.error && (
-        <section aria-label={axis.family} className="card p-4 sm:p-6">
+        <section ref={axisRef} aria-label={axis.family} className="card scroll-mt-24 p-4 sm:p-6">
           <h2 className="font-display text-2xl text-bone">{axis.family}</h2>
           <p className="text-sm text-ash">{axis.value == null ? 'Pas encore évaluée' : `${fr(axis.value)}/5`} · {axis.evaluated} technique{axis.evaluated > 1 ? 's' : ''} évaluée{axis.evaluated > 1 ? 's' : ''} sur {axis.total}</p>
           {axis.techniques.length ? <div className="mt-3">

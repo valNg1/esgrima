@@ -1,7 +1,7 @@
 import { useRows } from '../hooks/useRows'
 import type { CrossRef, ReferenceTechnique, TechniqueAssessment, TrainingSession } from '../types'
 import type { SessionReport } from '../lib/sessionReport'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useProgression } from '../hooks/useProgression'
 import { visualUrl } from '../lib/visuals'
 import Visual from '../components/Visual'
@@ -22,7 +22,8 @@ import { useEffect, useRef } from 'react'
 import { todayIso } from '../lib/dates'
 import { PlayGoals, TrainingProfileCard, Trajectory } from '../components/FighterJourney'
 import { BELT_COLORS, DECLARED_TO_MATRIX, FAIXA, buildMatrix, technicalLevel } from '../lib/matrix'
-import { progressComment } from '../lib/progressComment'
+import { radarAxes } from '../lib/radarProfile'
+import SpiderChart from '../components/SpiderChart'
 import { trainingProfile } from '../lib/trainingProfile'
 import type { Belt } from '../lib/belts'
 import { BADGES_PER_STRIPE, arsenalProgress } from '../lib/evaluation'
@@ -43,6 +44,7 @@ function Stat({ id, value, label, to, detail }: { id: string; value: string; lab
 /* Sprint 2 UX 2.0 : accueil en cinq blocs — profil, enregistrer, progression, mon jeu, mes inspirations.
  * L'engagement hebdomadaire et les objectifs sont dans Entraînement (DEC-UX2-08). */
 export default function Dashboard() {
+  const navigate = useNavigate()
   const p = useProgression()
   const assessments = useRows<TechniqueAssessment>('assessments')
   const sessions = useRows<TrainingSession>('sessions', 'session_date', false)
@@ -99,8 +101,7 @@ export default function Dashboard() {
   const tprofile = trainingProfile({ sessions: sessions.rows, me, today: p.today })
   const declared = profiles.rows[0]?.belt ?? null
   const declaredBelt = declared ? DECLARED_TO_MATRIX[declared] : null
-  const comment = progressComment({ evaluated: groups.evaluated, fort: groups.fort.length, potentiel: groups.potentiel.length, faible: groups.faible.length,
-    training: tprofile, stage: rtbb.currentStage, snapshots: snapshots.rows.map((x) => ({ month: x.month, score: Number(x.score) })) })
+  const radar = radarAxes({ techniques: rating.techniques, assessments: rating.assessments })
 
   return (
     <div className="space-y-5 lg:space-y-6">
@@ -125,7 +126,13 @@ export default function Dashboard() {
               <Stat id="stat-techniques" to="/bagage" value={statusAvailable ? nf(groups.fort.length) : '—'} label="Techniques maîtrisées" detail={statusAvailable ? 'score ≥ 4' : undefined} />
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
-            {statusAvailable && matrixReady && !sessions.loading && <p data-testid="profile-comment" className="mt-4 text-sm leading-relaxed text-bone">{comment}</p>}
+            {statusAvailable && <div data-testid="profile-radar" className="mt-4 rounded-2xl border border-gold/25 bg-carbon/70 p-2 backdrop-blur-sm sm:p-3">
+              <SpiderChart axes={radar} onSelect={(family) => navigate(`/bagage?famille=${encodeURIComponent(family)}`)} />
+              <p data-testid="profile-radar-facts" className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center text-sm text-ash">
+                <span><b className="text-gold-light">{groups.potentiel.length}</b> technique{groups.potentiel.length > 1 ? 's' : ''} à potentiel</span>
+                {!sessions.loading && <span>{tprofile.average == null ? 'Rythme : pas encore de semaine complète' : <>Rythme <b className="text-gold-light">{nf(tprofile.average)} h</b>/semaine</>}</span>}
+              </p>
+            </div>}
             <Link to="/progression" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>
         </div>
@@ -133,7 +140,7 @@ export default function Dashboard() {
 
       {/* 3. ROAD TO BLACK BELT · 4. MA CONQUÊTE TECHNIQUE · 5. À TOI DE JOUER (ESG-0102) */}
       {matrixReady && <RoadToBlackBelt result={rtbb} snapshots={snapshots.rows.map((s) => ({ month: s.month, score: Number(s.score) }))} />}
-      {matrixReady && <TechnicalConquest matrix={matrix} arsenal={groups} pending={rating.pending} errors={rating.errors} onRate={(row, field, value) => void rating.rate(row, field, value)} />}
+      {matrixReady && <TechnicalConquest matrix={matrix} own={{ techniques: rating.techniques, assessments: rating.assessments }} arsenal={groups} pending={rating.pending} errors={rating.errors} onRate={(row, field, value) => void rating.rate(row, field, value)} />}
       {matrixReady && <PlayGoals goals={recos} />}
 
       {/* 2. ENREGISTRER UN ENTRAÎNEMENT — action principale */}

@@ -24,7 +24,7 @@ describe('conquest', () => {
   })
   it('couleurs (scoring PO 12/12) : vert ≥ 4, orange ≥ 3 et < 4 (seuil exact 3 inclus), rouge < 3, gris non évaluée ; écartée identifiée', () => {
     const squares = conquest(matrix).find((f) => f.label === 'Gardes')!.squares
-    expect(Object.fromEntries(squares.map((s) => [s.referenceId, s.color]))).toEqual({ vert: 'vert', orange: 'orange', rouge: 'orange', ecart: 'rouge', gris: 'gris' })
+    expect(Object.fromEntries(squares.map((s) => [s.referenceId, s.color]))).toEqual({ vert: 'vert', orange: 'orange', rouge: 'orange', ecart: 'hachure', gris: 'gris' })
     expect(squares.filter((s) => s.ecartee).map((s) => s.referenceId)).toEqual(['ecart'])
   })
 })
@@ -49,3 +49,23 @@ describe('familyRows et filterRows', () => {
     expect(filterRows(s, { belt: 'toutes', state: 'incomplete', preference: 'toutes' }).map((r) => r.name)).toEqual(['T-i'])
   })
 })
+
+describe('contrôle UAT PO du 12/12 — techniques notées non rattachées au référentiel', () => {
+  const own = [{ id: 'n1', name: 'Passage en demi-garde', category: 'Gardes' }, { id: 'n2', name: 'Lean arm', category: 'Gardes' }, { id: 'n3', name: 'Jamais notée', category: 'Gardes' }, { id: 'n4', name: 'Écartée maison', category: 'Gardes' }]
+  const notes = [a('n1', 4, 4, 4), a('n2', 3, 2, 3), a('n4', 2, 2, 1)]
+  const c = conquest(matrix, { techniques: own, assessments: notes })
+  it('chaque famille montre aussi les techniques notées hors référentiel, avec la même règle de couleur', () => {
+    const g = c.find((f) => f.label === 'Gardes')!
+    expect(g.extras.map((s) => [s.techniqueId, s.color, s.ecartee])).toEqual([['n1', 'vert', false], ['n2', 'rouge', false], ['n4', 'hachure', true]])
+    expect(g).toMatchObject({ evaluated: 7, total: 8, outside: 3 })
+  })
+  it('une technique jamais notée ou rattachée au référentiel n’est pas comptée deux fois', () => {
+    const g = conquest(matrix, { techniques: [...own, { id: 'v', name: 'T-v', category: 'Gardes' }], assessments: [...notes, a('v', 4, 4, 4)] }).find((f) => f.label === 'Gardes')!
+    expect(g.extras.map((s) => s.techniqueId)).toEqual(['n1', 'n2', 'n4'])
+  })
+  it('la liste de la famille inclut ces techniques, notables, marquées hors référentiel', () => {
+    const rows = familyRows(matrix, 'Gardes', { pending: {}, errors: {} }, { techniques: own, assessments: notes })
+    expect(rows.slice(-3).map((r) => [r.name, r.referenceName, r.linked])).toEqual([['Passage en demi-garde', 'hors référentiel', true], ['Lean arm', 'hors référentiel', true], ['Écartée maison', 'hors référentiel', true]])
+  })
+})
+
