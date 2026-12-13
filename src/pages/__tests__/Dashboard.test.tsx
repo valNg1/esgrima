@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import { SessionContext, type SessionState } from '../../lib/session'
 import { tech, experience, session, giftEvent, gift } from '../../test/fixtures'
 import type { Role } from '../../types'
@@ -42,10 +43,11 @@ function renderDash(role: Role = 'eleve') {
 beforeEach(() => { localStorage.clear(); seed() })
 
 describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
-  it('ordre (pré-UAT PO 12/12) : profil, Road to Black Belt, Ma conquête technique, enregistrer, mon jeu — progression, inspirations et profil d’entraînement déplacés', async () => {
+  it('ordre (PO 13/12) : enregistrer un entraînement en tête, puis profil (statut), Road to Black Belt, mon jeu — Ma conquête technique n’est plus sur l’Accueil', async () => {
     const { container } = renderDash()
     await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'rtbb', 'conquete', 'enregistrer', 'jeu'])
+    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['enregistrer', 'profil', 'rtbb', 'jeu'])
+    expect(screen.queryByRole('region', { name: /ma conquête technique/i })).toBeNull()
   })
   it('affiche le statut, les heures et les stripes de son profil', async () => {
     renderDash()
@@ -119,5 +121,21 @@ describe('Lot A — célébration seulement après chargement des données', () 
     const profil = await screen.findByRole('region', { name: /mon profil de combattant/i })
     await within(profil).findByRole('heading', { name: 'Contender' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('Accueil — retour PO du 13/12', () => {
+  it('le bouton Enregistrer un entraînement précède le bloc de statut', async () => {
+    renderDash()
+    const profil = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    const link = screen.getByRole('link', { name: /enregistrer un entraînement/i })
+    expect(link.compareDocumentPosition(profil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('un clic sur un axe du radar ouvre la famille dans l’onglet Techniques', async () => {
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+    const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search + l.hash}</p> }
+    render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<Dashboard />} /><Route path="/bagage" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
+    await userEvent.click(await screen.findByRole('button', { name: /^soumissions · /i }))
+    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions')
   })
 })

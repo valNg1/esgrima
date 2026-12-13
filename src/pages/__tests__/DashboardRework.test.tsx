@@ -36,11 +36,16 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof'])
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-09' }))
 
 import Dashboard from '../Dashboard'
+import BaggagePage from '../BaggagePage'
 import ProfileDetailPage from '../ProfileDetailPage'
 import ProgressionPage from '../ProgressionPage'
 import { TrainingProfileCard } from '../../components/FighterJourney'
 import { trainingProfile } from '../../lib/trainingProfile'
 
+function renderWithTech() {
+  const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /><BaggagePage /></MemoryRouter></SessionContext.Provider>)
+}
 function renderDash() {
   const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
   return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
@@ -118,7 +123,7 @@ describe('Profil alimenté automatiquement par l’Arsenal — déplacé dans Mo
     expect(screen.getByTestId('profile-style')).toHaveTextContent(/aucun badge pour l’instant/i)
   })
   it('KPI Techniques maîtrisées (pré-revue 12/12) : techniques de score ≥ 4 sur les trois critères, cohérent avec Mes points forts', async () => {
-    renderDash()
+    renderWithTech()
     expect(await screen.findByTestId('stat-techniques')).toHaveTextContent('1')
     expect(screen.getByTestId('stat-techniques')).toHaveTextContent(/techniques maîtrisées/i)
     expect(screen.getByRole('button', { name: 'Mes points forts : 1' })).toBeInTheDocument()
@@ -142,13 +147,13 @@ describe('Profil alimenté automatiquement par l’Arsenal — déplacé dans Mo
 
 describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraînement, À toi de jouer, trajectoire', () => {
   function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + decodeURIComponent(l.search)}</p> }
-  function renderRouted() {
+  function renderRoutedTech() {
     const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
     return render(<SessionContext.Provider value={value}><MemoryRouter initialEntries={['/']}><Routes>
-      <Route path="/" element={<Dashboard />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
+      <Route path="/" element={<><Dashboard /><BaggagePage /></>} /><Route path="*" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
   }
   it('ESG-0102 : Ma conquête technique remplace la matrice de l’Accueil ; radar à 8 axes dans le profil (correction UX PO du 12/12)', async () => {
-    renderDash()
+    renderWithTech()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(screen.queryByRole('table', { name: /technical fighter matrix/i })).toBeNull()
     expect(within(screen.getByRole('region', { name: /mon profil de combattant/i })).getByRole('img', { name: /profil de combattant par famille/i })).toBeInTheDocument()
@@ -156,7 +161,7 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     expect(within(box).getByRole('button', { name: 'Gardes : 0 sur 1 évaluées' })).toBeInTheDocument()
   })
   it('ESG-0102 : le clic sur une famille ouvre sa liste complète sur l’Accueil, sans changer de page', async () => {
-    renderRouted()
+    renderRoutedTech()
     await userEvent.click(await screen.findByRole('button', { name: /^soumissions : /i }))
     const list = screen.getByRole('region', { name: 'Famille Soumissions' })
     expect(within(list).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual(['Kimura', 'Triangle', 'Omoplata', 'Armlock', 'Clé de pied'])
@@ -170,7 +175,7 @@ describe('ESG-0068 / Fighter Journey — matrice, identité, profil d’entraîn
     expect(within(id).getByText('Statut ESGRIMA').closest('li')).toHaveTextContent(/contender/i)
   })
   it('À toi de jouer : retiré de l’affichage de l’Accueil (moteur de recommandations conservé)', async () => {
-    renderDash()
+    renderWithTech()
     await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(screen.queryByRole('region', { name: /à toi de jouer/i })).toBeNull()
   })

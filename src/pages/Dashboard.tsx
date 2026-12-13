@@ -1,6 +1,6 @@
 import { useRows } from '../hooks/useRows'
 import type { SessionReport } from '../lib/sessionReport'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useFighterData } from '../hooks/useFighterData'
 import { visualUrl } from '../lib/visuals'
 import Visual from '../components/Visual'
@@ -11,7 +11,6 @@ import { radarAxes } from '../lib/radarProfile'
 import { BELT_COLORS, FAIXA } from '../lib/matrix'
 import { STATUS_LEVELS } from '../lib/fighterStatus'
 import RoadToBlackBelt from '../components/RoadToBlackBelt'
-import ConquestSection from '../components/ConquestSection'
 import { saveProgressSnapshot } from '../lib/api'
 import { useEffect, useRef } from 'react'
 import { todayIso } from '../lib/dates'
@@ -34,7 +33,6 @@ function Stat({ id, value, label, to, detail }: { id: string; value: string; lab
  * L'engagement hebdomadaire et les objectifs sont dans Entraînement (DEC-UX2-08). */
 export default function Dashboard() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
   const data = useFighterData()
   const { p, me, assessments, sessions, references, rating, matrixReady, rtbb, groups, declaredBelt, statusAvailable, status, stripes } = data
   const reports = useRows<SessionReport>('sessionReports', 'updated_at', false)
@@ -71,6 +69,16 @@ export default function Dashboard() {
   return (
     <div className="space-y-5 lg:space-y-6">
       {/* 1. MON PROFIL DE COMBATTANT — épuré (pré-revue PO du 12/12/2026) : visuel, nom, statut, ceinture, 3 KPI, commentaire */}
+      {/* 2. ENREGISTRER UN ENTRAÎNEMENT — action principale */}
+      <section data-home="enregistrer" aria-label="Enregistrer un entraînement">
+        <Link to="/journal?nouvelle=1" className="gold flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-6 font-display text-xl shadow-[0_10px_30px_rgba(201,161,91,.25)] sm:text-2xl">
+          <span aria-hidden="true" className="text-2xl">+</span>Enregistrer un entraînement
+        </Link>
+        <Link to="/note-audio" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/50 px-6 font-semibold text-gold-light hover:bg-gold/10">
+          <span aria-hidden="true">🎙</span>Note audio de séance
+        </Link>
+      </section>
+
       <section data-home="profil" aria-labelledby="profil-title" className="relative overflow-hidden rounded-3xl border border-gold/30">
         <div className="absolute inset-0" aria-hidden="true"><Visual src={visualUrl('home-hero')} alt="" className="h-full w-full" /></div>
         <div className="relative grid gap-5 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:p-9">
@@ -92,7 +100,7 @@ export default function Dashboard() {
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
             {statusAvailable && <div data-testid="profile-radar" className="mt-4 rounded-2xl border border-gold/25 bg-carbon/70 p-2 backdrop-blur-sm sm:p-3">
-              <SpiderChart axes={radar} onSelect={(family) => navigate(`/?famille=${encodeURIComponent(family)}#conquete`)} />
+              <SpiderChart axes={radar} onSelect={(family) => navigate(`/bagage?famille=${encodeURIComponent(family)}`)} />
               <p data-testid="profile-radar-help" className="mt-1 text-center text-[11px] text-ash">Touchez un axe pour ouvrir ses techniques dans Ma conquête technique. « — » : aucune technique évaluée (jamais comptée comme zéro).</p>
             </div>}
             <Link to="/profil-detaille" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
@@ -100,19 +108,8 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Road to Black Belt · Ma conquête technique (À toi de jouer retiré de l'affichage : pré-UAT PO du 12/12, moteur conservé) */}
+      {/* Road to Black Belt (Ma conquête technique : uniquement dans l'onglet Techniques, retour PO du 13/12 ; À toi de jouer retiré de l'affichage, moteur conservé) */}
       {matrixReady && <RoadToBlackBelt result={rtbb} snapshots={snapshots.rows.map((s) => ({ month: s.month, score: Number(s.score) }))} />}
-      <ConquestSection data={data} initialFamily={params.get('famille')} />
-
-      {/* 2. ENREGISTRER UN ENTRAÎNEMENT — action principale */}
-      <section data-home="enregistrer" aria-label="Enregistrer un entraînement">
-        <Link to="/journal?nouvelle=1" className="gold flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-6 font-display text-xl shadow-[0_10px_30px_rgba(201,161,91,.25)] sm:text-2xl">
-          <span aria-hidden="true" className="text-2xl">+</span>Enregistrer un entraînement
-        </Link>
-        <Link to="/note-audio" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/50 px-6 font-semibold text-gold-light hover:bg-gold/10">
-          <span aria-hidden="true">🎙</span>Note audio de séance
-        </Link>
-      </section>
 
       {lastSession && lastReport && (
         <section className="carbon rounded-2xl border border-line p-4">

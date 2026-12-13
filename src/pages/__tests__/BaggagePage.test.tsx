@@ -63,16 +63,14 @@ describe('Mes techniques — retour UAT PO du 12/12 (17h22) : composant partagé
     expect(box.querySelectorAll('[data-outside]').length).toBeGreaterThan(0)
     expect(within(box).getByRole('button', { name: /^Passages : 1 sur 1 évaluées, dont 1 hors référentiel/ })).toBeInTheDocument()
   })
-  it('même composant et même source que l’Accueil : mêmes carrés et mêmes compteurs', async () => {
+  it('l’Accueil ne porte plus Ma conquête technique : elle n’existe que dans l’onglet Techniques', async () => {
     const { unmount } = renderPage()
-    const here = await screen.findByRole('region', { name: /ma conquête technique/i })
-    const signature = (el: Element) => [...el.querySelectorAll('[data-color]')].map((e) => e.getAttribute('data-color') + (e.hasAttribute('data-outside') ? '*' : '')).join(',') + '|' + el.textContent
-    const mine = signature(here)
+    expect(await screen.findByRole('region', { name: /ma conquête technique/i })).toBeInTheDocument()
     unmount()
     const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
     render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /></MemoryRouter></SessionContext.Provider>)
-    const home = await screen.findByRole('region', { name: /ma conquête technique/i })
-    expect(signature(home)).toBe(mine)
+    await screen.findByRole('region', { name: /profil/i })
+    expect(screen.queryByRole('region', { name: /ma conquête technique/i })).toBeNull()
   })
   it('évaluer une technique depuis l’onglet Techniques : la note est enregistrée et recalculée', async () => {
     renderPage('/bagage?famille=Soumissions')

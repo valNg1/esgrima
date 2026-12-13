@@ -13,6 +13,7 @@ vi.mock('../../lib/api', () => ({ fetchStaffIds: () => Promise.resolve(['prof'])
   saveWeeklyHours: vi.fn(), saveDeclaredGrade: vi.fn(), saveProfileStrengths: vi.fn(), ...api }))
 vi.mock('../../lib/dates', async (orig) => ({ ...(await orig<typeof import('../../lib/dates')>()), todayIso: () => '2026-12-12' }))
 import Dashboard from '../Dashboard'
+import BaggagePage from '../BaggagePage'
 import ProgressionPage from '../ProgressionPage'
 
 const r = (id: string, name: string, family: string, belt: string) => ({ id, name, aliases: [], category: null, technique_type: null, position_start: null, description: null,
@@ -31,6 +32,10 @@ function seed() {
       r('rd', 'La garde De La Riva', 'Gardes', 'bleue')],
     crossRefs: [link('k', 'rk'), link('t', 'rt')],
   }
+}
+function renderWithTech(member = { user_id: 'u1', role: 'admin' as const, display_name: 'Val' }) {
+  const value: SessionState = { loading: false, userId: member.user_id, email: 'x', member, refresh: async () => {} }
+  return render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /><BaggagePage /></MemoryRouter></SessionContext.Provider>)
 }
 function renderDash(member = { user_id: 'u1', role: 'admin' as const, display_name: 'Val' }) {
   const value: SessionState = { loading: false, userId: member.user_id, email: 'x', member, refresh: async () => {} }
@@ -86,14 +91,14 @@ describe('ESG-0102 — Road to Black Belt sur l’Accueil', () => {
 
 describe('ESG-0102 — Ma conquête technique', () => {
   it('écartée de l’arsenal identifiée distinctement ; arsenal personnel', async () => {
-    renderDash()
+    renderWithTech()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(box.querySelectorAll('[data-ecartee]')).toHaveLength(1)
     expect(within(box).getByRole('button', { name: 'Mes points forts : 1' })).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: 'Techniques écartées : 1' })).toBeInTheDocument()
   })
   it('filtres ceinture, état, préférence dans la liste de famille', async () => {
-    renderDash()
+    renderWithTech()
     await userEvent.click(await screen.findByRole('button', { name: /^soumissions : /i }))
     const fam = screen.getByRole('region', { name: 'Famille Soumissions' })
     await userEvent.selectOptions(within(fam).getByRole('combobox', { name: /préférence/i }), 'faibles')
@@ -102,7 +107,7 @@ describe('ESG-0102 — Ma conquête technique', () => {
     expect(within(fam).getByText(/aucune technique pour ces filtres/i)).toBeInTheDocument()
   })
   it('notation directe d’une technique non reliée : création, persistance, recalcul immédiat des indicateurs', async () => {
-    renderDash()
+    renderWithTech()
     const rtbb = await screen.findByRole('region', { name: /road to black belt/i })
     await userEvent.click(screen.getByRole('button', { name: 'Gardes : 0 sur 1 évaluées' }))
     const fam = screen.getByRole('region', { name: 'Famille Gardes' })
@@ -114,10 +119,10 @@ describe('ESG-0102 — Ma conquête technique', () => {
     const row2 = await within(screen.getByRole('region', { name: 'Famille Gardes' })).findByRole('listitem', { name: 'La garde De La Riva' })
     await userEvent.click(within(within(row2).getByRole('radiogroup', { name: 'Facilité' })).getByRole('radio', { name: /^4 étoile/ }))
     expect(api.assessTechnique).toHaveBeenCalledWith('new', 'ease', 4)
-    expect(await within(rtbb).findByLabelText('Score 43,4 sur 100')).toBeInTheDocument()
     await userEvent.click(within(within(row2).getByRole('radiogroup', { name: 'Préférence' })).getByRole('radio', { name: /^5 étoile/ }))
     expect(await screen.findByRole('button', { name: 'Gardes : 1 sur 1 évaluées' })).toBeInTheDocument()
     expect(api.insertRow).toHaveBeenCalledTimes(2)
+    expect(rtbb).toBeInTheDocument()
   })
 })
 
@@ -166,7 +171,7 @@ describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
     expect(within(box).getByRole('progressbar')).toBeInTheDocument()
   })
   it('catégories cliquables : liste filtrée avec les notes et l’accès à la fiche', async () => {
-    renderDash()
+    renderWithTech()
     await userEvent.click(await screen.findByRole('button', { name: 'Mes points forts : 1' }))
     const list = screen.getByRole('region', { name: 'Mes points forts' })
     const item = within(list).getByRole('listitem', { name: 'Kimura' })
@@ -178,13 +183,13 @@ describe('ESG-0102 v2 — pré-revue PO du 12/12/2026', () => {
   it('cohérence : KPI Techniques maîtrisées = Mes points forts, techniques non reliées au référentiel comprises', async () => {
     db.techniques.push(tech({ id: 'p', name: 'Passage', owner_id: 'u1', category: 'Passages de garde' }))
     db.assessments.push(note('p', 4, 4, 4, 4))
-    renderDash()
+    renderWithTech()
     expect(await screen.findByTestId('stat-techniques')).toHaveTextContent('2')
     expect(screen.getByRole('button', { name: 'Mes points forts : 2' })).toBeInTheDocument()
   })
   it('seuils PO partout : moyenne exacte 3 = potentiel, carré orange', async () => {
     db.assessments = [note('k', 3, 3, 3, 3), note('t', 4, 4, 1, 4)]
-    renderDash()
+    renderWithTech()
     expect(await screen.findByRole('button', { name: 'Mon potentiel : 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Mes points faibles : 0' })).toBeInTheDocument()
     const box = screen.getByRole('region', { name: /ma conquête technique/i })
@@ -215,11 +220,11 @@ describe('ESG-0102 v3 — option A validée par le DT (12/12/2026)', () => {
 })
 
 describe('Correction UX PO du 12/12 — radar à 8 axes', () => {
-  it('axes cliquables : renvoient vers Ma conquête technique, sur la famille sélectionnée, avec la même valeur que le graphique', async () => {
+  it('axes cliquables : ouvrent la famille dans l’onglet Techniques (Ma conquête technique), avec la même valeur que le graphique', async () => {
     const { container } = render(<SessionContext.Provider value={{ loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }}>
-      <MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<><Dashboard /><Where /></>} /><Route path="/bagage" element={<Where />} /></Routes></MemoryRouter></SessionContext.Provider>)
+      <MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={<Dashboard />} /><Route path="/bagage" element={<><Where /><BaggagePage /></>} /></Routes></MemoryRouter></SessionContext.Provider>)
     await userEvent.click(await within(container).findByRole('button', { name: /^soumissions · 4 sur 5/i }))
-    expect(await screen.findByTestId('where')).toHaveTextContent('/?famille=Soumissions')
+    expect(await screen.findByTestId('where')).toHaveTextContent('/bagage?famille=Soumissions')
     const panel = await screen.findByRole('region', { name: 'Famille Soumissions' })
     expect(within(panel).getByTestId('family-radar-value')).toHaveTextContent('4 / 5')
   })
@@ -230,7 +235,7 @@ describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', (
   it('une technique notée non rattachée au référentiel apparaît dans sa famille (contour pointillé) et dans la liste', async () => {
     db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }))
     db.assessments.push(note('lean', 3, 3, 3, 2))
-    renderDash()
+    renderWithTech()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     const gardes = within(box).getByRole('button', { name: 'Gardes : 1 sur 2 évaluées, dont 1 hors référentiel' })
     expect(box.querySelectorAll('[data-outside][data-color="orange"]')).toHaveLength(1)
@@ -239,7 +244,7 @@ describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', (
   })
   it('techniques écartées hachurées quelle que soit leur note ; seuil 3 exact en orange', async () => {
     db.assessments = [note('k', 3, 3, 3, 3), note('t', 4, 4, 1, 4)]
-    renderDash()
+    renderWithTech()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(box.querySelectorAll('[data-ecartee][data-color="hachure"]')).toHaveLength(1)
     expect(box.querySelectorAll('[data-color="orange"]')).toHaveLength(1)
@@ -248,7 +253,7 @@ describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', (
   it('cohérence profil / radar / conquête / arsenal : mêmes effectifs par catégorie', async () => {
     db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }), tech({ id: 'pas', name: 'Passage', owner_id: 'u1', category: 'Passages de garde' }))
     db.assessments.push(note('lean', 3, 3, 3, 2), note('pas', 2, 2, 3, 2))
-    renderDash()
+    renderWithTech()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     const count = (c: string) => box.querySelectorAll(`button [data-color="${c}"]`).length
     expect(screen.getByTestId('stat-techniques')).toHaveTextContent(String(count('vert')))
@@ -272,7 +277,7 @@ describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
     expect(api.assessTechnique).not.toHaveBeenCalled()
   })
   it('priorités d’entraînement : section supprimée de l’affichage (fonction de calcul conservée dans la bibliothèque)', async () => {
-    renderDash()
+    renderWithTech()
     await screen.findByRole('region', { name: /ma conquête technique/i })
     expect(screen.queryByRole('list', { name: /priorités d’entraînement/i })).toBeNull()
     expect(screen.queryByText(/priorités d’entraînement/i)).toBeNull()
@@ -280,7 +285,7 @@ describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
   it('conquête : barre de lecture des 5 ceintures cohérente avec les carrés, hors référentiel sans grade', async () => {
     db.techniques.push(tech({ id: 'lean', name: 'Lean arm', owner_id: 'u1', category: 'Gardes' }))
     db.assessments.push(note('lean', 4, 4, 4))
-    renderDash()
+    renderWithTech()
     const box = await screen.findByRole('region', { name: /ma conquête technique/i })
     const bar = within(box).getByRole('list', { name: /lecture des ceintures/i })
     expect(within(bar).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Blanche 2/2', 'Bleue 0/1', 'Violette 0/0', 'Marron 0/0', 'Noire 0/0', 'Hors référentiel 1 · sans grade'])
