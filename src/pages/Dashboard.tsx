@@ -69,16 +69,6 @@ export default function Dashboard() {
   return (
     <div className="space-y-5 lg:space-y-6">
       {/* 1. MON PROFIL DE COMBATTANT — épuré (pré-revue PO du 12/12/2026) : visuel, nom, statut, ceinture, 3 KPI, commentaire */}
-      {/* 2. ENREGISTRER UN ENTRAÎNEMENT — action principale */}
-      <section data-home="enregistrer" aria-label="Enregistrer un entraînement">
-        <Link to="/journal?nouvelle=1" className="gold flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-6 font-display text-xl shadow-[0_10px_30px_rgba(201,161,91,.25)] sm:text-2xl">
-          <span aria-hidden="true" className="text-2xl">+</span>Enregistrer un entraînement
-        </Link>
-        <Link to="/note-audio" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/50 px-6 font-semibold text-gold-light hover:bg-gold/10">
-          <span aria-hidden="true">🎙</span>Note audio de séance
-        </Link>
-      </section>
-
       <section data-home="profil" aria-labelledby="profil-title" className="relative overflow-hidden rounded-3xl border border-gold/30">
         <div className="absolute inset-0" aria-hidden="true"><Visual src={visualUrl('home-hero')} alt="" className="h-full w-full" /></div>
         <div className="relative grid gap-5 p-4 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:p-9">
@@ -118,6 +108,15 @@ export default function Dashboard() {
           <Link to={`/journal#seance-${lastSession.id}`} className="mt-2 inline-flex text-sm font-semibold text-gold-light">Voir le compte rendu</Link>
         </section>
       )}
+
+      <section data-home="enregistrer" aria-label="Enregistrer un entraînement">
+        <Link to="/journal?nouvelle=1" className="gold flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-6 font-display text-xl shadow-[0_10px_30px_rgba(201,161,91,.25)] sm:text-2xl">
+          <span aria-hidden="true" className="text-2xl">+</span>Enregistrer un entraînement
+        </Link>
+        <Link to="/note-audio" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/50 px-6 font-semibold text-gold-light hover:bg-gold/10">
+          <span aria-hidden="true">🎙</span>Note audio de séance
+        </Link>
+      </section>
 
       <div>
         {/* 4. MON JEU */}

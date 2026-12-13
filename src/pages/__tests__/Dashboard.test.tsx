@@ -46,7 +46,7 @@ describe('Accueil Sprint 2 — cinq blocs (UX 2.0)', () => {
   it('ordre (PO 13/12) : enregistrer un entraînement en tête, puis profil (statut), Road to Black Belt, mon jeu — Ma conquête technique n’est plus sur l’Accueil', async () => {
     const { container } = renderDash()
     await screen.findByRole('region', { name: /mon profil de combattant/i })
-    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['enregistrer', 'profil', 'rtbb', 'jeu'])
+    expect([...container.querySelectorAll('[data-home]')].map((e) => e.getAttribute('data-home'))).toEqual(['profil', 'rtbb', 'enregistrer', 'jeu'])
     expect(screen.queryByRole('region', { name: /ma conquête technique/i })).toBeNull()
   })
   it('affiche le statut, les heures et les stripes de son profil', async () => {
@@ -125,11 +125,13 @@ describe('Lot A — célébration seulement après chargement des données', () 
 })
 
 describe('Accueil — retour PO du 13/12', () => {
-  it('le bouton Enregistrer un entraînement précède le bloc de statut', async () => {
+  it('le bouton Enregistrer un entraînement suit le bloc de statut et précède l’arsenal', async () => {
     renderDash()
     const profil = await screen.findByRole('region', { name: /mon profil de combattant/i })
     const link = screen.getByRole('link', { name: /enregistrer un entraînement/i })
-    expect(link.compareDocumentPosition(profil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(profil.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const jeu = document.querySelector('[data-home="jeu"]') as Element
+    expect(link.compareDocumentPosition(jeu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('un clic sur un axe du radar ouvre la famille dans l’onglet Techniques', async () => {
     const value: SessionState = { loading: false, userId: 'u1', email: 'x', member: { user_id: 'u1', role: 'admin', display_name: 'Val' }, refresh: async () => {} }
