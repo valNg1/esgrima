@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { authRedirects } from './appUrls'
 
 const MIN_PASSWORD = 8
 
@@ -23,7 +24,7 @@ export async function signUpFighter(input: SignUpInput): Promise<{ status: 'conf
   const { data: out, error } = await supabase.auth.signUp({
     email: input.email.trim(),
     password: input.password,
-    options: { emailRedirectTo: `${window.location.origin}/`, data },
+    options: { emailRedirectTo: authRedirects().confirm, data },
   })
   if (error) throw new Error('Inscription impossible pour le moment. Vérifie les informations et réessaie dans quelques minutes.')
   return { status: out.session ? 'signed_in' : 'confirmation_sent' }
@@ -46,7 +47,7 @@ export async function claimMembership(code?: string): Promise<{ ok: true; role: 
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/nouveau-mot-de-passe` })
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirects().reset })
   if (error) throw new Error('Envoi impossible pour le moment. Réessaie dans quelques minutes.')
 }
 
