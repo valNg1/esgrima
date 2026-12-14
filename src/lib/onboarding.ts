@@ -36,7 +36,7 @@ export async function fetchSignupMode(): Promise<{ available: boolean; inviteReq
   return { available: d.enabled === true, inviteRequired: d.invite_required !== false }
 }
 
-const CLAIM_REASONS = ['invalid_invite', 'email_not_confirmed', 'not_authenticated', 'signup_closed'] as const
+const CLAIM_REASONS = ['invalid_invite', 'email_not_confirmed', 'not_authenticated', 'signup_closed', 'signup_rate_limited'] as const
 export type ClaimFailure = (typeof CLAIM_REASONS)[number] | 'unknown'
 
 export async function claimMembership(code?: string): Promise<{ ok: true; role: string } | { ok: false; reason: ClaimFailure }> {
