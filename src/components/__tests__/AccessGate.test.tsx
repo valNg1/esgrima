@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -6,7 +6,8 @@ import { SessionContext, type SessionState } from '../../lib/session'
 import AccessGate from '../AccessGate'
 
 const claimMembership = vi.hoisted(() => vi.fn())
-vi.mock('../../lib/onboarding', () => ({ claimMembership }))
+const fetchSignupMode = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/onboarding', () => ({ claimMembership, fetchSignupMode }))
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { signOut: vi.fn() } } }))
 
 function renderGate(state: Partial<SessionState>, staffOnly = false) {
@@ -22,6 +23,8 @@ function renderGate(state: Partial<SessionState>, staffOnly = false) {
     </SessionContext.Provider>,
   )
 }
+
+beforeEach(() => { fetchSignupMode.mockResolvedValue({ available: true, inviteRequired: true }) })
 
 describe('AccessGate', () => {
   it('affiche un chargement', () => {
@@ -56,7 +59,7 @@ describe('AccessGate — activation par code d’invitation', () => {
     claimMembership.mockResolvedValue({ ok: true, role: 'eleve' })
     const refresh = vi.fn(async () => {})
     renderGate({ userId: 'u', email: 'a@b.c', refresh })
-    await userEvent.type(screen.getByLabelText(/code d.invitation/i), 'abc123')
+    await userEvent.type(await screen.findByLabelText(/code d.invitation/i), 'abc123')
     await userEvent.click(screen.getByRole('button', { name: /activer mon accès/i }))
     expect(claimMembership).toHaveBeenCalledWith('abc123')
     await waitFor(() => expect(refresh).toHaveBeenCalled())
@@ -65,7 +68,7 @@ describe('AccessGate — activation par code d’invitation', () => {
     claimMembership.mockResolvedValue({ ok: false, reason: 'invalid_invite' })
     const refresh = vi.fn(async () => {})
     renderGate({ userId: 'u', email: 'a@b.c', refresh })
-    await userEvent.type(screen.getByLabelText(/code d.invitation/i), 'nope')
+    await userEvent.type(await screen.findByLabelText(/code d.invitation/i), 'nope')
     await userEvent.click(screen.getByRole('button', { name: /activer mon accès/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/invalide, expiré ou déjà utilisé/i)
     expect(refresh).not.toHaveBeenCalled()
@@ -73,8 +76,31 @@ describe('AccessGate — activation par code d’invitation', () => {
   it('e-mail non confirmé : invite à confirmer', async () => {
     claimMembership.mockResolvedValue({ ok: false, reason: 'email_not_confirmed' })
     renderGate({ userId: 'u', email: 'a@b.c' })
-    await userEvent.type(screen.getByLabelText(/code d.invitation/i), 'x')
+    await userEvent.type(await screen.findByLabelText(/code d.invitation/i), 'x')
     await userEvent.click(screen.getByRole('button', { name: /activer mon accès/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/confirme ton adresse e-mail/i)
+  })
+  it('inscription ouverte sans code : aucun champ code d’invitation, activation sans code', async () => {
+    fetchSignupMode.mockResolvedValue({ available: true, inviteRequired: false })
+    claimMembership.mockResolvedValue({ ok: true, role: 'eleve' })
+    const refresh = vi.fn(async () => {})
+    renderGate({ userId: 'u', email: 'a@b.c', refresh })
+    const btn = await screen.findByRole('button', { name: /activer mon accès/i })
+    expect(screen.queryByLabelText(/code d’invitation/i)).toBeNull()
+    await userEvent.click(btn)
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(claimMembership).toHaveBeenLastCalledWith(undefined)
+  })
+  it('bêta privée : le champ code reste affiché et obligatoire', async () => {
+    fetchSignupMode.mockResolvedValue({ available: true, inviteRequired: true })
+    renderGate({ userId: 'u', email: 'a@b.c' })
+    expect(await screen.findByLabelText(/code d’invitation/i)).toBeRequired()
+  })
+  it('message dédié en cas de limite d’inscriptions atteinte', async () => {
+    fetchSignupMode.mockResolvedValue({ available: true, inviteRequired: false })
+    claimMembership.mockResolvedValue({ ok: false, reason: 'signup_rate_limited' })
+    renderGate({ userId: 'u', email: 'a@b.c' })
+    await userEvent.click(await screen.findByRole('button', { name: /activer mon accès/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/trop d’inscriptions/i)
   })
 })

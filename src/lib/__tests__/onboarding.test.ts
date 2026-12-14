@@ -86,7 +86,7 @@ describe('claimMembership', () => {
     await claimMembership()
     expect(rpc).toHaveBeenCalledWith('esg_claim_membership', { p_code: null })
   })
-  it.each([['invalid_invite'], ['email_not_confirmed'], ['not_authenticated'], ['signup_closed']])('erreur %s', async (reason) => {
+  it.each([['invalid_invite'], ['email_not_confirmed'], ['not_authenticated'], ['signup_closed'], ['signup_rate_limited']])('erreur %s', async (reason) => {
     rpc.mockResolvedValue({ data: null, error: { message: reason } })
     expect(await claimMembership('x')).toEqual({ ok: false, reason })
   })
