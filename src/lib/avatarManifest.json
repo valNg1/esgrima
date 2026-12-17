@@ -1,0 +1,308 @@
+{
+ "version": "1.0",
+ "userStory": "ESG-0096",
+ "statusKeys": [
+  "contender",
+  "prospect",
+  "prelim",
+  "maincard",
+  "topcontender",
+  "champion"
+ ],
+ "assets": [
+  {
+   "morphotype": "M1",
+   "statusId": "contender",
+   "file": "m1-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "c809f3542350f58411153992c6f701390d1cdb06afa928614ee521ba66656026"
+  },
+  {
+   "morphotype": "M1",
+   "statusId": "prospect",
+   "file": "m1-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "fdb02dc62991a58790fb075b16021e953ef9d26a622b8839a66aae01e88ac994"
+  },
+  {
+   "morphotype": "M1",
+   "statusId": "prelim",
+   "file": "m1-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "f3dc3b646ac718dfd64d12306d58bf8ebaab80db2cc22ef245716285ea82db35"
+  },
+  {
+   "morphotype": "M1",
+   "statusId": "maincard",
+   "file": "m1-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "cd082db7c9037a2dd84261bab6ed1127c674e48e97303cf25e032f2882743c39"
+  },
+  {
+   "morphotype": "M1",
+   "statusId": "topcontender",
+   "file": "m1-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "30535ff9299407dd8dfb01e6085a6930626c8318e2d7bc1eec611e643aa858da"
+  },
+  {
+   "morphotype": "M1",
+   "statusId": "champion",
+   "file": "m1-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "664448c1b70a54d1a8ac4144981384295ba8fec76ab594390fe5f53530f52d45"
+  },
+  {
+   "morphotype": "M2",
+   "statusId": "contender",
+   "file": "m2-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "ea42edcbc66f809a702a4be45263929955abbf6c5c1b14b834d1e1a88f49d971"
+  },
+  {
+   "morphotype": "M2",
+   "statusId": "prospect",
+   "file": "m2-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "daceafceaf4e7e118abad03d00b2bb547aad21bd7d32275fcc48250f17a87f55"
+  },
+  {
+   "morphotype": "M2",
+   "statusId": "prelim",
+   "file": "m2-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "6a2fecb8ea79b6c292ae78207b8ae14b5151b2f1a2c01c7cacb4d90196b84e2b"
+  },
+  {
+   "morphotype": "M2",
+   "statusId": "maincard",
+   "file": "m2-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "5bf811b13b7bf3a587d7fa327bfe69e528e704750dbcc304ae99dbc0e3bb6a66"
+  },
+  {
+   "morphotype": "M2",
+   "statusId": "topcontender",
+   "file": "m2-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "2da66d30ec13ddf5f34fe5d579373b8f80d53ab3489e86668b80e0d68607c4d3"
+  },
+  {
+   "morphotype": "M2",
+   "statusId": "champion",
+   "file": "m2-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "a5116fea7be927b682434466496c3c84cf8ad51e414b282473aa4151f93e25a1"
+  },
+  {
+   "morphotype": "M3",
+   "statusId": "contender",
+   "file": "m3-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "bcdd7ef04870e6089165d1a63923b89097c4112a069237443481642c3c882569"
+  },
+  {
+   "morphotype": "M3",
+   "statusId": "prospect",
+   "file": "m3-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "69cbe34a78cb7a43dcf1897ac0d50633f48bc6064f7d468a6db96f3ff32eb506"
+  },
+  {
+   "morphotype": "M3",
+   "statusId": "prelim",
+   "file": "m3-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "9398170aba81f7bbcd1187a32e847eda9d1928f958e0f772b71f0bbb23931396"
+  },
+  {
+   "morphotype": "M3",
+   "statusId": "maincard",
+   "file": "m3-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "0c510778896decdba7643f695d5352ab2c7b518f80aa6cba184a33df7d82e6f1"
+  },
+  {
+   "morphotype": "M3",
+   "statusId": "topcontender",
+   "file": "m3-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "a9e5b3d56ad6c0a3a9499daf216718c0b4689b1482a2d9153ede3f0dd5b059f3"
+  },
+  {
+   "morphotype": "M3",
+   "statusId": "champion",
+   "file": "m3-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "06b5d30d36dde8fe9fb5c49a79359a1d828ee77de009e076f9611cae5289c00d"
+  },
+  {
+   "morphotype": "M4",
+   "statusId": "contender",
+   "file": "m4-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "535ed90cf15ddedb5cdae0073741405c24d21ba0c6b38d18ead033d04e7edfc7"
+  },
+  {
+   "morphotype": "M4",
+   "statusId": "prospect",
+   "file": "m4-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "72657d2590e9860726dbd9c25e8a9126e02a72836f20f6dc46b5b0354a3a77f5"
+  },
+  {
+   "morphotype": "M4",
+   "statusId": "prelim",
+   "file": "m4-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "db32ae055949e622548f015ca3ebd0fca49f97cbdd6e987910f0b803df4e9b71"
+  },
+  {
+   "morphotype": "M4",
+   "statusId": "maincard",
+   "file": "m4-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "73a14ba8e054b44e1443bfeb42eb3739d4c8894e34071ad870e5c940db0e1556"
+  },
+  {
+   "morphotype": "M4",
+   "statusId": "topcontender",
+   "file": "m4-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "4cc5952f85e995a2178e2af1855bbd5f4c09db9a1dfed998ef1293c1eefd5137"
+  },
+  {
+   "morphotype": "M4",
+   "statusId": "champion",
+   "file": "m4-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "aa13ba9678b3e9bcaacdde4f485e4cf929e586f31a6898d15500c2e8a929566d"
+  },
+  {
+   "morphotype": "F1",
+   "statusId": "contender",
+   "file": "f1-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "5635bce27ceffce36489defe6018b2ca75a21a6f2832247abde719916b7db674"
+  },
+  {
+   "morphotype": "F1",
+   "statusId": "prospect",
+   "file": "f1-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "4d26582002088849f2482fbdbd76c6228a8b8c695026dc830e963d75dba4e3be"
+  },
+  {
+   "morphotype": "F1",
+   "statusId": "prelim",
+   "file": "f1-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "3f8fd63d1427674d6b2e18d4edfb962ac883b22017cdd11152b3b4bf4df6f8f6"
+  },
+  {
+   "morphotype": "F1",
+   "statusId": "maincard",
+   "file": "f1-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "ade2e4d471553da7f4aabc0544affd6ebc6535d82165255c6019f13cdbd78d3a"
+  },
+  {
+   "morphotype": "F1",
+   "statusId": "topcontender",
+   "file": "f1-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "2c1418691e641503ea197c5b73e9233a02db86638f4cd83bddc3983c39d9dcc7"
+  },
+  {
+   "morphotype": "F1",
+   "statusId": "champion",
+   "file": "f1-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "4b8f3ccd23cab76a5db36cb028007a8881f1a3fb0e8e6f628effd09496ab0ebe"
+  },
+  {
+   "morphotype": "F2",
+   "statusId": "contender",
+   "file": "f2-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "57539f67e0bd3e37b15486c1fb416a9e38a7b387ef1a520a41712e23f7bed21e"
+  },
+  {
+   "morphotype": "F2",
+   "statusId": "prospect",
+   "file": "f2-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "a62d7125140fcb31c45b96abd923236ca82364b4824be6c3a246f112b23e3f7b"
+  },
+  {
+   "morphotype": "F2",
+   "statusId": "prelim",
+   "file": "f2-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "41cb3b65ae53b533dbc14a5bb02f9e08cd2f4204e22d6b44a8155226f239ccdd"
+  },
+  {
+   "morphotype": "F2",
+   "statusId": "maincard",
+   "file": "f2-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "4ab9e297b80456d21999673a0474907ceddf7172330d3106b84e0f685898b011"
+  },
+  {
+   "morphotype": "F2",
+   "statusId": "topcontender",
+   "file": "f2-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "f597b817e3d564b0c3731266cfaa8f1677c7ad71a93c9f82383361931172bce8"
+  },
+  {
+   "morphotype": "F2",
+   "statusId": "champion",
+   "file": "f2-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "3f2d9343e8145b9b84e2ac8d55792f523a41a04126c2621fdcd03a3f83ee99bc"
+  },
+  {
+   "morphotype": "F3",
+   "statusId": "contender",
+   "file": "f3-contender.webp",
+   "orientation": "face, sourire",
+   "sha256": "4b08bdd18b38edd147004535b0a7bf06a4b3f4439ad0d1216fa9335bc3fc7f20"
+  },
+  {
+   "morphotype": "F3",
+   "statusId": "prospect",
+   "file": "f3-prospect.webp",
+   "orientation": "trois-quarts, calme",
+   "sha256": "6be4d40a0d146a8b3c247255e7ee06954e746b2e3a8d9a3b42b30d1207398d86"
+  },
+  {
+   "morphotype": "F3",
+   "statusId": "prelim",
+   "file": "f3-prelim.webp",
+   "orientation": "trois-quarts marqué, concentré",
+   "sha256": "43b2fbc91ef28d0a97761ba9b75bbcc54f5d9eef2bd8d172c5060365b20220cb"
+  },
+  {
+   "morphotype": "F3",
+   "statusId": "maincard",
+   "file": "f3-maincard.webp",
+   "orientation": "face, sérieux",
+   "sha256": "9ad4312daee1bbb6c85e5293cd4234d6cfdc7c0a0a215bbc9cffe94104a9708f"
+  },
+  {
+   "morphotype": "F3",
+   "statusId": "topcontender",
+   "file": "f3-topcontender.webp",
+   "orientation": "trois-quarts, expérimenté",
+   "sha256": "4c825f5a363c2918d2c80cd73fb721543add1afdf76c77505945fc195e1329f0"
+  },
+  {
+   "morphotype": "F3",
+   "statusId": "champion",
+   "file": "f3-champion.webp",
+   "orientation": "profil, maîtrise",
+   "sha256": "a9f22e1477f9185d3326e41464a1bbdc619000622b1008062033bd2cbc316920"
+  }
+ ]
+}

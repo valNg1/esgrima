@@ -227,3 +227,8 @@ export async function importReference(entries: unknown[]): Promise<ReferenceImpo
   fail(error)
   return data as ReferenceImportResult
 }
+
+export async function saveAvatarMorphotype(morphotype: import('./avatars').Morphotype): Promise<void> {
+  const { error } = await supabase.from(TABLES.practitionerProfiles).upsert({ avatar_morphotype: morphotype })
+  fail(error)
+}

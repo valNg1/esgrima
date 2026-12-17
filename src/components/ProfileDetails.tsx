@@ -7,7 +7,8 @@ import { useProgression } from '../hooks/useProgression'
 import { useRows } from '../hooks/useRows'
 import { useStaffIds } from '../hooks/useStaffIds'
 import { arsenalProgress, styleSummary } from '../lib/evaluation'
-import { fighterStatus } from '../lib/fighterStatus'
+import { STATUS_LEVELS, fighterStatus } from '../lib/fighterStatus'
+import ProfileAvatar from './ProfileAvatar'
 import { buildMatrix, technicalLevel } from '../lib/matrix'
 import { matrixCrossRefs } from '../lib/sharing'
 import { oppositionStats } from '../lib/opposition'
@@ -49,6 +50,7 @@ export default function ProfileDetails() {
   return (
     <section aria-labelledby="profil-detaille" className="card p-4 sm:p-6">
       <h2 id="profil-detaille" className="font-display text-2xl text-bone">Mon profil détaillé</h2>
+      {ready && <ProfileAvatar statusIndex={STATUS_LEVELS.indexOf(status.current)} />}
       {comment && <p data-testid="profile-comment" className="mt-2 text-sm leading-relaxed text-bone">{comment}</p>}
       {ready && !profiles.loading && <FighterIdentity declared={profiles.rows[0]?.belt ?? null} level={level} status={status.current.name} />}
       <DeclaredGrade />
