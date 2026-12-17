@@ -30,6 +30,7 @@ import ProgressionPage from './pages/ProgressionPage'
 import ProfileDetailPage from './pages/ProfileDetailPage'
 import ConquistasPage from './pages/ConquistasPage'
 import Inspiration from './pages/Inspiration'
+import AvatarPilot from './pages/AvatarPilot'
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/avatar-pilote" element={<AvatarPilot />} />
           <Route path="/inscription" element={<Signup />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
           <Route path="/nouveau-mot-de-passe" element={<ResetPassword />} />

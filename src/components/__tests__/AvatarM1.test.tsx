@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/react'
-import AvatarM1, { M1_LOOKS } from '../AvatarM1'
+import AvatarM1 from '../AvatarM1'
+import { M1_LOOKS } from '../../lib/avatarM1'
 import { RANKS } from '../../lib/rank'
 
 describe('AvatarM1 — pilote ESG-0096', () => {

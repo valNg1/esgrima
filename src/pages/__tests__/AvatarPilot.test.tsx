@@ -11,7 +11,7 @@ describe('AvatarPilot — M1 sur les six statuts', () => {
   })
   it('chaque statut a un avatar nommé, sans XP ni donnée fictive', () => {
     render(<AvatarPilot />)
-    for (const r of RANKS) expect(screen.getByRole('img', { name: new RegExp(`M1.*${r.name}`) })).toBeInTheDocument()
+    for (const r of RANKS) expect(screen.getByRole('img', { name: `Avatar M1, statut ${r.name}` })).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/\bXP\b/)
   })
   it('indique que c’est une proposition graphique soumise à validation PO', () => {
