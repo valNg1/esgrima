@@ -1,6 +1,7 @@
-// Branche uat-esg-0103 : le build doit échouer (donc aucun déploiement) si la cible Supabase n'est pas la base UAT.
+// Branches UAT (uat-esg-0103, avatars-esg-0096) : le build doit échouer (donc aucun déploiement) si la cible Supabase n'est pas la base UAT.
 const UAT_REF = 'dyxtnsfhpzhnlhvzddfh'
-const onUatBranch = process.env.VERCEL_GIT_COMMIT_REF === 'uat-esg-0103' || process.env.VITE_ESG_TARGET === 'uat'
+const UAT_BRANCHES = ['uat-esg-0103', 'avatars-esg-0096']
+const onUatBranch = UAT_BRANCHES.includes(process.env.VERCEL_GIT_COMMIT_REF ?? '') || process.env.VITE_ESG_TARGET === 'uat'
 if (!onUatBranch) process.exit(0)
 let ok = false
 try {
