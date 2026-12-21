@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Resource } from '../types'
 import { resourceLabel } from '../lib/resourceLibrary'
-import { youtubeEmbedUrl } from '../lib/resources'
+import { videoEmbedUrl } from '../lib/resources'
+import VideoEmbedFrame from './VideoEmbedFrame'
 
 export default function TeacherResources({ items, getFileUrl }: { items: Resource[]; getFileUrl: (path: string) => Promise<string> }) {
   return (
@@ -16,7 +17,7 @@ export default function TeacherResources({ items, getFileUrl }: { items: Resourc
 
 function TeacherCard({ r, getFileUrl }: { r: Resource; getFileUrl: (path: string) => Promise<string> }) {
   const [fileUrl, setFileUrl] = useState<string | null>(null)
-  const embed = r.url ? youtubeEmbedUrl(r.url) : null
+  const embed = r.url ? videoEmbedUrl(r.url) : null
   const label = resourceLabel(r)
   useEffect(() => {
     let active = true
@@ -25,7 +26,7 @@ function TeacherCard({ r, getFileUrl }: { r: Resource; getFileUrl: (path: string
   }, [r.storage_path, getFileUrl])
   return (
     <li className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-brand-green/30">
-      {embed && <div className="aspect-video bg-black"><iframe className="h-full w-full" src={embed} title={`Vidéo : ${label}`} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" /></div>}
+      {embed && <VideoEmbedFrame url={r.url} title={`Vidéo : ${label}`} />}
       {r.kind === 'photo' && fileUrl && <img src={fileUrl} alt={label} className="max-h-80 w-full bg-stone-100 object-contain" />}
       <div className="p-3 text-sm">
         {r.kind === 'note' ? <p className="whitespace-pre-wrap text-[15px]">{r.note_text}</p>

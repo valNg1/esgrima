@@ -1,12 +1,12 @@
 import type { Resource, ResourceKind, ResourceLink } from '../types'
-import { isHttpUrl, youtubeEmbedUrl } from './resources'
+import { isHttpUrl, videoEmbedUrl } from './resources'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export function classifyUrl(raw: string): 'youtube' | 'link' | null {
   const url = raw.trim()
   if (!isHttpUrl(url)) return null
-  return youtubeEmbedUrl(url) ? 'youtube' : 'link'
+  return videoEmbedUrl(url) ? 'youtube' : 'link' // « youtube » = type historique « vidéo intégrable » (aucune migration)
 }
 
 export function classifyFile(f: { type: string; size: number; name: string }): { kind: Extract<ResourceKind, 'photo' | 'pdf' | 'note'> } | { error: string } {

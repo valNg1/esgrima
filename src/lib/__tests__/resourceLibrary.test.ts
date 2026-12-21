@@ -73,3 +73,11 @@ describe('extractUrl — ESG-011 (liens partagés depuis un téléphone)', () =>
     expect(extractUrl('javascript:alert(1)')).toBeNull()
   })
 })
+
+describe('classifyUrl — vidéos Facebook et Instagram', () => {
+  it('une vidéo intégrable (YouTube, Facebook, Instagram) est classée comme vidéo, un autre site comme lien', () => {
+    expect(classifyUrl('https://www.instagram.com/reel/AbC123/')).toBe('youtube')
+    expect(classifyUrl('https://www.facebook.com/watch/?v=42424242')).toBe('youtube')
+    expect(classifyUrl('https://www.facebook.com/infinitycombat')).toBe('link')
+  })
+})

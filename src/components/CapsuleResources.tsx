@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Resource } from '../types'
 import { classifyFile, extractUrl, resourceLabel } from '../lib/resourceLibrary'
-import { youtubeEmbedUrl } from '../lib/resources'
+import { videoEmbedUrl } from '../lib/resources'
+import VideoEmbedFrame from './VideoEmbedFrame'
 import StarRating from './StarRating'
 
 export interface CapsuleResourcesProps {
@@ -87,8 +88,8 @@ function AddSheet({ mode, setMode, p, error, setError, onDone }: { mode: Exclude
   }
   function saveLink() {
     const clean = extractUrl(url)
-    if (!clean) { setError('Aucun lien trouvé. Colle l’adresse de la vidéo (YouTube, Instagram, Drive…).'); return }
-    void run(() => p.onAddLink(clean), youtubeEmbedUrl(clean) ? 'Vidéo ajoutée à la technique.' : 'Lien ajouté à la technique.')
+    if (!clean) { setError('Aucun lien trouvé. Colle l’adresse de la vidéo (YouTube, Facebook, Instagram, Drive…).'); return }
+    void run(() => p.onAddLink(clean), videoEmbedUrl(clean) ? 'Vidéo ajoutée à la technique.' : 'Lien ajouté à la technique.')
   }
   function upload(files: FileList | null) {
     const f = files?.[0]
@@ -99,7 +100,7 @@ function AddSheet({ mode, setMode, p, error, setError, onDone }: { mode: Exclude
   }
 
   const tiles: { m: Mode; icon: string; label: string; hint: string }[] = [
-    { m: 'link', icon: '▶', label: 'Vidéo ou lien', hint: 'YouTube, Instagram, site…' },
+    { m: 'link', icon: '▶', label: 'Vidéo ou lien', hint: 'YouTube, Facebook, Instagram, site…' },
     { m: 'file', icon: '📷', label: 'Photo, PDF', hint: 'depuis le téléphone' },
     { m: 'note', icon: '✎', label: 'Note', hint: 'une astuce à retenir' },
     ...(p.attachable.length ? [{ m: 'mine' as Mode, icon: '↺', label: 'Mes ressources', hint: 'réutiliser sans copier' }] : []),
@@ -130,7 +131,7 @@ function AddSheet({ mode, setMode, p, error, setError, onDone }: { mode: Exclude
               onChange={(e) => { setUrl(e.target.value); setError(null) }} onKeyDown={(e) => { if (e.key === 'Enter') saveLink() }} aria-label="Lien vidéo ou web" />
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <button type="button" className="btn-primary min-h-12 w-full" disabled={busy || !url.trim()} onClick={saveLink} aria-label="Enregistrer le lien">{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
-            <p className="text-xs text-stone-500">Astuce : dans YouTube, « Partager » → « Copier le lien », puis colle-le ici. Le texte autour du lien est ignoré.</p>
+            <p className="text-xs text-stone-500">Astuce : dans YouTube, Facebook ou Instagram, « Partager » → « Copier le lien », puis colle-le ici (la vidéo doit être publique). Le texte autour du lien est ignoré.</p>
           </div>
         )}
         {mode === 'file' && (
@@ -181,7 +182,7 @@ function ResourceCard({ r, techniqueName, getFileUrl, onRate, onUnlink, onDelete
     setLocalRating(n)
     return onRate(n, c)
   }
-  const embed = r.url ? youtubeEmbedUrl(r.url) : null
+  const embed = r.url ? videoEmbedUrl(r.url) : null
   const label = resourceLabel(r)
   const isVideo = !!embed
   useEffect(() => {
@@ -192,11 +193,7 @@ function ResourceCard({ r, techniqueName, getFileUrl, onRate, onUnlink, onDelete
 
   return (
     <li className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-sand-dark">
-      {embed && (
-        <div className="aspect-video bg-black">
-          <iframe className="h-full w-full" src={embed} title={`Vidéo : ${label} — ${techniqueName}`} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-        </div>
-      )}
+      {embed && <VideoEmbedFrame url={r.url} title={`Vidéo : ${label} — ${techniqueName}`} />}
       {r.kind === 'photo' && fileUrl && <img src={fileUrl} alt={label} className="max-h-80 w-full bg-stone-100 object-contain" />}
       <div className="p-3">
         <div className="flex items-start gap-2">
