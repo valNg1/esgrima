@@ -5,15 +5,17 @@ import { MemoryRouter } from 'react-router-dom'
 
 const db: Record<string, unknown[]> = {}
 const insertRow = vi.fn().mockResolvedValue({})
+const deleteRow = vi.fn().mockResolvedValue(undefined)
 vi.mock('../../lib/api', () => ({
   listRows: (k: string) => Promise.resolve(db[k] ?? []),
   insertRow: (...a: unknown[]) => insertRow(...a),
-  deleteRow: vi.fn().mockResolvedValue(undefined),
+  deleteRow: (...a: unknown[]) => deleteRow(...a),
 }))
 import Inspiration from '../Inspiration'
 
 beforeEach(() => {
   insertRow.mockClear()
+  deleteRow.mockClear()
   db.followedChannels = [
     { id: 'c1', name: 'Rosie', platform: 'youtube', channel_path: '/@rosierollz', profile_url: null },
     { id: 'c2', name: 'Lea', platform: 'instagram', channel_path: null, profile_url: 'https://www.instagram.com/lea.bjj/' },
@@ -104,5 +106,64 @@ describe('Mes inspirations — YouTube, Facebook, Instagram', () => {
     await userEvent.click(within(article).getByRole('button', { name: 'Enregistrer la vidéo' }))
     expect(insertRow).not.toHaveBeenCalled()
     expect(await screen.findByText(/déjà enregistrée/)).toBeInTheDocument()
+  })
+})
+
+describe('Vidéos sans combattant', () => {
+  function section() { return screen.getByRole('heading', { name: 'Ajouter une vidéo' }).closest('section')! }
+  it('enregistre une vidéo Instagram sans combattant', async () => {
+    renderPage()
+    await screen.findByText('Rosie')
+    await userEvent.type(within(section()).getByLabelText('Titre'), 'Drill du jour')
+    await userEvent.type(within(section()).getByLabelText(/lien de la vidéo/i), 'https://www.instagram.com/reel/Solo123/')
+    await userEvent.click(within(section()).getByRole('button', { name: 'Enregistrer la vidéo' }))
+    expect(insertRow).toHaveBeenCalledWith('followedVideos', { channel_id: null, video_id: 'ig:Solo123', title: 'Drill du jour', platform: 'instagram', url: 'https://www.instagram.com/reel/Solo123/' })
+  })
+  it('enregistre une vidéo YouTube sans combattant', async () => {
+    renderPage()
+    await screen.findByText('Rosie')
+    await userEvent.type(within(section()).getByLabelText('Titre'), 'Triangle')
+    await userEvent.type(within(section()).getByLabelText(/lien de la vidéo/i), 'https://youtu.be/abcdEFGH123')
+    await userEvent.click(within(section()).getByRole('button', { name: 'Enregistrer la vidéo' }))
+    expect(insertRow).toHaveBeenCalledWith('followedVideos', { channel_id: null, video_id: 'abcdEFGH123', title: 'Triangle', platform: 'youtube', url: null })
+  })
+  it('refuse un lien invalide sans rien enregistrer', async () => {
+    renderPage()
+    await screen.findByText('Rosie')
+    await userEvent.type(within(section()).getByLabelText('Titre'), 'X')
+    await userEvent.type(within(section()).getByLabelText(/lien de la vidéo/i), 'https://vimeo.com/1')
+    await userEvent.click(within(section()).getByRole('button', { name: 'Enregistrer la vidéo' }))
+    expect(insertRow).not.toHaveBeenCalled()
+    expect(await screen.findByRole('status')).toHaveTextContent(/YouTube, Facebook ou Instagram/)
+  })
+  it('affiche les vidéos libres, les lit et permet de les retirer', async () => {
+    db.followedVideos = [
+      { id: 'v9', channel_id: null, video_id: 'ig:Solo123', title: 'Drill du jour', platform: 'instagram', url: 'https://www.instagram.com/reel/Solo123/' },
+      { id: 'v8', channel_id: null, video_id: 'dQw4w9WgXcQ', title: 'Triangle', platform: 'youtube', url: null },
+    ]
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage()
+    const list = (await screen.findByRole('region', { name: 'Mes vidéos' }))
+    const card = within(list).getByText('Drill du jour').closest('li')!
+    await userEvent.click(within(card).getByRole('button', { name: /lire la vidéo/i }))
+    expect(card.querySelector('iframe')).toHaveAttribute('src', 'https://www.instagram.com/reel/Solo123/embed/')
+    expect(within(list).getByText('Triangle').closest('a')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    await userEvent.click(within(card).getByRole('button', { name: /retirer/i }))
+    expect(deleteRow).toHaveBeenCalledWith('followedVideos', 'v9')
+  })
+  it('refuse une vidéo libre déjà enregistrée', async () => {
+    db.followedVideos = [{ id: 'v9', channel_id: null, video_id: 'ig:Solo123', title: 'Drill', platform: 'instagram', url: 'https://www.instagram.com/reel/Solo123/' }]
+    renderPage()
+    await screen.findByText('Rosie')
+    await userEvent.type(within(section()).getByLabelText('Titre'), 'Doublon')
+    await userEvent.type(within(section()).getByLabelText(/lien de la vidéo/i), 'https://www.instagram.com/reel/Solo123/')
+    await userEvent.click(within(section()).getByRole('button', { name: 'Enregistrer la vidéo' }))
+    expect(insertRow).not.toHaveBeenCalled()
+    expect(await screen.findByText(/déjà enregistrée/)).toBeInTheDocument()
+  })
+  it('sans vidéo libre, la liste n’apparaît pas', async () => {
+    renderPage()
+    await screen.findByText('Rosie')
+    expect(screen.queryByRole('region', { name: 'Mes vidéos' })).toBeNull()
   })
 })
