@@ -2,13 +2,36 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteRow, insertRow } from '../lib/api'
 import { useRows } from '../hooks/useRows'
-import { youtubeChannelPath } from '../lib/channelLinks'
-import { youtubeId } from '../lib/resources'
+import { fighterLinkLabel, parseFighterLink, parseInspirationVideo, type InspirationPlatform } from '../lib/inspiration'
+import { videoEmbed } from '../lib/resources'
 import { visualUrl } from '../lib/visuals'
 import Visual from '../components/Visual'
+import VideoEmbedFrame from '../components/VideoEmbedFrame'
 
-interface Channel { id: string; name: string; channel_path: string }
-interface Video { id: string; channel_id: string; video_id: string; title: string }
+interface Channel { id: string; name: string; platform?: InspirationPlatform; channel_path: string | null; profile_url?: string | null }
+interface Video { id: string; channel_id: string; video_id: string; title: string; platform?: InspirationPlatform; url?: string | null }
+
+function channelHref(c: Channel): string | null {
+  return c.profile_url ?? (c.channel_path ? `https://www.youtube.com${c.channel_path}` : null)
+}
+
+function PlayableVideo({ video }: { video: Video }) {
+  const [open, setOpen] = useState(false)
+  const url = video.url ?? ''
+  const label = video.platform === 'facebook' ? 'Facebook' : 'Instagram'
+  return (
+    <li className="overflow-hidden rounded-xl border border-line">
+      {open && videoEmbed(url) && <VideoEmbedFrame url={url} title={`Vidéo : ${video.title}`} />}
+      <div className="space-y-1 p-2 text-sm">
+        <span className="block">{video.title}</span>
+        <div className="flex flex-wrap gap-3">
+          {!open && <button type="button" className="underline" onClick={() => setOpen(true)}>▶ Lire la vidéo</button>}
+          <a className="underline" href={url} target="_blank" rel="noreferrer">Ouvrir sur {label} ↗</a>
+        </div>
+      </div>
+    </li>
+  )
+}
 
 export default function Inspiration() {
   const channels = useRows<Channel>('followedChannels', 'name')
@@ -27,16 +50,16 @@ export default function Inspiration() {
     setStatus('')
     try {
       if (kind === 'channel') {
-        const path = youtubeChannelPath(raw)
-        if (!path) throw new Error('Indique une URL de chaîne YouTube ou son @identifiant.')
-        if (channels.rows.some(channel => channel.channel_path === path)) throw new Error('Cette chaîne figure déjà dans tes abonnements.')
-        await insertRow('followedChannels', { name: title, channel_path: path })
+        const link = parseFighterLink(raw)
+        if (!link) throw new Error('Indique une chaîne YouTube (lien ou @identifiant), une page Facebook ou un profil Instagram.')
+        if (channels.rows.some(channel => (link.channel_path && channel.channel_path === link.channel_path) || (link.profile_url && channel.profile_url === link.profile_url))) throw new Error('Ce combattant figure déjà dans tes abonnements.')
+        await insertRow('followedChannels', { name: title, platform: link.platform, channel_path: link.channel_path, profile_url: link.profile_url })
         await channels.reload()
       } else {
-        const id = youtubeId(raw)
-        if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error('Indique un lien YouTube valide.')
-        if (videos.rows.some(video => video.video_id === id)) throw new Error('Cette vidéo est déjà enregistrée.')
-        await insertRow('followedVideos', { channel_id: channelId, video_id: id, title })
+        const video = parseInspirationVideo(raw)
+        if (!video) throw new Error('Indique un lien de vidéo YouTube, Facebook ou Instagram valide.')
+        if (videos.rows.some(v => v.video_id === video.video_id)) throw new Error('Cette vidéo est déjà enregistrée.')
+        await insertRow('followedVideos', { channel_id: channelId, video_id: video.video_id, title, platform: video.platform, url: video.url })
         await videos.reload()
       }
       form.reset()
@@ -60,7 +83,7 @@ export default function Inspiration() {
         <h2 className="font-display text-xl">Ajouter un combattant</h2>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(event) => void submit(event, 'channel')}>
           <label className="grid gap-1">Nom<input name="title" className="input" required maxLength={120} /></label>
-          <label className="grid gap-1">Chaîne YouTube<input name="url" className="input" placeholder="Lien ou @identifiant" required /></label>
+          <label className="grid gap-1">Chaîne ou profil<input name="url" className="input" placeholder="@YouTube, page Facebook ou profil Instagram" required /></label>
           <button className="btn-primary" disabled={busy}>Suivre</button>
         </form>
         <p className="mt-2 text-sm text-ash" role="status">{channels.error || videos.error || status}</p>
@@ -69,8 +92,8 @@ export default function Inspiration() {
         {channels.rows.map((channel) => (
           <article key={channel.id} className="card p-4 space-y-3">
             <h2 className="font-display text-xl">{channel.name}</h2>
-            <a className="underline" href={`https://www.youtube.com${channel.channel_path}`} target="_blank" rel="noreferrer">Ouvrir la chaîne</a>
-            <ul className="grid gap-2 sm:grid-cols-2">{videos.rows.filter(video => video.channel_id === channel.id).map(video => (
+            {channelHref(channel) && <a className="underline" href={channelHref(channel)!} target="_blank" rel="noreferrer">{fighterLinkLabel(channel.platform ?? 'youtube')}</a>}
+            <ul className="grid gap-2 sm:grid-cols-2">{videos.rows.filter(video => video.channel_id === channel.id).map(video => (video.platform && video.platform !== 'youtube' && video.url ? <PlayableVideo key={video.id} video={video} /> :
               <li key={video.id} className="overflow-hidden rounded-xl border border-line">
                 <a className="block" href={`https://www.youtube.com/watch?v=${video.video_id}`} target="_blank" rel="noreferrer">
                   <img className="aspect-video w-full object-cover" alt="" loading="lazy" src={`https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`} />
@@ -81,7 +104,7 @@ export default function Inspiration() {
             <details><summary className="cursor-pointer">Ajouter une vidéo</summary>
               <form className="mt-2 grid gap-2" onSubmit={(event) => void submit(event, 'video', channel.id)}>
                 <label className="grid gap-1">Titre<input name="title" className="input" required maxLength={180} /></label>
-                <label className="grid gap-1">Lien YouTube<input name="url" className="input" required /></label>
+                <label className="grid gap-1">Lien de la vidéo (YouTube, Facebook, Instagram)<input name="url" className="input" required /></label>
                 <button className="btn-secondary" disabled={busy}>Enregistrer la vidéo</button>
               </form>
             </details>
