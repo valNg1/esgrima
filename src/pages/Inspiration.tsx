@@ -11,9 +11,6 @@ import VideoEmbedFrame from '../components/VideoEmbedFrame'
 interface Channel { id: string; name: string; platform?: InspirationPlatform; channel_path: string | null; profile_url?: string | null }
 interface Video { id: string; channel_id: string | null; video_id: string; title: string; platform?: InspirationPlatform; url?: string | null }
 
-const FACEBOOK_SHARE = /facebook\.com\/share\//i
-const SHARE_HELP = 'Lien de partage Facebook : si le lecteur reste vide, colle plutôt l’adresse directe de la vidéo (…/reel/… ou …/watch/?v=…).'
-
 function channelHref(c: Channel): string | null {
   return c.profile_url ?? (c.channel_path ? `https://www.youtube.com${c.channel_path}` : null)
 }
@@ -38,7 +35,7 @@ function VideoItem({ video, onRemove }: { video: Video; onRemove?: () => void })
   return (
     <li className="overflow-hidden rounded-xl border border-line">
       {open && videoEmbed(url) && <VideoEmbedFrame url={url} title={`Vidéo : ${video.title}`} />}
-      {open && video.platform === 'facebook' && <p className="p-2 pb-0 text-xs text-ash">Si rien ne s’affiche : la vidéo n’est pas publique, ou le lien est un lien de partage. Utilise « Ouvrir sur Facebook », ou enregistre l’adresse directe de la vidéo.</p>}
+      {open && video.platform === 'facebook' && <p className="p-2 pb-0 text-xs text-ash">Si Facebook affiche « Indisponible » : cette vidéo n’autorise pas l’intégration en dehors de Facebook (choix de Facebook ou de son propriétaire). Utilise « Ouvrir sur Facebook ».</p>}
       <div className="space-y-1 p-2 text-sm">
         <span className="block">{video.title}</span>
         <div className="flex flex-wrap gap-3">
@@ -91,7 +88,7 @@ export default function Inspiration() {
         await videos.reload()
       }
       form.reset()
-      setStatus(kind === 'channel' ? 'Combattant ajouté.' : `Vidéo ajoutée.${FACEBOOK_SHARE.test(raw) ? ` ${SHARE_HELP}` : ''}`)
+      setStatus(kind === 'channel' ? 'Combattant ajouté.' : 'Vidéo ajoutée.')
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error))
     } finally { setBusy(false) }

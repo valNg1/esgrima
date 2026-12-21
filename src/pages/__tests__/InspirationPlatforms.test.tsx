@@ -169,32 +169,23 @@ describe('Vidéos sans combattant', () => {
 })
 
 describe('Aide Facebook', () => {
-  it('prévient quand le lien enregistré est un lien de partage Facebook', async () => {
+  it('le lecteur Facebook ouvert explique le message « Indisponible » et renvoie vers Facebook', async () => {
+    db.followedVideos = [{ id: 'v3', channel_id: null, video_id: 'fb:1JzhTAApaA', title: 'Reel partagé', platform: 'facebook', url: 'https://www.facebook.com/share/r/1JzhTAApaA/' }]
+    renderPage()
+    const card = (await screen.findByText('Reel partagé')).closest('li')!
+    expect(card).not.toHaveTextContent(/indisponible/i)
+    await userEvent.click(within(card).getByRole('button', { name: /lire la vidéo/i }))
+    expect(card).toHaveTextContent(/« Indisponible »/)
+    expect(card).toHaveTextContent(/n’autorise pas l’intégration/i)
+    expect(within(card).getByRole('link', { name: /ouvrir sur facebook/i })).toHaveAttribute('href', 'https://www.facebook.com/share/r/1JzhTAApaA/')
+  })
+  it('un lien de partage Facebook s’enregistre sans avertissement superflu', async () => {
     renderPage()
     await screen.findByText('Rosie')
     const section = screen.getByRole('heading', { name: 'Ajouter une vidéo' }).closest('section')!
     await userEvent.type(within(section).getByLabelText('Titre'), 'Reel')
     await userEvent.type(within(section).getByLabelText(/lien de la vidéo/i), 'https://www.facebook.com/share/r/1JzhTAApaA/')
     await userEvent.click(within(section).getByRole('button', { name: 'Enregistrer la vidéo' }))
-    expect(insertRow).toHaveBeenCalledTimes(1)
-    expect(await screen.findByRole('status')).toHaveTextContent(/lien de partage Facebook.*adresse directe/i)
-  })
-  it('ne prévient pas pour un lien direct', async () => {
-    renderPage()
-    await screen.findByText('Rosie')
-    const section = screen.getByRole('heading', { name: 'Ajouter une vidéo' }).closest('section')!
-    await userEvent.type(within(section).getByLabelText('Titre'), 'Reel')
-    await userEvent.type(within(section).getByLabelText(/lien de la vidéo/i), 'https://www.facebook.com/reel/987654321')
-    await userEvent.click(within(section).getByRole('button', { name: 'Enregistrer la vidéo' }))
     expect(await screen.findByText('Vidéo ajoutée.')).toBeInTheDocument()
-    expect(screen.getByRole('status')).not.toHaveTextContent(/partage/i)
-  })
-  it('le lecteur Facebook ouvert rappelle quoi faire si rien ne s’affiche', async () => {
-    db.followedVideos = [{ id: 'v3', channel_id: null, video_id: 'fb:1JzhTAApaA', title: 'Reel partagé', platform: 'facebook', url: 'https://www.facebook.com/share/r/1JzhTAApaA/' }]
-    renderPage()
-    const card = (await screen.findByText('Reel partagé')).closest('li')!
-    await userEvent.click(within(card).getByRole('button', { name: /lire la vidéo/i }))
-    expect(card).toHaveTextContent(/si rien ne s’affiche/i)
-    expect(card).toHaveTextContent(/adresse directe/i)
   })
 })
