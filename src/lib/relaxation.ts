@@ -15,3 +15,17 @@ export function relaxationAxis(sessions: Row[], me: string): { value: number | n
   const value = recent.length ? recent.reduce((sum, s) => sum + (s.relaxation as number), 0) / recent.length : null
   return { value, evaluated: recent.length, total: rated.length }
 }
+
+export const RELAXATION_OPTION_LABELS: Record<number, string> = {
+  1: '1 · crispé en continu',
+  2: '2',
+  3: '3 · relâché par moments',
+  4: '4',
+  5: '5 · relâché, tension ciblée',
+}
+
+export const RELAXATION_QUESTIONS = [
+  'Ai-je forcé pour compenser la technique ?',
+  'Ma respiration est-elle restée régulière ?',
+  'Ai-je tendu seulement pour projeter ou finir ?',
+] as const

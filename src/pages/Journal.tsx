@@ -5,6 +5,8 @@ import { useRows } from '../hooks/useRows'
 import { useSession } from '../lib/session'
 import { deleteRow, insertRow, updateRow } from '../lib/api'
 import { formatDateFr, todayIso } from '../lib/dates'
+import RelaxationGuide from '../components/RelaxationGuide'
+import { RELAXATION_OPTION_LABELS } from '../lib/relaxation'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import SessionHours from '../components/SessionHours'
 import type { Experience, GiMode, SessionType, Technique, TrainingSession } from '../types'
@@ -112,7 +114,8 @@ export default function Journal() {
             <Field label="Tenue"><select className="input" value={form.gi} onChange={(e) => setForm({ ...form, gi: e.target.value as GiMode })}><option value="gi">Gi</option><option value="nogi">No-gi</option><option value="both">Mixte</option></select></Field>
             <Field label="Durée (min)"><input className="input" type="number" min={0} max={600} value={form.duration_min} onChange={(e) => setForm({ ...form, duration_min: e.target.value })} /></Field>
             <Field label={`Intensité (${form.intensity}/5)`}><input type="range" min={1} max={5} value={form.intensity} onChange={(e) => setForm({ ...form, intensity: e.target.value })} className="w-full" /></Field>
-            <Field label="Relâchement (1 à 5, facultatif)"><select className="input" value={form.relaxation} onChange={(e) => setForm({ ...form, relaxation: e.target.value })}><option value="">Non noté</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></Field>
+            <Field label="Relâchement (1 à 5, facultatif)"><select className="input" value={form.relaxation} onChange={(e) => setForm({ ...form, relaxation: e.target.value })}><option value="">Non noté</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{RELAXATION_OPTION_LABELS[n]}</option>)}</select></Field>
+            <div className="sm:col-span-3"><RelaxationGuide /></div>
             <Field label="Rounds de sparring"><input className="input" type="number" min={0} value={form.rounds} onChange={(e) => setForm({ ...form, rounds: e.target.value })} /></Field>
             <div className="sm:col-span-3"><Field label="Techniques travaillées"><TechniquePicker techniques={myTech} value={form.technique_ids} onChange={(ids) => setForm({ ...form, technique_ids: ids })} /></Field></div>
             <div className="sm:col-span-3"><Field label="Notes (ressenti, erreurs, points à retravailler)"><textarea className="input h-24" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
