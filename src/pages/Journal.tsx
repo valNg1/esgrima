@@ -36,7 +36,7 @@ export default function Journal() {
   const staff = useStaffIds()
   const techniques = useRows<Technique>('techniques', 'name')
   const experiences = useRows<Experience>('experiences', 'created_at')
-  const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', rounds: '', notes: '', technique_ids: [] as string[] })
+  const [form, setForm] = useState({ session_date: today, session_type: 'cours' as SessionType, gi: 'gi' as GiMode, duration_min: '90', intensity: '3', relaxation: '', rounds: '', notes: '', technique_ids: [] as string[] })
   const [error, setError] = useState<string | null>(null)
   const [summary, setSummary] = useState<SessionSummaryData | null>(null)
   const [params] = useSearchParams()
@@ -68,7 +68,7 @@ export default function Journal() {
       const base = { experiences: experiences.rows, techniques: myTech, me, today }
       const saved = await insertRow<TrainingSession>('sessions', {
         session_date: form.session_date, session_type: form.session_type, gi: form.gi,
-        duration_min: form.duration_min ? Number(form.duration_min) : null, intensity: form.intensity ? Number(form.intensity) : null,
+        duration_min: form.duration_min ? Number(form.duration_min) : null, intensity: form.intensity ? Number(form.intensity) : null, relaxation: form.relaxation ? Number(form.relaxation) : null,
         rounds: form.rounds ? Number(form.rounds) : null, notes: form.notes || null, technique_ids: form.technique_ids,
       })
       const all = [...sessions.rows.filter((x) => x.id !== saved.id), saved]
@@ -112,6 +112,7 @@ export default function Journal() {
             <Field label="Tenue"><select className="input" value={form.gi} onChange={(e) => setForm({ ...form, gi: e.target.value as GiMode })}><option value="gi">Gi</option><option value="nogi">No-gi</option><option value="both">Mixte</option></select></Field>
             <Field label="Durée (min)"><input className="input" type="number" min={0} max={600} value={form.duration_min} onChange={(e) => setForm({ ...form, duration_min: e.target.value })} /></Field>
             <Field label={`Intensité (${form.intensity}/5)`}><input type="range" min={1} max={5} value={form.intensity} onChange={(e) => setForm({ ...form, intensity: e.target.value })} className="w-full" /></Field>
+            <Field label="Relâchement (1 à 5, facultatif)"><select className="input" value={form.relaxation} onChange={(e) => setForm({ ...form, relaxation: e.target.value })}><option value="">Non noté</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></Field>
             <Field label="Rounds de sparring"><input className="input" type="number" min={0} value={form.rounds} onChange={(e) => setForm({ ...form, rounds: e.target.value })} /></Field>
             <div className="sm:col-span-3"><Field label="Techniques travaillées"><TechniquePicker techniques={myTech} value={form.technique_ids} onChange={(ids) => setForm({ ...form, technique_ids: ids })} /></Field></div>
             <div className="sm:col-span-3"><Field label="Notes (ressenti, erreurs, points à retravailler)"><textarea className="input h-24" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
@@ -131,6 +132,7 @@ export default function Journal() {
                   <div className="flex items-center gap-2 text-xs text-stone-500">
                     {s.duration_min != null && <span>{s.duration_min} min</span>}
                     {s.intensity != null && <span>intensité {s.intensity}/5</span>}
+                    {s.relaxation != null && <span>relâchement {s.relaxation}/5</span>}
                     {s.rounds != null && <span>{s.rounds} rounds</span>}
                     <Badge>{s.gi === 'nogi' ? 'No-gi' : s.gi === 'gi' ? 'Gi' : 'Mixte'}</Badge>
                     <button className="text-stone-400 hover:text-red-700" onClick={() => { if (window.confirm('Supprimer cette séance ?')) void deleteRow('sessions', s.id).then(sessions.reload) }}>Supprimer</button>

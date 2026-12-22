@@ -264,6 +264,31 @@ describe('Contrôle UAT PO du 12/12 — cohérence de Ma conquête technique', (
   })
 })
 
+describe('Retour PO du 22/12 — 9e axe Relâchement sur l’Accueil', () => {
+  it('sans séance notée : « non évaluée », jamais zéro', async () => {
+    renderDash()
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    expect(await within(box).findByRole('button', { name: /relâchement · non évaluée/i })).toBeInTheDocument()
+  })
+  it('moyenne des séances notées du pratiquant, les notes des autres sont ignorées', async () => {
+    db.sessions = [
+      session({ id: 'a', session_date: '2026-12-01', relaxation: 2 } as never), session({ id: 'b', session_date: '2026-12-02', relaxation: 4 } as never),
+      session({ id: 'c', session_date: '2026-12-03', relaxation: 5, owner_id: 'u2' } as never),
+    ]
+    renderDash()
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    expect(await within(box).findByRole('button', { name: /relâchement · 3 sur 5/i })).toBeInTheDocument()
+  })
+  it('toucher l’axe ouvre l’enregistrement d’une séance', async () => {
+    const member = { user_id: 'u1', role: 'admin' as const, display_name: 'Val' }
+    const value: SessionState = { loading: false, userId: 'u1', email: 'x', member, refresh: async () => {} }
+    render(<SessionContext.Provider value={value}><MemoryRouter><Dashboard /><Where /></MemoryRouter></SessionContext.Provider>)
+    const box = await screen.findByRole('region', { name: /mon profil de combattant/i })
+    await userEvent.click(await within(box).findByRole('button', { name: /relâchement/i }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/journal?nouvelle=1')
+  })
+})
+
 describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
   it('radar : seconde courbe blanche pointillée = cible pédagogique ESGRIMA, notes inchangées', async () => {
     renderDash()
@@ -271,7 +296,8 @@ describe('Arbitrages UAT PO du 12/12 (12:25)', () => {
     const radar = await within(box).findByRole('img', { name: /profil de combattant par famille/i })
     expect(radar).toHaveAccessibleName(/cible pédagogique esgrima.*défenses 4,5 sur 5/i)
     const target = radar.querySelector('[data-target]')!
-    expect(target.getAttribute('points')!.trim().split(' ')).toHaveLength(8)
+    expect(target.getAttribute('points')!.trim().split(' ')).toHaveLength(9)
+    expect(radar).toHaveAccessibleName(/relâchement 4 sur 5/i)
     expect(target.getAttribute('stroke-dasharray')).toBeTruthy()
     expect(within(box).getByText(/cible pédagogique esgrima, non officielle/i)).toBeInTheDocument()
     expect(api.assessTechnique).not.toHaveBeenCalled()

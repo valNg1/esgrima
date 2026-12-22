@@ -42,3 +42,33 @@ describe('SpiderChart — correction UX PO du 12/12/2026', () => {
     expect(container.querySelectorAll('circle[data-axis]')).toHaveLength(2)
   })
 })
+
+describe('SpiderChart — 9e axe Relâchement (retour PO du 22/12/2026)', () => {
+  const extra = (value: number | null) => ({ label: 'Relâchement', short: 'Relâchement', value, target: 4, onSelect: vi.fn() })
+  it('neuf axes avec l’axe supplémentaire, valeur et cible incluses', () => {
+    const { container } = render(<SpiderChart axes={axes} extra={extra(3.5)} onSelect={() => {}} />)
+    expect(screen.getAllByRole('button')).toHaveLength(9)
+    expect(screen.getByRole('button', { name: /relâchement · 3,5 sur 5/i })).toBeInTheDocument()
+    expect(container.querySelector('[data-target]')!.getAttribute('points')!.trim().split(' ')).toHaveLength(9)
+    expect(container.querySelectorAll('circle[data-axis]')).toHaveLength(8)
+    expect(container.querySelector('circle[data-axis="Relâchement"]')).not.toBeNull()
+    expect(screen.getByRole('img', { name: /relâchement 4 sur 5/i })).toBeInTheDocument()
+  })
+  it('axe non noté : « non évaluée », pas de point, jamais zéro', () => {
+    const { container } = render(<SpiderChart axes={axes} extra={extra(null)} onSelect={() => {}} />)
+    expect(screen.getByRole('button', { name: /relâchement · non évaluée/i })).toBeInTheDocument()
+    expect(container.querySelector('circle[data-axis="Relâchement"]')).toBeNull()
+    expect(container.querySelector('[data-shape]')!.getAttribute('points')!.trim().split(/\s+/)).toHaveLength(7)
+  })
+  it('clic ou clavier sur le 9e axe : appelle son action, pas celle des familles', async () => {
+    const onSelect = vi.fn(); const e = extra(3)
+    render(<SpiderChart axes={axes} extra={e} onSelect={onSelect} />)
+    await userEvent.click(screen.getByRole('button', { name: /relâchement/i }))
+    expect(e.onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+  it('sans axe supplémentaire : huit axes comme avant', () => {
+    render(<SpiderChart axes={axes} onSelect={() => {}} />)
+    expect(screen.getAllByRole('button')).toHaveLength(8)
+  })
+})

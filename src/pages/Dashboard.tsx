@@ -8,6 +8,7 @@ import FighterMedallion from '../components/FighterMedallion'
 import { Chevron } from '../components/Icons'
 import { progressTile } from '../lib/profileInsights'
 import { radarAxes } from '../lib/radarProfile'
+import { relaxationAxis, RELAXATION_TARGET } from '../lib/relaxation'
 import { BELT_COLORS, FAIXA } from '../lib/matrix'
 import { STATUS_LEVELS } from '../lib/fighterStatus'
 import RoadToBlackBelt from '../components/RoadToBlackBelt'
@@ -65,6 +66,7 @@ export default function Dashboard() {
   const lastReport = reports.rows.find((report) => report.session_id === lastSession?.id)
   const hours = xp.training.minutes / 60
   const radar = radarAxes({ techniques: rating.techniques, assessments: rating.assessments })
+  const relaxation = relaxationAxis(sessions.rows, p.member.user_id)
 
   return (
     <div className="space-y-5 lg:space-y-6">
@@ -90,8 +92,8 @@ export default function Dashboard() {
               <Stat id="stat-progression" to="/progression" value={tile.value} detail={tile.detail} label={tile.label ? `Ma progression · ${tile.label}` : 'Ma progression'} />
             </div>
             {statusAvailable && <div data-testid="profile-radar" className="mt-4 rounded-2xl border border-gold/25 bg-carbon/70 p-2 backdrop-blur-sm sm:p-3">
-              <SpiderChart axes={radar} onSelect={(family) => navigate(`/bagage?famille=${encodeURIComponent(family)}`)} />
-              <p data-testid="profile-radar-help" className="mt-1 text-center text-[11px] text-ash">Touchez un axe pour ouvrir ses techniques dans Ma conquête technique. « — » : aucune technique évaluée (jamais comptée comme zéro).</p>
+              <SpiderChart axes={radar} extra={{ label: 'Relâchement', short: 'Relâchement', value: relaxation.value, target: RELAXATION_TARGET, onSelect: () => navigate('/journal?nouvelle=1') }} onSelect={(family) => navigate(`/bagage?famille=${encodeURIComponent(family)}`)} />
+              <p data-testid="profile-radar-help" className="mt-1 text-center text-[11px] text-ash">Touchez un axe pour ouvrir ses techniques dans Ma conquête technique. Relâchement : ta note de 1 à 5 par séance (moyenne des 5 dernières). « — » : non évalué (jamais compté comme zéro).</p>
             </div>}
             <Link to="/profil-detaille" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-light underline-offset-4 hover:underline">Mon profil détaillé<Chevron className="h-4 w-4" /></Link>
           </div>

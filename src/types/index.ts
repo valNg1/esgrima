@@ -129,6 +129,7 @@ export interface TrainingSession {
   rating?: number | null
   rating_comment?: string | null
   rated_at?: string | null
+  relaxation?: number | null
 }
 
 export type LessonStatus = 'preparation' | 'pret' | 'donne' | 'annule'
